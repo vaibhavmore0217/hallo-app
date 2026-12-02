@@ -1664,7 +1664,8 @@ sty.textContent = '#hc-mic{display:none!important}' +
 document.head.appendChild(sty);
 const sync = () => { comp.classList.toggle('hc-empty', !inp.value.trim()); };
 inp.addEventListener('input', sync); sync(); setInterval(sync, 300);
-inp.addEventListener('input', () => { if (window.hcSugg) window.hcSugg(); });(()=>{const st=document.createElement('style');st.textContent='#hc.sg-off #hc-fxbar{display:none!important}';document.head.appendChild(st);document.addEventListener('input',()=>{const h=document.getElementById('hc');if(h)h.classList.toggle('sg-off',flag('hc-sugg')==='0');},true);})();
+inp.addEventListener('input', () => { if (window.hcSugg) window.hcSugg(); });
+inp.addEventListener('focus', loadMobileFx, { once: true });(()=>{const st=document.createElement('style');st.textContent='#hc.sg-off #hc-fxbar{display:none!important}';document.head.appendChild(st);document.addEventListener('input',()=>{const h=document.getElementById('hc');if(h)h.classList.toggle('sg-off',flag('hc-sugg')==='0');},true);})();
 if (mb) new MutationObserver(() => { comp.classList.toggle('hc-rec', mb.textContent === '\u23F9'); }).observe(mb, { childList: true, characterData: true, subtree: true });
 $('hc-send').onclick = () => {
 if (!inp.value.trim() || comp.classList.contains('hc-rec')) { if (mb) mb.click(); return; }
@@ -2104,7 +2105,7 @@ wrap.appendChild(btn);
 compose.parentElement.insertBefore(panel, compose.nextSibling);
 let open = false;
 const openPanel = () => {
-loadMobileFx();
+// mobile-fx.js loads on first need (composer focus, attach, status), not on every start.
 if (!built) build();
 open = true;
 panel.style.display = 'flex';
@@ -4970,8 +4971,8 @@ async function pickForward(m) { return __fwd(m); }
 const MAX_FILE = 50 * 1024 * 1024;
 const attachSheet = $('hc-attach-sheet');
 document.body.appendChild(attachSheet);
-$('hc-attach-btn').onclick = () => { window.__statusPick = false; $('hc-at-doc').style.display = ''; $('hc-at-loc').style.display = ''; attachSheet.classList.remove('hc-hide'); };
-window.openStatusPicker = () => { window.__statusPick = true; $('hc-at-doc').style.display = 'none'; $('hc-at-loc').style.display = 'none'; attachSheet.classList.remove('hc-hide'); };
+$('hc-attach-btn').onclick = () => { loadMobileFx(); window.__statusPick = false; $('hc-at-doc').style.display = ''; $('hc-at-loc').style.display = ''; attachSheet.classList.remove('hc-hide'); };
+window.openStatusPicker = () => { loadMobileFx(); window.__statusPick = true; $('hc-at-doc').style.display = 'none'; $('hc-at-loc').style.display = 'none'; attachSheet.classList.remove('hc-hide'); };
 $('hc-at-cancel').onclick = () => attachSheet.classList.add('hc-hide');
 attachSheet.onclick = (e) => { if (e.target === attachSheet) attachSheet.classList.add('hc-hide'); };
 $('hc-at-cam').onclick = () => { attachSheet.classList.add('hc-hide'); $('hc-cam').click(); };
