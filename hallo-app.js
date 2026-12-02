@@ -4943,7 +4943,8 @@ async function pickForward(m) { return __fwd(m); }
 const MAX_FILE = 50 * 1024 * 1024;
 const attachSheet = $('hc-attach-sheet');
 document.body.appendChild(attachSheet);
-$('hc-attach-btn').onclick = () => attachSheet.classList.remove('hc-hide');
+$('hc-attach-btn').onclick = () => { window.__statusPick = false; $('hc-at-doc').style.display = ''; $('hc-at-loc').style.display = ''; attachSheet.classList.remove('hc-hide'); };
+window.openStatusPicker = () => { window.__statusPick = true; $('hc-at-doc').style.display = 'none'; $('hc-at-loc').style.display = 'none'; attachSheet.classList.remove('hc-hide'); };
 $('hc-at-cancel').onclick = () => attachSheet.classList.add('hc-hide');
 attachSheet.onclick = (e) => { if (e.target === attachSheet) attachSheet.classList.add('hc-hide'); };
 $('hc-at-cam').onclick = () => { attachSheet.classList.add('hc-hide'); $('hc-cam').click(); };
@@ -4987,7 +4988,7 @@ o.remove();
 setTimeout(() => o.querySelector('#ck-title').focus(), 50);
 };
 for (const id of ['hc-cam', 'hc-gal', 'hc-doc']) {
-$(id).onchange = async (e) => { try { const fs = [...e.target.files]; e.target.value = ''; if (fs.length > 1) showMultiPreview(fs); else if (fs[0]) await handleFile(fs[0]); } catch (err) { toast('Select failed: ' + ((err && err.message) || err)); } };
+$(id).onchange = async (e) => { try { if (window.__statusPick) { window.__statusPick = false; $('hc-at-doc').style.display = ''; $('hc-at-loc').style.display = ''; const sf = [...e.target.files]; e.target.value = ''; if (sf.length) openMulti(sf); return; } const fs = [...e.target.files]; e.target.value = ''; if (fs.length > 1) showMultiPreview(fs); else if (fs[0]) await handleFile(fs[0]); } catch (err) { toast('Select failed: ' + ((err && err.message) || err)); } };
 if (id !== 'hc-doc') $(id).multiple = true;
 }
 async function handleFile(f) {
@@ -6484,14 +6485,15 @@ html += mine.length
 
 const ids = Object.keys(groups);
 html += ids.length ? ids.map((id) => row('u:' + id, nameOf(id), `${groups[id].length} update`, null, (nameOf(id) || '?')[0].toUpperCase(), (profCache[id] || {}).avatar_data, true)).join('') : '<div class="hc-sempty">No updates yet</div>';
-html += '</div><div class="hc-fabs"><button type="button" class="hc-fab" id="hc-fab-t" aria-label="Text status"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#334" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg></button><label class="hc-fab hc-fab-main" aria-label="Photo or video status"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><input type="file" id="hc-fab-f" accept=".jpg,.jpeg,.png,.gif,.webp,.heic,.heif,.bmp,.mp4,.mov,.m4v,.webm,.3gp,.mkv" multiple hidden></label></div>';
+html += '</div><div class="hc-fabs"><button type="button" class="hc-fab" id="hc-fab-t" aria-label="Text status"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#334" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg></button><button type="button" class="hc-fab hc-fab-main" id="hc-fab-m" aria-label="Photo or video status"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><input type="file" id="hc-fab-f" accept=".jpg,.jpeg,.png,.gif,.webp,.heic,.heif,.bmp,.mp4,.mov,.m4v,.webm,.3gp,.mkv" multiple hidden></div>';
 $('hc-statusview').innerHTML = html;
 $('hc-fab-t').onclick = () => openTextEditor();
+$('hc-fab-m').onclick = () => openStatusPicker();
 $('hc-fab-f').onchange = (e) => { const fs = Array.from(e.target.files || []); const f = fs[0]; e.target.value = ''; if (f) openMulti(fs); };
 $('hc-statusview').querySelectorAll('.hc-srow').forEach((el) => {
 el.onclick = () => {
 const k = el.dataset.k;
-if (k === 'add') return $('hc-fab-f').click();
+if (k === 'add') return openStatusPicker();
 if (k === 'mine') return openViewer(me.id);
 openViewer(k.slice(2));
 };
