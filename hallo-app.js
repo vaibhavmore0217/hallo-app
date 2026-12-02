@@ -1975,7 +1975,7 @@ const capTick = () => { document.querySelectorAll('.hc-tcap').forEach((el) => {
   const dd = el.querySelector('.hc-tcap-d'); if (!dd.textContent) dd.textContent = 'Opens ' + new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 }); };
 setInterval(capTick, 1000); setTimeout(capTick, 300);
-function loadMobileFx() { if (window.__mfxLoading) return; window.__mfxLoading = true; const s = document.createElement('script'); s.src = 'https://vaibhavmore0217.github.io/hallo-app/mobile-fx.js'; document.head.appendChild(s); }
+function loadMobileFx() { if (window.__mfxLoading) return; window.__mfxLoading = true; const s = document.createElement('script'); s.src = 'https://vaibhavmore0217.github.io/hallo-app/mobile-fx.js'; s.onload = () => { if (typeof openCid !== 'undefined' && openCid) renderMessages(openCid); }; document.head.appendChild(s); }
 }
 {
 const compose = $('hc-send').parentElement, inp = $('hc-input');
