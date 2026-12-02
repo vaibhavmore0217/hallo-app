@@ -2,6 +2,18 @@
 const SB_URL = 'https://dsnrhfbsrzjbdjtwrrlg.supabase.co';
 const SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRzbnJoZmJzcnpqYmRqdHdycmxnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQwNTg3MzcsImV4cCI6MjEwOTYzNDczN30.-DPGTmtJC_s22GfZlIyaLk5_vR9DaRFakYqDb3ak8iI';
 const sb = supabase.createClient(SB_URL, SB_ANON, { auth: { storageKey: 'hallo-chat-auth' } });
+// Settings writes need internet (WhatsApp-style): block them offline with a clear message instead of failing silently.
+(function () {
+  const NET_RPC = ['update_profile', 'set_export_disabled', 'set_mood', 'change_username', 'set_backup_code', 'logout_other_device', 'logout_other_sessions', 'decide_device_approval', 'set_group_admin', 'remove_group_member', 'update_group_info', 'add_group_members', 'add_alert', 'clear_chats'];
+  const orig = sb.rpc.bind(sb);
+  sb.rpc = function (name, args) {
+    if (NET_RPC.indexOf(name) >= 0 && !navigator.onLine) {
+      toast('You\'re offline. Try again later.');
+      return Promise.resolve({ data: null, error: { message: 'offline' } });
+    }
+    return orig(name, args);
+  };
+})();
 sb.auth.onAuthStateChange((_ev, sess) => { try {  } catch (e) {}
 try {
 if (window.AndroidApp && AndroidApp.saveSession) {
