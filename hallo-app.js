@@ -207,7 +207,7 @@ localStorage.setItem('hc-sqlmig', '1');
 } catch (e) { nFail(); }
 }
 async function clearLocal() {
-try { if (window.AndroidApp && AndroidApp.dbClear) AndroidApp.dbClear(); localStorage.removeItem('hc-sqlmig'); localStorage.removeItem('hallo-chat-auth'); } catch (e) {}
+try { if (window.AndroidApp && AndroidApp.dbClear) AndroidApp.dbClear(); Object.keys(localStorage).filter((k) => k.startsWith('hc-') || k.startsWith('hallo-')).forEach((k) => localStorage.removeItem(k)); } catch (e) {}
 if (idb) idb.close();
 await new Promise((res) => { const r = indexedDB.deleteDatabase('hallo-chat'); r.onsuccess = r.onerror = r.onblocked = () => res(); });
 }
@@ -3774,7 +3774,6 @@ srow('\ud83d\udd14', 'Security notifications', 'Logins and account changes', set
 ssec('Devices'),
 srow('\ud83d\udcf1', 'Logged in devices', 'See where you are logged in', () => { _pBack = settingsAccount; settingsDevices(); }),
 ssec('Account'),
-srow('\ud83d\udcde', 'Change phone number', 'Not needed in Hallo', info('Change phone number', 'Hallo does not use phone numbers. You sign in with your username, so there is nothing to change here.')),
 srow('\ud83d\udeaa', 'Log out', 'Sign out of Hallo on this device', async () => {
 if (!navigator.onLine) { toast('No internet connection'); return; } // logout needs the server
 if (!(await askConfirm('Log out of Hallo on this device?', 'Log out', true))) return;
@@ -6341,7 +6340,7 @@ body:not(.hc-dark) #hc-app,body:not(.hc-dark) #hc-list,body:not(.hc-dark) #hc-st
 #hc #hc-compose #hc-send,.hc-pbtn,#hc #hc-go,#hc .hc-sbtn,#hc-act .hc-sbtn{box-shadow:0 8px 16px rgba(0,0,0,.22),inset 0 -4px 8px rgba(0,0,0,.18),inset 0 4px 8px rgba(255,255,255,.4) !important;white-space:nowrap}
 .hc-pbtn-red{box-shadow:0 8px 16px rgba(229,57,53,.35),inset 0 -4px 8px rgba(0,0,0,.18),inset 0 4px 8px rgba(255,255,255,.35)}
 .hc-srow3d,.hc-prow3d{display:flex !important;align-items:center;gap:14px;margin:10px 14px !important;padding:12px 14px !important;border-radius:20px !important;background:#fff !important;border:0 !important;width:calc(100% - 28px);box-sizing:border-box;text-align:left;color:#1d2433;font-size:16px;box-shadow:6px 6px 14px rgba(120,134,175,.28),-5px -5px 12px rgba(255,255,255,.9),inset 0 -3px 6px rgba(120,134,175,.1);transition:transform .18s ease,box-shadow .18s ease;cursor:pointer;animation:hcRise .35s ease both}
-.hc-srow3d small{display:block;color:#7a8499;font-size:12px;margin-top:1px}
+.hc-srow3d small{display:block;color:#5b6478;font-size:12px;margin-top:1px}
 .hc-srow3d:active,.hc-prow3d:active{transform:scale(.98);box-shadow:2px 2px 6px rgba(120,134,175,.3),inset 3px 3px 8px rgba(120,134,175,.2)}
 .hc-ic3d{flex:0 0 40px;width:40px;height:40px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;font-size:20px;background:linear-gradient(145deg,#ffffff,#dfe7fb);box-shadow:4px 4px 9px rgba(120,134,175,.4),-3px -3px 7px rgba(255,255,255,.95),inset 0 -3px 5px rgba(120,134,175,.18)}
 #hc-prof > div:not(:first-child){border-radius:20px}
@@ -6377,7 +6376,7 @@ body.hc-dark .hc-ic3d{background:linear-gradient(145deg,#2a3942,#1a252b);box-sha
 #hc-ckcomp input{width:100%;box-sizing:border-box;border:0;border-radius:999px;padding:13px 16px;font-size:16px;background:#f4f6fd;color:#1d2433;outline:0;box-shadow:inset 4px 4px 9px rgba(120,134,175,.3),inset -4px -4px 9px rgba(255,255,255,.9)}
 #hc-ckcomp .ckrow{display:flex;align-items:center;gap:10px;margin-bottom:10px;animation:hcRise .25s ease}
 #hc-ckcomp .ckbox{flex:0 0 22px;width:22px;height:22px;border:2.5px solid var(--hc-ac,#1ca7e8);border-radius:7px;box-sizing:border-box}
-#hc-ckcomp .ckrow button{flex:0 0 34px;width:34px;height:34px;border:0;border-radius:50%;background:#fff !important;color:#7a8499 !important;padding:0 !important;box-shadow:3px 3px 7px rgba(120,134,175,.35),-2px -2px 6px rgba(255,255,255,.9)}
+#hc-ckcomp .ckrow button{flex:0 0 34px;width:34px;height:34px;border:0;border-radius:50%;background:#fff !important;color:#5b6478 !important;padding:0 !important;box-shadow:3px 3px 7px rgba(120,134,175,.35),-2px -2px 6px rgba(255,255,255,.9)}
 #hc-ckcomp .ckadd{display:block;width:100%;margin-top:6px;padding:13px;border:0;border-radius:999px;background:#fff !important;color:var(--hc-ac,#1ca7e8) !important;font-weight:700;font-size:15px;box-shadow:5px 5px 12px rgba(120,134,175,.32),-4px -4px 10px rgba(255,255,255,.9)}
 #hc-ckcomp .ckf{padding:12px 16px 20px}
 #hc-settings .hc-sbody{padding:6px 14px 20px}
@@ -6482,7 +6481,7 @@ const tabs = $('hc-tabs');
 tabs.style.display = 'none';
 $('hc-list').style.paddingBottom = '76px';
 const css = document.createElement('style');
-css.textContent = '#hc-bnav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:99998;display:flex;justify-content:space-around;background:#fff;border-radius:999px;padding:6px;box-shadow:0 4px 10px rgba(120,134,175,.25)}#hc-bnav button{flex:1;border:0;background:transparent !important;box-shadow:none !important;color:#7a8499;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:999px;cursor:pointer}#hc-bnav button.on{color:#0b6aa6;background:#dbeeff !important}#hc-bnav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#hc-callsview{position:absolute;inset:0;overflow-y:auto;padding:8px 12px 90px;background:#e9eefb}.hc-crow{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:12px;margin:8px 0;box-shadow:6px 6px 14px rgba(120,134,175,.2)}.hc-cav{width:46px;height:46px;border-radius:50%;background:#dfe7fb;color:#1ca7e8;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}.hc-cname{font-weight:600;color:#1d2433}.hc-cmeta{font-size:13px;color:#7a8499}.hc-cmiss{color:#e53935 !important}';
+css.textContent = '#hc-bnav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:99998;display:flex;justify-content:space-around;background:#fff;border-radius:999px;padding:6px;box-shadow:0 4px 10px rgba(120,134,175,.25)}#hc-bnav button{flex:1;border:0;background:transparent !important;box-shadow:none !important;color:#5b6478;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:999px;cursor:pointer}#hc-bnav button.on{color:#0b6aa6;background:#dbeeff !important}#hc-bnav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#hc-callsview{position:absolute;inset:0;overflow-y:auto;padding:8px 12px 90px;background:#e9eefb}.hc-crow{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:12px;margin:8px 0;box-shadow:6px 6px 14px rgba(120,134,175,.2)}.hc-cav{width:46px;height:46px;border-radius:50%;background:#dfe7fb;color:#1ca7e8;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}.hc-cname{font-weight:600;color:#1d2433}.hc-cmeta{font-size:13px;color:#5b6478}.hc-cmiss{color:#e53935 !important}';
 document.head.appendChild(css);
 const cv = document.createElement('div');
 cv.id = 'hc-callsview'; cv.className = 'hc-hide';
