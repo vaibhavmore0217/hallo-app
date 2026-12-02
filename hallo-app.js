@@ -1002,7 +1002,7 @@ return `<div class="hc-conv${selSet.has(c.id) ? ' hc-sel' : ''}" data-cid="${c.i
 <div class="hc-nrow"><div class="hc-cname"><span class="hc-selc${selSet.has(c.id) ? ' on' : ''}"></span>${esc(name)}</div>${moodOf(c.other) ? '<span class="hc-mood">' + moodHtml(moodOf(c.other)) + '</span>' : ''}</div>
 <div class="hc-cprev">${pvI(esc(preview(c.last)))}</div>
 </div>
-<div class="hc-ctime">${c.last ? timeStr(c.last.created_at) : ''}${c.unread && c.id !== openCid ? '<span class="hc-badge">' + c.unread + '</span>' : ''}</div>
+<div class="hc-ctime">${c.unread && c.id !== openCid ? '<span class="hc-badge">' + c.unread + '</span>' : ''}${c.last ? timeStr(c.last.created_at) : ''}</div>
 </div>`;
 }).join('') || '<div class="hc-empty">' + (chipF === 'unread' ? 'No unread chats.' : chipF === 'fav' ? 'No favourite chats. Select a chat, tap the menu and choose Add to favourites.' : 'No chats yet. Type a username above to start a chat.') + '</div>';
 }
@@ -6482,7 +6482,7 @@ const tabs = $('hc-tabs');
 tabs.style.display = 'none';
 $('hc-list').style.paddingBottom = '76px';
 const css = document.createElement('style');
-css.textContent = '#hc-bnav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:99998;display:flex;justify-content:space-around;background:#fff;border-radius:999px;padding:6px;box-shadow:0 4px 10px rgba(120,134,175,.25)}#hc-bnav button{flex:1;border:0;background:transparent !important;box-shadow:none !important;color:#7a8499;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:999px;cursor:pointer}#hc-bnav button.on{color:#0b6aa6;background:#dbeeff !important}#hc-bnav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#hc-callsview{position:absolute;inset:0;overflow-y:auto;padding:8px 12px 90px;background:#e9eefb}.hc-crow{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:12px;margin:8px 0;box-shadow:6px 6px 14px rgba(120,134,175,.2)}.hc-cav{width:46px;height:46px;border-radius:50%;background:#dfe7fb;color:#1ca7e8;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}.hc-cname{font-weight:600;color:#1d2433}.hc-cmeta{font-size:13px;color:#7a8499}.hc-cmiss{color:#e53935 !important}';
+css.textContent = '#hc-bnav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:99998;display:flex;justify-content:space-around;background:#fff;border-radius:999px;padding:6px;box-shadow:0 4px 10px rgba(120,134,175,.25)}#hc-bnav button{flex:1;border:0;background:transparent !important;box-shadow:none !important;color:#7a8499 !important;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:999px;cursor:pointer}#hc-bnav button.on{color:#0b6aa6;background:#dbeeff !important}#hc-bnav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#hc-callsview{position:absolute;inset:0;overflow-y:auto;padding:8px 12px 90px;background:#e9eefb}.hc-crow{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:12px;margin:8px 0;box-shadow:6px 6px 14px rgba(120,134,175,.2)}.hc-cav{width:46px;height:46px;border-radius:50%;background:#dfe7fb;color:#1ca7e8;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}.hc-cname{font-weight:600;color:#1d2433}.hc-cmeta{font-size:13px;color:#7a8499}.hc-cmiss{color:#e53935 !important}';
 document.head.appendChild(css);
 const cv = document.createElement('div');
 cv.id = 'hc-callsview'; cv.className = 'hc-hide';
@@ -6539,7 +6539,7 @@ async function loadCalls() {
 }
 })();
 // ---------- Status ----------
-{ const st = document.createElement('style'); st.textContent = '.hc-fabs{position:fixed;right:18px;bottom:26px;display:flex;flex-direction:column;align-items:center;gap:14px;z-index:5}.hc-fab{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;border:0;padding:0;background:#eef3f6;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer}.hc-fab-main{width:58px;height:58px;background:#1ca7e8}'; document.head.appendChild(st); }
+{ const st = document.createElement('style'); st.textContent = '.hc-fabs{position:fixed;right:18px;bottom:92px;display:flex;flex-direction:column;align-items:center;gap:14px;z-index:5}.hc-fab{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;border:0;padding:0;background:#eef3f6;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer}.hc-fab-main{width:58px;height:58px;background:#1ca7e8}'; document.head.appendChild(st); }
 const SBG = ['#1ca7e8', '#7c4dff', '#e91e63', '#ff7043', '#2e7d32', '#37474f'];
 const STATUS_HOURS_MS = 24 * 60 * 60 * 1000;
 let allStatuses = [], viewerList = null, sItems = [], sIdx = 0, sVideo = null, sOwnerId = null;
