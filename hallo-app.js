@@ -1201,7 +1201,7 @@ if (hasImg && !m.view_once) inner += `<img class="hc-img" data-mid="${m.id}" dat
 if (m.kind === "album" && !m.view_once) inner += albumHtml(m);
 if (m.file_name && !m.view_once) inner += fileHtml(m);
 if (m.view_once) inner += onceHtml(m);
-else if (m.body && m.kind !== "album") { const sp = stParse(m.body); if (sp) { inner += stCardHtml(sp, mine); if (sp.text) inner += `<div>${linkify(sp.text)}</div>`; } else { const fx = fxParse(m.body); inner += fx ? fxHtml(fx, m.id, m.created_at) : `<div>${linkify(window.webFxText(m.body))}</div>`; } }
+else if (m.body && m.kind !== "album") { const sp = stParse(m.body); if (sp) { inner += stCardHtml(sp, mine); if (sp.text) inner += `<div>${linkify(sp.text)}</div>`; } else { const fx = fxParse(m.body); if (!fx && /^~fx:/.test(m.body)) loadMobileFx(); inner += fx ? fxHtml(fx, m.id, m.created_at) : `<div>${linkify(window.webFxText(m.body))}</div>`; } }
 if (!m.view_once && m.body && firstUrl(m.body)) inner += `<div class="hc-lp" data-url="${esc(firstUrl(m.body))}"></div>`;
 }
 const rs = rxn[m.id];
@@ -1975,8 +1975,7 @@ const capTick = () => { document.querySelectorAll('.hc-tcap').forEach((el) => {
   const dd = el.querySelector('.hc-tcap-d'); if (!dd.textContent) dd.textContent = 'Opens ' + new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 }); };
 setInterval(capTick, 1000); setTimeout(capTick, 300);
-const MOBILE_FX = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-if (MOBILE_FX) document.write('<script src="https://vaibhavmore0217.github.io/hallo-app/mobile-fx.js"><\/script>');
+function loadMobileFx() { if (window.__mfxLoading) return; window.__mfxLoading = true; const s = document.createElement('script'); s.src = 'https://vaibhavmore0217.github.io/hallo-app/mobile-fx.js'; document.head.appendChild(s); }
 }
 {
 const compose = $('hc-send').parentElement, inp = $('hc-input');
@@ -2078,6 +2077,7 @@ wrap.appendChild(btn);
 compose.parentElement.insertBefore(panel, compose.nextSibling);
 let open = false;
 const openPanel = () => {
+loadMobileFx();
 if (!built) build();
 open = true;
 panel.style.display = 'flex';
