@@ -6444,6 +6444,67 @@ $('hc-tab-status').classList.add('on');
 $('hc-tabs').classList.add('st');
 renderStatusList();
 };
+
+// ---------- Bottom nav: Chats / Status / Calls (WhatsApp layout, Hallo theme) ----------
+(function () {
+const tabs = $('hc-tabs');
+tabs.style.display = 'none';
+$('hc-list').style.paddingBottom = '76px';
+const css = document.createElement('style');
+css.textContent = '#hc-bnav{position:fixed;left:0;right:0;bottom:0;z-index:99998;display:flex;justify-content:space-around;background:#fff;border-top:1px solid #e3e8f2;padding:6px 0 calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 12px rgba(120,134,175,.15)}#hc-bnav button{flex:1;border:0;background:none;color:#7a8499;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0;cursor:pointer}#hc-bnav button.on{color:var(--hc-ac,#1ca7e8)}#hc-bnav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#hc-callsview{position:absolute;inset:0;overflow-y:auto;padding:8px 12px 90px;background:#e9eefb}.hc-crow{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:12px;margin:8px 0;box-shadow:6px 6px 14px rgba(120,134,175,.2)}.hc-cav{width:46px;height:46px;border-radius:50%;background:#dfe7fb;color:#1ca7e8;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}.hc-cname{font-weight:600;color:#1d2433}.hc-cmeta{font-size:13px;color:#7a8499}.hc-cmiss{color:#e53935 !important}';
+document.head.appendChild(css);
+const cv = document.createElement('div');
+cv.id = 'hc-callsview'; cv.className = 'hc-hide';
+$('hc-statusview').after(cv);
+const ICO = {
+  chat: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
+  status: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4v6l4 2',
+  call: 'M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z'
+};
+const BN = [['chat', 'Chats'], ['status', 'Status'], ['call', 'Calls']];
+const bn = document.createElement('nav');
+bn.id = 'hc-bnav';
+bn.innerHTML = BN.map(([t, l]) => '<button type="button" data-t="' + t + '"><svg viewBox="0 0 24 24"><path d="' + ICO[t] + '"/></svg><span>' + l + '</span></button>').join('');
+$('hc').appendChild(bn);
+const setOn = (t) => bn.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
+const hideCalls = () => cv.classList.add('hc-hide');
+bn.querySelector('[data-t=chat]').onclick = () => { hideCalls(); $('hc-tab-chats').click(); setOn('chat'); };
+bn.querySelector('[data-t=status]').onclick = () => { hideCalls(); $('hc-tab-status').click(); setOn('status'); };
+bn.querySelector('[data-t=call]').onclick = () => {
+  $('hc-list').classList.add('hc-hide'); $('hc-statusview').classList.add('hc-hide');
+  cv.classList.remove('hc-hide'); setOn('call'); loadCalls();
+};
+// show the bar only where the Chats/Status tabs show (hidden inside an open chat)
+const sync = () => { bn.style.display = tabs.classList.contains('hc-hide') ? 'none' : 'flex'; };
+new MutationObserver(sync).observe(tabs, { attributes: true, attributeFilter: ['class'] });
+sync(); setOn('chat');
+async function loadCalls() {
+  cv.innerHTML = '';
+  const note = (t) => cv.appendChild(field('div', { className: 'hc-pnote', textContent: t }));
+  if (!navigator.onLine) return note('No internet connection');
+  const { data, error } = await sb.from('calls').select('id,caller_id,callee_id,kind,status,created_at,answered_at').or('caller_id.eq.' + me.id + ',callee_id.eq.' + me.id).order('created_at', { ascending: false }).limit(50);
+  if (error || !data) return note("Couldn't load calls");
+  if (!data.length) return note('No calls yet');
+  const ids = [...new Set(data.flatMap((c) => [c.caller_id, c.callee_id]))].filter((x) => x !== me.id);
+  const { data: ps } = await sb.from('profiles').select('id,username,display_name').in('id', ids);
+  const pm = {};
+  (ps || []).forEach((p) => { pm[p.id] = p; });
+  data.forEach((c) => {
+    const out = c.caller_id === me.id;
+    const o = pm[out ? c.callee_id : c.caller_id] || {};
+    const name = o.display_name || o.username || 'Unknown';
+    const missed = !out && !c.answered_at;
+    const row = field('div', { className: 'hc-crow' });
+    row.append(field('div', { className: 'hc-cav', textContent: name[0].toUpperCase() }));
+    const tx = field('div', { style: 'flex:1;min-width:0' });
+    tx.append(field('div', { className: 'hc-cname' + (missed ? ' hc-cmiss' : ''), textContent: name }));
+    const when = new Date(c.created_at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    tx.append(field('div', { className: 'hc-cmeta', textContent: (out ? '↗ ' : missed ? '↙ Missed · ' : '↙ ') + when + ' · ' + (c.kind === 'video' ? 'Video' : 'Audio') }));
+    row.append(tx);
+    cv.appendChild(row);
+  });
+}
+})();
 // ---------- Status ----------
 { const st = document.createElement('style'); st.textContent = '.hc-fabs{position:fixed;right:18px;bottom:26px;display:flex;flex-direction:column;align-items:center;gap:14px;z-index:5}.hc-fab{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;border:0;padding:0;background:#eef3f6;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer}.hc-fab-main{width:58px;height:58px;background:#1ca7e8}'; document.head.appendChild(st); }
 const SBG = ['#1ca7e8', '#7c4dff', '#e91e63', '#ff7043', '#2e7d32', '#37474f'];
