@@ -3937,6 +3937,7 @@ bd.append(pfield('Mood', mi, true), field('div', { className: 'hc-pnote', textCo
 { const ss = [...bd.children].find((el) => el.className === 'hc-ssec'); if (ss) ss.style.marginBottom = '-4px'; }
 }
 async function guardPrimary() {
+if (!navigator.onLine) { showPop('No internet connection', false); return false; }
 try { const { data } = await sb.rpc('my_is_primary'); if (data) return true; } catch (e) {}
 showPop('This option is only available on the primary device', false);
 return false;
