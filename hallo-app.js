@@ -5595,7 +5595,7 @@ toast('👋 Nudge aaya');
 }
 if (m.image_path && m.sender_id !== me.id) maybePhotoNotice();
 if (m.sender_id !== me.id) {
-await sb.rpc('mark_delivered', { p_cid: m.conversation_id });if (flag('hc-keeparch') !== '1' && isArch(m.conversation_id)) setFlag('hc-arch:' + m.conversation_id, null);
+await sb.rpc('mark_delivered', { p_cid: m.conversation_id });if (flag('hc-keeparch') !== '1' && isArch(m.conversation_id)) setFlag('hc-arch:' + m.conversation_id, null); if (navigator.onLine) sb.from('chat_prefs').upsert({ user_id: me.id, conversation_id: m.conversation_id, archived: false, updated_at: new Date().toISOString() }, { onConflict: 'user_id,conversation_id' }).then(() => {});
 if (m.conversation_id === openCid && !document.hidden && meProfile.read_receipts !== false) await sb.rpc('mark_read', { p_cid: openCid });
 if (m.conversation_id !== openCid || document.hidden) { showBrowserNotice(m); inAppBanner(m); if (document.hidden) titleBadge(); }
 }
@@ -6133,9 +6133,13 @@ const allMuted = l.every((c) => !!flag('hc-mute:' + c.id));
 l.forEach((c) => setFlag('hc-mute:' + c.id, allMuted ? null : '1'));
 clearSel(); toast(allMuted ? 'Notifications on' : 'Notifications off');
 };
-bAr.onclick = () => {
+bAr.onclick = async () => {
 const l = selConvs(); if (!l.length) return;
 const allArch = l.every((c) => isArch(c.id));
+if (!navigator.onLine) return hcNoNet();
+const rows = l.map((c) => ({ user_id: me.id, conversation_id: c.id, archived: !allArch, updated_at: new Date().toISOString() }));
+const { error } = await sb.from('chat_prefs').upsert(rows, { onConflict: 'user_id,conversation_id' });
+if (error) { toast("Couldn't save. Try again"); return; }
 l.forEach((c) => setFlag('hc-arch:' + c.id, allArch ? null : '1'));
 clearSel(); toast(allArch ? 'Unarchived' : 'Archived');
 };
