@@ -436,10 +436,10 @@ if (!(await twoStepGate(data.session))) return;
 try { const cp = JSON.parse(localStorage.getItem('hc-profile') || 'null'); if (cp && cp.id === me.id && cp.status === 'active') show('hc-app'); } catch (e) {}
 const convP = earlyConv || loadConvs().catch(() => {});
 const { data: p, error } = await sb.from('profiles').select('id,username,display_name,status,role,about,avatar_data,show_last_seen,read_receipts,mood,mood_until').eq('id', me.id).maybeSingle();
-if (error) { show('hc-app'); convs = await getAll('convs'); renderList(); return; }
+if (error) { try { const mc = JSON.parse(localStorage.getItem('hc-me-cache') || 'null'); if (mc && mc.id === me.id) meProfile = mc; } catch (e) {} show('hc-app'); convs = await getAll('convs'); renderList(); return; }
 if (!p) { show('hc-login'); return; }
 if (p.status !== 'active') { await showDeactivated(); return; }
-meProfile = p; try { localStorage.setItem('hc-profile', JSON.stringify({ id: p.id, status: p.status })); } catch (e) {}
+meProfile = p; try { localStorage.setItem('hc-profile', JSON.stringify({ id: p.id, status: p.status })); const mc = { id: p.id, username: p.username, display_name: p.display_name, about: p.about, status: p.status }; if (p.avatar_data && p.avatar_data.length < 300000) mc.avatar_data = p.avatar_data; localStorage.setItem('hc-me-cache', JSON.stringify(mc)); } catch (e) {}
 setTimeout(registerDevice, 800);
 setTimeout(checkSession, 1500);
 setTimeout(secBanner, 3000);
@@ -3394,6 +3394,7 @@ document.body.appendChild(sPanel);
 const field = (tag, props) => Object.assign(document.createElement(tag), props);
 const btn = (text, fn, cls = 'hc-sbtn') => { const b = field('button', { textContent: text, className: cls }); b.onclick = fn; return b; };
 const sBody = () => field('div', { className: 'hc-sbody' });
+const hcOffline = (title, back) => { sPanel.innerHTML = ''; sPanel.appendChild(sHead(title, back)); const b = sBody(); b.appendChild(pnote('No internet connection')); sPanel.appendChild(b); };
 const sHead = (title, back) => {
 const h = field('div', { className: 'hc-sh' });
 const b = field('button', { textContent: '\u2190' });
@@ -3432,15 +3433,17 @@ return r;
 };
 const ssec = (t) => field('div', { className: 'hc-ssec', textContent: t });
 function settingsMain() {
+const mp = meProfile || {}; // offline: profile not loaded yet, show the panel anyway
 sPanel.innerHTML = '';
 sPanel.appendChild(sHead('Settings', closeSettings));
-const nm = meProfile.display_name || meProfile.username || '?';
+if (!navigator.onLine) sPanel.appendChild(pnote('No internet connection'));
+const nm = mp.display_name || mp.username || '?';
 const top = field('div', { className: 'hc-sprof' });
 const av = field('div', { className: 'hc-sav' });
-if (meProfile.avatar_data) { const im = field('img', { src: meProfile.avatar_data }); av.appendChild(im); } else av.textContent = nm[0].toUpperCase();
+if (mp.avatar_data) { const im = field('img', { src: mp.avatar_data }); av.appendChild(im); } else av.textContent = nm[0].toUpperCase();
 const tx = field('div', {});
-tx.append(field('b', { textContent: nm }), field('span', { textContent: '@' + (meProfile.username || '') }));
-if (meProfile.about) tx.appendChild(field('small', { textContent: meProfile.about }));
+tx.append(field('b', { textContent: nm }), field('span', { textContent: '@' + (mp.username || '') }));
+if (mp.about) tx.appendChild(field('small', { textContent: mp.about }));
 tx.style.flex = '1';
 const eb = field('button', { type: 'button', className: 'hc-sedit', textContent: 'Edit' });
 top.append(av, tx, eb);
@@ -3569,6 +3572,7 @@ const ALERT_TITLE = { new_device: 'New device login', blocked: 'Blocked device t
 async function settingsSecAlerts() {
 sPanel.innerHTML = '';
 sPanel.appendChild(sHead('Security notifications', settingsAccount));
+if (!navigator.onLine) return hcOffline('Security notifications', settingsAccount);
 const body = sBody();
 sPanel.appendChild(body);
 body.appendChild(pnote('Loading...'));
@@ -3652,6 +3656,7 @@ await logoutCleanup(); await sb.auth.signOut(); await clearLocal(); location.rel
 async function settingsDevices() {
 sPanel.innerHTML = '';
 sPanel.appendChild(sHead('Logged in devices', settingsAccount));
+if (!navigator.onLine) return hcOffline('Logged in devices', settingsAccount);
 const body = sBody();
 sPanel.appendChild(body);
 body.appendChild(pnote('Loading devices...'));
@@ -3754,6 +3759,7 @@ sPanel.appendChild(body);
 async function settingsStorage() {
 sPanel.innerHTML = '';
 sPanel.appendChild(sHead('Storage and data', settingsMain));
+if (!navigator.onLine) return hcOffline('Storage and data', settingsMain);
 const body = sBody();
 const media = srow('\ud83d\udcc1', 'Saved media', 'Calculating...', null);
 const msgs = srow('\ud83d\udcac', 'Messages on this device', 'Calculating...', null);
@@ -4309,6 +4315,7 @@ o.remove(); showPop('Security questions saved.', true); res(true);
 async function settingsTwoStep() {
 sPanel.innerHTML = '';
 sPanel.appendChild(sHead('Two-step verification', settingsAccount));
+if (!navigator.onLine) return hcOffline('Two-step verification', settingsAccount);
 const body = sBody(); sPanel.appendChild(body);
 body.appendChild(field('div', { textContent: 'Loading...' }));
 const { u, ts } = await getTS();
@@ -4604,6 +4611,7 @@ const isWebDev = (d) => /^Hallo Web/.test(d.label || '');
 async function settingsLinked() {
 sPanel.innerHTML = '';
 sPanel.appendChild(sHead('Linked devices', () => { sPanel.style.display = 'none'; }));
+if (!navigator.onLine) return hcOffline('Linked devices', () => { sPanel.style.display = 'none'; });
 const body = sBody();
 sPanel.appendChild(body);
 body.appendChild(field('div', { style: 'text-align:center;font-size:42px;margin:18px 0 6px', textContent: '\ud83d\udcbb' }));
