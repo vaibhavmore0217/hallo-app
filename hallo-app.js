@@ -3419,7 +3419,7 @@ return h;
 const toggleRow = (label, value, onChange) => {
 const row = field('div', { className: 'hc-tg' });
 const cb = field('input', { type: 'checkbox', checked: !!value });
-cb.onchange = () => onChange(cb.checked);
+cb.onchange = async () => { const ok = await onChange(cb.checked); if (ok === false) cb.checked = !cb.checked; };
 row.append(field('span', { textContent: label }), cb);
 return row;
 };
@@ -4410,10 +4410,11 @@ const { error } = await sb.rpc('update_profile', { p_display: null, p_about: nul
 if (error) { toast('Not saved'); return; }
 meProfile.read_receipts = v;
 }));
-body.appendChild(toggleRow('Allow nudges (double tap)', flag('hc-nudge') !== '0', async (v) => {
-setFlag('hc-nudge', v ? null : '0');
+body.appendChild(toggleRow('Allow nudges (double tap)', meProfile.allow_nudge !== false, async (v) => {
+if (!navigator.onLine) { toast('No internet connection'); return false; }
 const { error } = await sb.from('profiles').update({ allow_nudge: v }).eq('id', me.id);
-if (error) showPop('Saved on this phone only. Ask admin to add the allow_nudge column so senders can see it.', false);
+if (error) { if (error.message !== 'offline') toast("Couldn't save. Try again"); return false; }
+meProfile.allow_nudge = v; setFlag('hc-nudge', v ? null : '0');
 }));
 body.appendChild(field('div', { textContent: 'Blocked contacts', style: 'font-weight:600;margin-top:8px;color:#e53935 !important' }));
 const blocked = Object.keys(localStorage).filter((k) => k.startsWith('hc-block:'));
@@ -4476,7 +4477,7 @@ const ok = document.createElement('button'); ok.type = 'button'; ok.style.cssTex
 const paint = () => { sw.style.background = inc ? '#3b82f6' : '#b8c0cc'; kn.style.left = inc ? '25px' : '3px'; sw.setAttribute('aria-checked', String(inc)); const n = pm + (inc ? gm : 0); ok.disabled = !ready; ok.style.opacity = ready ? '1' : '.5'; ok.textContent = ready ? ((isDel ? 'Delete ' : 'Clear ') + n + ' messages') : 'Please wait'; };
 sw.onclick = () => { inc = !inc; paint(); };
 cn.onclick = () => o.remove(); o.onclick = (e) => { if (e.target === o) o.remove(); };
-const run = async () => { ok.disabled = true; const set = hiddenSet(), gone = goneSet(), ids = []; for (const c of convs.filter((x) => !goneSet().has(x.id) && (inc || !x.is_group))) { ids.push(c.id); if (isDel) gone.add(c.id); for (const m of await getByCid(c.id)) set.add(m.id); } try { localStorage.setItem('hc-hidden', JSON.stringify([...set])); if (isDel) localStorage.setItem('hc-gone', JSON.stringify([...gone])); } catch (e) {} for (let i = 0; i < ids.length; i += 200) await hcSrvClear(ids.slice(i, i + 200), isDel); o.remove(); if (openCid) renderMessages(openCid); renderList(); toast(isDel ? 'Chats deleted' : 'Chats cleared'); }; ok.onclick = () => { if (!ready) return; const n = pm + (inc ? gm : 0), ch = pc + (inc ? gc : 0), vb = isDel ? 'delete' : 'clear';
+const run = async () => { if (!navigator.onLine) { toast('No internet connection'); return; } ok.disabled = true; const set = hiddenSet(), gone = goneSet(), ids = []; for (const c of convs.filter((x) => !goneSet().has(x.id) && (inc || !x.is_group))) { ids.push(c.id); if (isDel) gone.add(c.id); for (const m of await getByCid(c.id)) set.add(m.id); } try { localStorage.setItem('hc-hidden', JSON.stringify([...set])); if (isDel) localStorage.setItem('hc-gone', JSON.stringify([...gone])); } catch (e) {} for (let i = 0; i < ids.length; i += 200) await hcSrvClear(ids.slice(i, i + 200), isDel); o.remove(); if (openCid) renderMessages(openCid); renderList(); toast(isDel ? 'Chats deleted' : 'Chats cleared'); }; ok.onclick = () => { if (!ready) return; const n = pm + (inc ? gm : 0), ch = pc + (inc ? gc : 0), vb = isDel ? 'delete' : 'clear';
 const o2 = document.createElement('div'); o2.style.cssText = 'position:fixed;inset:0;z-index:100800;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
 const b2 = document.createElement('div'); b2.style.cssText = 'background:#fff;color:#111;border-radius:18px;padding:20px;width:100%;max-width:380px;font-family:Poppins,system-ui,sans-serif;box-shadow:0 20px 50px rgba(0,0,0,.4);border-top:6px solid #d93025';
 const t2 = document.createElement('div'); t2.textContent = 'Final warning'; t2.style.cssText = 'font-size:18px;font-weight:700;color:#d93025;margin-bottom:8px';
