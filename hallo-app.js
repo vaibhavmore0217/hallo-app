@@ -5332,12 +5332,30 @@ function hczTn(on) {
   } catch (e) {}
 }
 function hczMedia(kind, facing) {
-  if (!navigator.mediaDevices) return Promise.reject({ name: 'NoMediaDevices' }); return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: kind === 'video' ? { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 } } : false });
+  if (!navigator.mediaDevices) return Promise.reject({ name: 'NoMediaDevices' });
+  const cons = { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: kind === 'video' ? { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 } } : false };
+  const audioOnly = { audio: cons.audio, video: false };
+  const get = (c) => navigator.mediaDevices.getUserMedia(c);
+  return get(cons).catch(async (e) => {
+    if (!e || e.name === 'NotAllowedError' || e.name === 'SecurityError') throw e;
+    // Retry once (device may still be releasing a previous stream).
+    await new Promise((r) => setTimeout(r, 800));
+    try { return await get(cons); }
+    catch (e2) {
+      if (kind !== 'video') throw e2;
+      // Camera failed on this device: continue the call with audio only instead of dropping it.
+      const s = await get(audioOnly);
+      toast('Camera unavailable (' + e2.name + '), continuing with audio');
+      return s;
+    }
+  });
 }
 function hczMediaErr(e) {
   const n = e && e.name;
   if (n === 'NotAllowedError' || n === 'SecurityError') return 'Allow microphone' + '/camera access to make calls';
   if (n === 'NotFoundError') return 'No microphone or camera found on this device';
+  if (n === 'NotReadableError') return 'Mic/camera is busy. Close other apps using it, stop any voice recording, and try again';
+  if (n === 'OverconstrainedError') return 'This device camera is not supported for video calls';
   return 'Could not access the microphone or camera (' + (n || 'error') + ')';
 }
 function hczNew(id, peerId, name, kind, role) { return { id, peerId, name, kind, role, pc: null, local: null, rs: null, pend: [], ice: [], seen: new Set(), accepted: role === 'caller', connected: false, done: false, front: true }; }
