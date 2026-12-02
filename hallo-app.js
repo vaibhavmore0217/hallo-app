@@ -3018,7 +3018,7 @@ return null;
 function exportToggleRows(refresh) {
 const t = toggleRow('Disable chat export', !!meProfile.export_disabled, async (v) => {
 const { error } = await sb.rpc('set_export_disabled', { p_off: v });
-if (error) { toast("Couldn't save. Update the app"); refresh(); return; }
+if (error) { if (error.message !== 'offline') toast("Couldn't save. Update the app"); refresh(); return; }
 meProfile.export_disabled = v;
 });
 const n = field('div', { textContent: 'When ON, nobody (you or the other person) can export or back up the chats between you and them.', style: 'color:#777;font-size:13px;line-height:1.4;margin:-4px 4px 10px' });
