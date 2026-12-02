@@ -107,6 +107,7 @@ async function pickDisap(cid) {
 const cur = Number(flag('hc-disap:' + cid) || 0);
 const v = await askChoice('Disappearing messages', DISAP_OPTS, cur);
 if (v === undefined) return;
+if (!(await hcPrefSet(cid, { disappear_secs: v || null }))) return;
 setFlag('hc-disap:' + cid, v ? String(v) : null);
 toast(v ? 'New messages will disappear after ' + disLabelAll(v) : 'Disappearing messages off');
 try {
@@ -2756,6 +2757,7 @@ $('hc-back').click();
 row(isBlocked(other.id) ? 'Unblock user' : 'Block user', async () => {
 const bl = isBlocked(other.id);
 if (!(await askConfirm((bl ? 'Unblock ' : 'Block ') + (other.display_name || other.username) + '?', bl ? 'Unblock' : 'Block', !bl))) return;
+if (!(await hcBlockSet(other.id, !bl))) return;
 o.remove();
 setFlag('hc-block:' + other.id, bl ? null : '1');
 toast(bl ? 'Unblocked' : 'Blocked');
@@ -2783,6 +2785,13 @@ function togglePin(id) {
 try { if (pinnedId(openCid) === id) localStorage.removeItem('hc-pin:' + openCid); else localStorage.setItem('hc-pin:' + openCid, id); } catch (e) {}
 if (openCid) renderMessages(openCid);
 }
+const hcNoNet = () => { toast('No internet connection'); return false; };
+const hcPrefSet = async (cid, patch) => { if (!navigator.onLine) return hcNoNet(); const { error } = await sb.from('chat_prefs').upsert({ user_id: me.id, conversation_id: cid, ...patch, updated_at: new Date().toISOString() }, { onConflict: 'user_id,conversation_id' }); if (error) { toast("Couldn't save. Try again"); return false; } return true; };
+const hcBlockSet = async (uid, block) => { if (!navigator.onLine) return hcNoNet(); const q = block ? sb.from('user_blocks').insert({ blocker_id: me.id, blocked_id: uid }) : sb.from('user_blocks').delete().eq('blocker_id', me.id).eq('blocked_id', uid); const { error } = await q; if (error) { toast("Couldn't save. Try again"); return false; } return true; };
+// pull server state into the local cache (other devices' blocks / disappearing / archive show up here)
+async function hcPullPrefs() { if (!me || !navigator.onLine) return; try { const [b, c] = await Promise.all([sb.from('user_blocks').select('blocked_id').eq('blocker_id', me.id), sb.from('chat_prefs').select('conversation_id,archived,disappear_secs').eq('user_id', me.id)]); if (!b.error && b.data) { const ids = new Set(b.data.map((r) => r.blocked_id)); Object.keys(localStorage).filter((k) => k.startsWith('hc-block:')).forEach((k) => { if (!ids.has(k.slice(9))) localStorage.removeItem(k); }); ids.forEach((id) => setFlag('hc-block:' + id, '1')); } if (!c.error && c.data) { const seen = new Set(c.data.map((r) => r.conversation_id)); c.data.forEach((r) => { setFlag('hc-arch:' + r.conversation_id, r.archived ? '1' : null); setFlag('hc-disap:' + r.conversation_id, r.disappear_secs ? String(r.disappear_secs) : null); }); Object.keys(localStorage).filter((k) => k.startsWith('hc-arch:') || k.startsWith('hc-disap:')).forEach((k) => { if (!seen.has(k.split(':')[1])) localStorage.removeItem(k); }); } if (window.renderList) renderList(); } catch (e) {} }
+window.addEventListener('online', hcPullPrefs);
+setTimeout(hcPullPrefs, 3000);
 const isBlocked = (id) => { try { return !!localStorage.getItem('hc-block:' + id); } catch (e) { return false; } };
 function dayLabel(iso) {
 const d = new Date(iso), t = new Date(), y = new Date();
@@ -3151,6 +3160,7 @@ toast('Chat deleted');
 if (!openOther) return;
 const bl = isBlocked(openOther.id);
 if (!(await askConfirm((bl ? 'Unblock ' : 'Block ') + (openOther.display_name || openOther.username) + '?', bl ? 'Unblock' : 'Block', !bl))) return;
+if (!(await hcBlockSet(openOther.id, !bl))) return;
 setFlag('hc-block:' + openOther.id, bl ? null : '1');
 toast(bl ? 'Unblocked' : 'Blocked');
 }, true],
