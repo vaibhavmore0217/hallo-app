@@ -11,7 +11,8 @@ const sb = supabase.createClient(SB_URL, SB_ANON, { auth: { storageKey: 'hallo-c
       toast('You\'re offline. Try again later.');
       return Promise.resolve({ data: null, error: { message: 'offline' } });
     }
-    return orig(name, args);
+    // One place for failures: a network or server exception becomes { data:null, error } instead of an unhandled rejection.
+    return Promise.resolve(orig(name, args)).catch((e) => ({ data: null, error: { message: String((e && e.message) || e) } }));
   };
   // Direct table writes and account updates also need internet (same as WhatsApp settings).
   const offErr = () => { toast('You\'re offline. Try again later.'); return { data: null, error: { message: 'offline' } }; };
