@@ -6197,6 +6197,7 @@ setTimeout(() => { try { const tb = document.getElementById('lg-top-btn'); if (t
 })();
 window.hcBack = () => {
 try {
+const __tse = document.getElementById('hc-tse'); if (__tse) { __tse.remove(); return true; }
 const __ovd = [...document.body.children].reverse().find((e) => e.style && e.style.position === 'fixed' && /^1000[3-9]\d$/.test(e.style.zIndex || '') && e.id !== 'hc-selmenu' && (e.__close || [...e.querySelectorAll('button')].some((b) => /^(cancel|close|no|ok|got it|not now|later|back)$/i.test(b.textContent.trim()))));
 if (__ovd) { const __cb = [...__ovd.querySelectorAll('button')].find((b) => /^(cancel|close|no|ok|got it|not now|later|back)$/i.test(b.textContent.trim())); if (__cb) __cb.click(); else __ovd.__close(); return true; }
 const dlg = [...document.body.children].reverse().find((e) => e.style && e.style.zIndex === '100020');
