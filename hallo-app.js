@@ -6516,7 +6516,7 @@ async function loadCalls() {
   if (!navigator.onLine) return note('No internet connection');
   const { data, error } = await sb.from('calls').select('id,caller_id,callee_id,kind,status,created_at,answered_at').or('caller_id.eq.' + me.id + ',callee_id.eq.' + me.id).order('created_at', { ascending: false }).limit(50);
   if (error || !data) return note("Couldn't load calls");
-  if (!data.length) return note('No calls yet');
+  if (!data.length) return note('Your voice and video calls will show here.');
   const ids = [...new Set(data.flatMap((c) => [c.caller_id, c.callee_id]))].filter((x) => x !== me.id);
   const { data: ps } = await sb.from('profiles').select('id,username,display_name').in('id', ids);
   const pm = {};
