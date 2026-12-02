@@ -13,6 +13,20 @@ const sb = supabase.createClient(SB_URL, SB_ANON, { auth: { storageKey: 'hallo-c
     }
     return orig(name, args);
   };
+  // Direct table writes and account updates also need internet (same as WhatsApp settings).
+  const offErr = () => { toast('You\'re offline. Try again later.'); return { data: null, error: { message: 'offline' } }; };
+  const offBuilder = () => { const b = new Proxy({}, { get: (_, k) => (k === 'then' ? (res, rej) => Promise.resolve(offErr()).then(res, rej) : () => b) }); return b; };
+  const origFrom = sb.from.bind(sb);
+  sb.from = function (t) {
+    const q = origFrom(t);
+    ['update', 'insert', 'upsert', 'delete'].forEach((m) => {
+      const o = q[m].bind(q);
+      q[m] = (...a) => (navigator.onLine ? o(...a) : offBuilder());
+    });
+    return q;
+  };
+  const origUpd = sb.auth.updateUser.bind(sb.auth);
+  sb.auth.updateUser = (...a) => (navigator.onLine ? origUpd(...a) : Promise.resolve(offErr()));
 })();
 sb.auth.onAuthStateChange((_ev, sess) => { try {  } catch (e) {}
 try {
@@ -3648,6 +3662,7 @@ if (wasWeb) location.replace('/p/hallo-web-login.html'); else location.reload();
 } catch (e) {}
 }
 async function logoutThisDevice() {
+if (!navigator.onLine) { toast('No internet connection'); return; } // logout needs the server
 if (!(await askConfirm('Warning 1 of 3: This is THIS device, the one you are using right now. Do you want to log out here?', 'Continue', true))) return;
 if (!(await askConfirm('Warning 2 of 3: You will be logged out of Hallo on this device and the chats saved on it will be cleared.', 'Continue', true))) return;
 if (!(await askConfirm('Final warning 3 of 3: Log out of this device now? You can log in again any time.', 'Log out', true))) return;
@@ -3751,6 +3766,7 @@ srow('\ud83d\udcf1', 'Logged in devices', 'See where you are logged in', () => {
 ssec('Account'),
 srow('\ud83d\udcde', 'Change phone number', 'Not needed in Hallo', info('Change phone number', 'Hallo does not use phone numbers. You sign in with your username, so there is nothing to change here.')),
 srow('\ud83d\udeaa', 'Log out', 'Sign out of Hallo on this device', async () => {
+if (!navigator.onLine) { toast('No internet connection'); return; } // logout needs the server
 if (!(await askConfirm('Log out of Hallo on this device?', 'Log out', true))) return;
 await logoutCleanup(); await sb.auth.signOut(); await clearLocal(); location.reload();
 }, true));
@@ -4225,7 +4241,7 @@ body.innerHTML = inner;
 const q = (i) => body.querySelector(i);
 const err = (t) => { q('#g-e').textContent = t; };
 body.querySelectorAll('.hc-fx[data-m]').forEach((b) => { b.onclick = () => show(b.dataset.m); });
-q('#g-out').onclick = async () => { o.remove(); await logoutCleanup(); await sb.auth.signOut(); setFlag('hc-2fa-ok', null); show_login(); res(false); };
+q('#g-out').onclick = async () => { if (!navigator.onLine) { toast('No internet connection'); return; } o.remove(); await logoutCleanup(); await sb.auth.signOut(); setFlag('hc-2fa-ok', null); show_login(); res(false); };
 if (m === 'email') {
 q('#g-send').onclick = async () => {
 err('');
@@ -6451,7 +6467,7 @@ const tabs = $('hc-tabs');
 tabs.style.display = 'none';
 $('hc-list').style.paddingBottom = '76px';
 const css = document.createElement('style');
-css.textContent = '#hc-bnav{position:fixed;left:0;right:0;bottom:0;z-index:99998;display:flex;justify-content:space-around;background:#fff;border-top:1px solid #e3e8f2;padding:6px 0 calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 12px rgba(120,134,175,.15)}#hc-bnav button{flex:1;border:0;background:transparent !important;box-shadow:none !important;color:#7a8499;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0;cursor:pointer}#hc-bnav button.on{color:var(--hc-ac,#1ca7e8)}#hc-bnav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#hc-callsview{position:absolute;inset:0;overflow-y:auto;padding:8px 12px 90px;background:#e9eefb}.hc-crow{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:12px;margin:8px 0;box-shadow:6px 6px 14px rgba(120,134,175,.2)}.hc-cav{width:46px;height:46px;border-radius:50%;background:#dfe7fb;color:#1ca7e8;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}.hc-cname{font-weight:600;color:#1d2433}.hc-cmeta{font-size:13px;color:#7a8499}.hc-cmiss{color:#e53935 !important}';
+css.textContent = '#hc-bnav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:99998;display:flex;justify-content:space-around;background:#fff;border-radius:999px;padding:6px;box-shadow:0 4px 10px rgba(120,134,175,.25)}#hc-bnav button{flex:1;border:0;background:transparent !important;box-shadow:none !important;color:#7a8499;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:999px;cursor:pointer}#hc-bnav button.on{color:#0b6aa6;background:#dbeeff !important}#hc-bnav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#hc-callsview{position:absolute;inset:0;overflow-y:auto;padding:8px 12px 90px;background:#e9eefb}.hc-crow{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:12px;margin:8px 0;box-shadow:6px 6px 14px rgba(120,134,175,.2)}.hc-cav{width:46px;height:46px;border-radius:50%;background:#dfe7fb;color:#1ca7e8;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}.hc-cname{font-weight:600;color:#1d2433}.hc-cmeta{font-size:13px;color:#7a8499}.hc-cmiss{color:#e53935 !important}';
 document.head.appendChild(css);
 const cv = document.createElement('div');
 cv.id = 'hc-callsview'; cv.className = 'hc-hide';
