@@ -995,7 +995,7 @@ if (convsMore && !openCid && !archView && !hidView) { $('hc-convs').insertAdjace
 function renderListBase() {
 if (openCid) return;
 if ($('hc-search') && $('hc-search').value.trim() && !archView && !hidView) { searchUsers(); return; }
-$('hc-convs').innerHTML = convs.filter((c) => (c.other.id !== me.id || flag('hc-notes-show')) && !isBlocked(c.other.id) && !goneSet().has(c.id) && (archView ? isArch(c.id) : !isArch(c.id)) && (hidView ? isHid(c.id) : !isHid(c.id)) && (archView || hidView || chipOk(c))).map((c) => {
+$('hc-convs').innerHTML = convs.slice().sort((a, b) => Number(isPinned(b.id)) - Number(isPinned(a.id))).filter((c) => (c.other.id !== me.id || flag('hc-notes-show')) && !isBlocked(c.other.id) && !goneSet().has(c.id) && (archView ? isArch(c.id) : !isArch(c.id)) && (hidView ? isHid(c.id) : !isHid(c.id)) && (archView || hidView || chipOk(c))).map((c) => {
 const name = c.other.display_name || c.other.username;
 return `<div class="hc-conv${selSet.has(c.id) ? ' hc-sel' : ''}" data-cid="${c.id}" data-oid="${c.other.id || ''}">
 <div class="hc-av">${(c.other.avatar_data || (/^data:image\//.test(c.other.group_icon || '') ? c.other.group_icon : '')) ? '<img src="' + esc((c.other.avatar_data || (/^data:image\//.test(c.other.group_icon || '') ? c.other.group_icon : ''))) + '" style="width:100%;height:100%;object-fit:cover" alt="">' : esc((name || '?')[0].toUpperCase())}</div>
@@ -2787,11 +2787,13 @@ function togglePin(id) {
 try { if (pinnedId(openCid) === id) localStorage.removeItem('hc-pin:' + openCid); else localStorage.setItem('hc-pin:' + openCid, id); } catch (e) {}
 if (openCid) renderMessages(openCid);
 }
+function isPinned(cid) { return !!flag('hc-cpin:' + cid); }
+async function togglePinChat(cid) { const on = !isPinned(cid); if (!(await hcPrefSet(cid, { pinned: on }))) return; setFlag('hc-cpin:' + cid, on ? '1' : null); toast(on ? 'Chat pinned' : 'Chat unpinned'); if (!openCid) renderList(); }
 const hcNoNet = () => { toast('No internet connection'); return false; };
 const hcPrefSet = async (cid, patch) => { if (!navigator.onLine) return hcNoNet(); const { error } = await sb.from('chat_prefs').upsert({ user_id: me.id, conversation_id: cid, ...patch, updated_at: new Date().toISOString() }, { onConflict: 'user_id,conversation_id' }); if (error) { toast("Couldn't save. Try again"); return false; } return true; };
 const hcBlockSet = async (uid, block) => { if (!navigator.onLine) return hcNoNet(); const q = block ? sb.from('user_blocks').insert({ blocker_id: me.id, blocked_id: uid }) : sb.from('user_blocks').delete().eq('blocker_id', me.id).eq('blocked_id', uid); const { error } = await q; if (error) { toast("Couldn't save. Try again"); return false; } return true; };
 // pull server state into the local cache (other devices' blocks / disappearing / archive show up here)
-async function hcPullPrefs() { if (!me || !navigator.onLine) return; try { const [b, c] = await Promise.all([sb.from('user_blocks').select('blocked_id').eq('blocker_id', me.id), sb.from('chat_prefs').select('conversation_id,archived,disappear_secs').eq('user_id', me.id)]); if (!b.error && b.data) { const ids = new Set(b.data.map((r) => r.blocked_id)); Object.keys(localStorage).filter((k) => k.startsWith('hc-block:')).forEach((k) => { if (!ids.has(k.slice(9))) localStorage.removeItem(k); }); ids.forEach((id) => setFlag('hc-block:' + id, '1')); } if (!c.error && c.data) { const seen = new Set(c.data.map((r) => r.conversation_id)); c.data.forEach((r) => { setFlag('hc-arch:' + r.conversation_id, r.archived ? '1' : null); setFlag('hc-disap:' + r.conversation_id, r.disappear_secs ? String(r.disappear_secs) : null); }); Object.keys(localStorage).filter((k) => k.startsWith('hc-arch:') || k.startsWith('hc-disap:')).forEach((k) => { if (!seen.has(k.split(':')[1])) localStorage.removeItem(k); }); } if (window.renderList) renderList(); } catch (e) {} }
+async function hcPullPrefs() { if (!me || !navigator.onLine) return; try { const [b, c] = await Promise.all([sb.from('user_blocks').select('blocked_id').eq('blocker_id', me.id), sb.from('chat_prefs').select('conversation_id,archived,pinned,disappear_secs').eq('user_id', me.id)]); if (!b.error && b.data) { const ids = new Set(b.data.map((r) => r.blocked_id)); Object.keys(localStorage).filter((k) => k.startsWith('hc-block:')).forEach((k) => { if (!ids.has(k.slice(9))) localStorage.removeItem(k); }); ids.forEach((id) => setFlag('hc-block:' + id, '1')); } if (!c.error && c.data) { const seen = new Set(c.data.map((r) => r.conversation_id)); c.data.forEach((r) => { setFlag('hc-cpin:' + r.conversation_id, r.pinned ? '1' : null); setFlag('hc-arch:' + r.conversation_id, r.archived ? '1' : null); setFlag('hc-disap:' + r.conversation_id, r.disappear_secs ? String(r.disappear_secs) : null); }); Object.keys(localStorage).filter((k) => k.startsWith('hc-arch:') || k.startsWith('hc-disap:')).forEach((k) => { if (!seen.has(k.split(':')[1])) localStorage.removeItem(k); }); } if (window.renderList) renderList(); } catch (e) {} }
 window.addEventListener('online', hcPullPrefs);
 setTimeout(hcPullPrefs, 3000);
 const isBlocked = (id) => { try { return !!localStorage.getItem('hc-block:' + id); } catch (e) { return false; } };
@@ -3130,6 +3132,7 @@ const items = [
 ...(isSelf ? [['Show in chat list: ' + (flag('hc-notes-show') ? 'On' : 'Off'), () => { const on = !flag('hc-notes-show'); setFlag('hc-notes-show', on ? '1' : null); toast(on ? 'My notes will show in your chat list' : 'My notes hidden from chat list (open it from the menu)'); renderList(); }]] : []),
 ['Starred messages', openStarred],
 [muted ? 'Unmute notifications' : 'Mute notifications', () => { setFlag('hc-mute:' + cid, muted ? null : '1'); toast(muted ? 'Unmuted' : 'Muted'); }],
+[isPinned(cid) ? 'Unpin chat' : 'Pin chat', () => togglePinChat(cid)],
 ['Disappearing messages: ' + (dv ? disLabelAll(dv) : 'Off'), () => pickDisap(cid)],
 ['Chat theme', () => openThemePreview()],
 ['Chat wallpaper', async () => {
