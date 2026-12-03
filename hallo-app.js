@@ -7427,7 +7427,7 @@ document.head.appendChild(stStatus);
   const st = document.createElement('style');
   st.textContent = '.hc-spin{position:relative;color:transparent!important;pointer-events:none}.hc-spin::after{content:"";position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border:3px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:hcspin .7s linear infinite}@keyframes hcspin{to{transform:rotate(360deg)}}';
   document.head.appendChild(st);
-  const SKIP = '#hc-tab-login,#hc-tab-signup,#hc-forgot,#rs-back,#hc-gosignup button,#hc-eye,.hc-eyebtn,#hc-start,#hc-loginBtn';
+  const SKIP = '#hc-tab-login,#hc-tab-signup,#hc-forgot,#rs-back,#hc-gosignup button,#hc-eye,.hc-eyebtn,#hc-start,#hc-loginBtn,#rs-send,#rs-verify,#rs-save';
   document.addEventListener('click', (e) => {
     const b = e.target.closest('#hc-login button');
     if (!b || b.matches(SKIP) || b.disabled || b.classList.contains('hc-spin')) return;
@@ -7449,22 +7449,15 @@ function okFlash(box, text, next) {
 }
 (() => {
   const st = document.createElement('style');
-  st.textContent = '.hc-okflash{display:flex;flex-direction:column;align-items:center;gap:12px;padding:22px 12px;animation:hcpop .45s cubic-bezier(.2,.9,.3,1.2)}.hc-okring{width:68px;height:68px;border-radius:50%;background:#16A34A;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 8px rgba(22,163,74,.15)}.hc-tick{stroke-dasharray:30;stroke-dashoffset:30;animation:hcdraw .5s .15s forwards}.hc-oktxt{font-weight:600;color:#15803D;font-size:16px}@keyframes hcpop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}@keyframes hcdraw{to{stroke-dashoffset:0}}#rs-otp,#su-otp-box input{letter-spacing:10px!important;font-size:22px!important;text-align:center;font-weight:600}';
+  st.textContent = '#hc-reset .hc-primary.hc-stepfill{background:linear-gradient(90deg,#1CA7E8 var(--p,0%),#5b9cff var(--p,0%))}.hc-okflash{display:flex;flex-direction:column;align-items:center;gap:12px;padding:22px 12px;animation:hcpop .45s cubic-bezier(.2,.9,.3,1.2)}.hc-okring{width:68px;height:68px;border-radius:50%;background:#16A34A;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 8px rgba(22,163,74,.15)}.hc-tick{stroke-dasharray:30;stroke-dashoffset:30;animation:hcdraw .5s .15s forwards}.hc-oktxt{font-weight:600;color:#15803D;font-size:16px}@keyframes hcpop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}@keyframes hcdraw{to{stroke-dashoffset:0}}#rs-otp,#su-otp-box input{letter-spacing:10px!important;font-size:22px!important;text-align:center;font-weight:600}';
   document.head.appendChild(st);
   const rsEl = document.getElementById('hc-reset');
-  if (rsEl && !document.getElementById('rs-prog')) {
-    const prog = document.createElement('div');
-    prog.id = 'rs-prog';
-    prog.style.cssText = 'display:flex;gap:6px;margin:0 0 14px';
-    for (let i = 0; i < 3; i++) {
-      const sg = document.createElement('span');
-      sg.style.cssText = 'flex:1;height:5px;border-radius:99px;background:#E3E8F0;transition:background .4s';
-      prog.appendChild(sg);
-    }
-    rsEl.insertBefore(prog, rsEl.firstChild);
+  if (rsEl && !rsEl.dataset.progOn) {
+    rsEl.dataset.progOn = '1';
+    const bt = ['rs-send', 'rs-verify', 'rs-save'].map((id) => document.getElementById(id)).filter(Boolean);
     const upd = () => {
       const n = !document.getElementById('rs-newBox').classList.contains('hc-hide') ? 3 : !document.getElementById('rs-otpBox').classList.contains('hc-hide') ? 2 : 1;
-      [...prog.children].forEach((sg, i) => { sg.style.background = i < n ? '#1CA7E8' : '#E3E8F0'; });
+      bt.forEach((b, i) => { b.style.setProperty('--p', (((i + 1) / 3) * 100) + '%'); b.classList.toggle('hc-stepfill', i < n); });
     };
     new MutationObserver(upd).observe(rsEl, { subtree: true, attributes: true, attributeFilter: ['class'] });
     upd();
