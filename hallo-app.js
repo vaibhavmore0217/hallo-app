@@ -7455,3 +7455,13 @@ function okFlash(box, text, next) {
     upd();
   }
 })();
+
+// Signup: recovery email field is removed. Sign up uses the primary email only; the backup code is emailed to it.
+(() => {
+  const sr = document.getElementById('su-recovery');
+  if (!sr) return;
+  const label = sr.previousElementSibling, err = sr.nextElementSibling;
+  if (label && label.tagName === 'LABEL') label.remove();
+  if (err && err.id === 'su-recovery-e') err.remove();
+  sr.remove();
+})();
