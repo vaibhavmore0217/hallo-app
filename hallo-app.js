@@ -7351,7 +7351,7 @@ document.head.appendChild(stStatus);
   img.style.cssText = 'display:block;width:100%;height:auto';
   wrap.append(img, start);
   w.appendChild(wrap);
-  start.style.cssText = 'position:absolute;opacity:0;margin:0;padding:0;border:0;border-radius:0;max-width:none;cursor:pointer;background:transparent;color:transparent;font-size:0';
+  start.style.cssText = 'position:absolute;opacity:0;outline:3px solid red;margin:0;padding:0;border:0;border-radius:0;max-width:none;cursor:pointer;background:transparent;color:transparent;font-size:0';
   const mq = window.matchMedia('(min-width: 768px)');
   const apply = () => {
     const set = mq.matches ? SETS.desktop : SETS.mobile;
