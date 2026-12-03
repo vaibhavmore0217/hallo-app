@@ -7289,13 +7289,8 @@ document.head.appendChild(stStatus);
     eye.id = 'hc-eye';
     eye.textContent = 'Show';
     eye.setAttribute('aria-label', 'Show password');
-    eye.style.cssText = 'position:absolute;right:14px;top:50%;transform:translateY(-50%);z-index:1;background:none;border:0;color:#1ca7e8;font:600 13px inherit;cursor:pointer';
-    pass.style.paddingRight = '56px';
-    const wrap = document.createElement('div');
-    wrap.style.cssText = 'position:relative';
-    pass.insertAdjacentElement('beforebegin', wrap);
-    wrap.appendChild(pass);
-    wrap.appendChild(eye);
+    eye.style.cssText = 'float:right;background:none;border:0;color:#1ca7e8;font:600 13px inherit;cursor:pointer;padding:0';
+    pass.previousElementSibling?.appendChild(eye);
     eye.onclick = () => {
       const show = pass.type === 'password';
       pass.type = show ? 'text' : 'password';
