@@ -397,7 +397,7 @@ $('su-err').style.color = '#1e7b3a';
 $('su-err').textContent = 'Account created. Email mein aaya 6-digit code yahan daalein.';
 btn.onclick = async () => {
 const code = inp.value.trim();
-if (!/^\d{6}$/.test(code)) { $('su-err').style.color = '#E5484D'; $('su-err').textContent = 'Enter the 6-digit code from your email (inbox ya spam folder)'; return; }
+if (!/^\d{6}$/.test(code)) { $('su-err').style.color = '#E11D48'; $('su-err').textContent = 'Enter the 6-digit code from your email (inbox ya spam folder)'; return; }
 btn.disabled = true;
 const { data: v, error } = await sb.auth.verifyOtp({ email, token: code, type: 'signup' });
 btn.disabled = false;
@@ -1096,13 +1096,14 @@ box.querySelectorAll('.hc-conv').forEach((el) => {
 });
 }
 // ---------- Open chat ----------
+const drafts = new Map();
 async function openChat(cid, other) { if (window.__hcBusy) { toast('Loading chats…'); return; }
 commitDel(); msgSel.clear(); refreshMsgSel();
 if (isLocked(cid) && !unlockedSet.has(cid)) {
 if (!(await askPin('Chat lock', 'hc-lock:' + cid))) return;
 unlockedSet.add(cid);
 }
-openCid = cid;
+openCid = cid; $('hc-input').value = drafts.get(cid) || ''; if (drafts.get(cid)) $('hc-input').dispatchEvent(new Event('input'));
 openOther = other;
 if (other.is_group) giLoad(cid).catch(() => {});
 lastFull = ''; lastFullCid = null; focusPending = cid; if (window.__updDisap) setTimeout(window.__updDisap, 0); seenBefore = new Date(flag('hc-seen:' + cid) || 0).getTime();
@@ -1152,7 +1153,7 @@ convs.sort((a, b) => new Date(b.last ? b.last.created_at : 0) - new Date(a.last 
 }
 $('hc-back').onclick = () => {
 msgSel.clear(); refreshMsgSel();
-const bcid = openCid; typingFor = null; { const tb = document.getElementById('hc-typing'); if (tb) tb.style.display = 'none'; }
+const bcid = openCid; if (!editing) { if (bcid) drafts.set(bcid, $('hc-input').value); $('hc-input').value = ''; } typingFor = null; { const tb = document.getElementById('hc-typing'); if (tb) tb.style.display = 'none'; }
 if (bcid) { const c0 = convs.find((x) => x.id === bcid); if (c0) c0.unread = 0; markSeen(bcid).then(() => { if (!openCid) renderList(); }); }
 openCid = null;
 refreshLasts().then(() => { if (!openCid) renderList(); });
@@ -7415,7 +7416,7 @@ document.head.appendChild(stStatus);
   const forgot = document.getElementById('hc-forgot');
   if (btn && err && err.parentElement === btn.parentElement) btn.parentElement.insertBefore(err, btn);
   if (err) {
-    err.style.color = '#E5484D';
+    err.style.color = '#E11D48';
     new MutationObserver(() => { if (err.textContent.trim()) err.scrollIntoView({ block: 'center', behavior: 'smooth' }); }).observe(err, { childList: true, characterData: true, subtree: true });
   }
   if (forgot) { forgot.style.color = '#1CA7E8'; forgot.style.fontWeight = '600'; }
