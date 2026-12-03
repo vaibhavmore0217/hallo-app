@@ -7,7 +7,7 @@ const sb = supabase.createClient(SB_URL, SB_ANON, { auth: { storageKey: 'hallo-c
   const NET_RPC = ['update_profile', 'set_export_disabled', 'set_mood', 'change_username', 'set_backup_code', 'logout_other_device', 'logout_other_sessions', 'decide_device_approval', 'set_group_admin', 'remove_group_member', 'update_group_info', 'add_group_members', 'add_alert', 'clear_chats'];
   const orig = sb.rpc.bind(sb);
   sb.rpc = function (name, args) {
-h    if (NET_RPC.indexOf(name) >= 0 && !navigator.onLine) {
+    if (NET_RPC.indexOf(name) >= 0 && !navigator.onLine) {
       toast('You\'re offline. Try again later.');
       return Promise.resolve({ data: null, error: { message: 'offline' } });
     }
