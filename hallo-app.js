@@ -7317,6 +7317,16 @@ document.head.appendChild(stStatus);
     v.id = 'hc-appver';
     v.style.cssText = 'margin-top:8px;font-size:12px;color:#8a8f98';
     v.textContent = 'Version ' + APP_VERSION_NAME;
-    foot.appendChild(v);
+    const legal = document.createElement('div');
+    legal.id = 'hc-legal';
+    legal.style.cssText = 'margin-top:6px;font-size:12px';
+    [['Privacy Policy', 'https://hallowebchat.blogspot.com/p/privacy-policy.html'], ['Terms of Use', 'https://hallowebchat.blogspot.com/p/terms-of-use.html']].forEach(([label, href], i) => {
+      if (i) legal.append(' · ');
+      const a = document.createElement('a');
+      a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.textContent = label; a.style.color = '#1ca7e8';
+      legal.appendChild(a);
+    });
+    foot.append(v, legal);
   }
 })();
