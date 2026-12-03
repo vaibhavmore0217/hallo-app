@@ -333,7 +333,7 @@ const h = $(id + '-e'); if (h && show) h.textContent = msg === true ? '' : msg;
 if (el.style) el.style.outline = show && msg !== true ? '2px solid #d93025' : '';
 return msg === true ? '' : msg;
 };
-{ const mx = { 'su-first': 30, 'su-last': 30, 'su-mobile': 16, 'su-email': 100, 'su-user': 20, 'su-pass': 30, 'su-pass2': 30 };
+{ const mx = { 'su-first': 30, 'su-last': 30, 'su-mobile': 16, 'su-email': 100, 'su-recovery': 100, 'su-user': 20, 'su-pass': 30, 'su-pass2': 30 };
 Object.keys(SU_RULES).forEach((id) => {
 const el = $(id); if (!el) return;
 el.maxLength = mx[id];
