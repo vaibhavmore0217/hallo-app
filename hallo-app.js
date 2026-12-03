@@ -397,11 +397,11 @@ $('su-err').style.color = '#1e7b3a';
 $('su-err').textContent = 'Account created. Email mein aaya 6-digit code yahan daalein.';
 btn.onclick = async () => {
 const code = inp.value.trim();
-if (!/^\d{6}$/.test(code)) { $('su-err').style.color = '#c0392b'; $('su-err').textContent = 'Enter the 6-digit code from your email (inbox ya spam folder)'; return; }
+if (!/^\d{6}$/.test(code)) { $('su-err').style.color = '#E5484D'; $('su-err').textContent = 'Enter the 6-digit code from your email (inbox ya spam folder)'; return; }
 btn.disabled = true;
 const { data: v, error } = await sb.auth.verifyOtp({ email, token: code, type: 'signup' });
 btn.disabled = false;
-if (error) { $('su-err').style.color = '#c0392b'; $('su-err').textContent = 'Wrong or expired code. Try again.'; return; }
+if (error) { $('su-err').style.color = '#E5484D'; $('su-err').textContent = 'Wrong or expired code. Try again.'; return; }
 if (v && v.session) { await new Promise((r) => okFlash(box, 'Email verified', r)); await start(); return; }
 box.remove();
 $('su-err').style.color = '#1e7b3a';
@@ -2472,7 +2472,7 @@ function __mediaAll(cid, msgs) {
 }
 
 const gNames = {};
-const GCOL = ['#1ca7e8', '#e8731c', '#8e44ad', '#16a085', '#c0392b', '#b7950b'];
+const GCOL = ['#1ca7e8', '#e8731c', '#8e44ad', '#16a085', '#E5484D', '#b7950b'];
 function sndHtml(uid) {
 const nm = (gNames[openCid] || {})[uid] || 'Member';
 let h = 0; for (const ch of String(uid)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
@@ -2515,7 +2515,7 @@ act([PH], 'Voice', () => toast('Calls coming soon'));
 act(VD, 'Video', () => toast('Calls coming soon'));
 sh.appendChild(bar);
 const rows = mk('div', 'width:100%;display:flex;flex-direction:column;border-top:1px solid #e3eef5;margin-top:8px;', '');
-const row = (paths, label, fn, red) => { const col = red ? '#c0392b' : '#12202b'; const r = mk('button', 'border:none;background:none;display:flex;align-items:center;gap:14px;padding:14px 6px;font:600 14px Poppins,system-ui,sans-serif;color:' + col + ';cursor:pointer;text-align:left;', ''); r.append(ico(paths, red ? '#c0392b' : '#1ca7e8'), mk('span', '', label)); r.onclick = async () => { so.remove(); await fn(); }; rows.appendChild(r); };
+const row = (paths, label, fn, red) => { const col = red ? '#E5484D' : '#12202b'; const r = mk('button', 'border:none;background:none;display:flex;align-items:center;gap:14px;padding:14px 6px;font:600 14px Poppins,system-ui,sans-serif;color:' + col + ';cursor:pointer;text-align:left;', ''); r.append(ico(paths, red ? '#E5484D' : '#1ca7e8'), mk('span', '', label)); r.onclick = async () => { so.remove(); await fn(); }; rows.appendChild(r); };
 const rpc = async (q) => { const { error } = await q; if (error) { toast("Couldn't do that. Try again"); return; } if (redraw) redraw(); };
 row(['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M12 11v6', 'M12 7.5v.5'], 'Info', () => goDm(true));
 if (meRow && meRow.role === 'admin' && x) {
@@ -2611,7 +2611,7 @@ const setIcon = (u) => run(sb.rpc('update_group_info', { p_cid: cid, p_name: G.n
 fi.onchange = async () => { const f = fi.files && fi.files[0]; if (!f || !/^image\//.test(f.type)) return; let u = ''; try { u = await avatarDataUrl(f); } catch (e) {} if (!/^data:image\//.test(u) || u.length > 60000) { toast('Could not use this photo'); return; } if (await setIcon(u)) { setHdr(u); loadConvs(); draw(); } };
 ib.onclick = () => fi.click();
 top.append(ib, fi);
-if (gi) { const rb = btn('Remove icon', '#fdeaea', '#c0392b'); rb.style.cssText += 'margin:10px 0 0 8px;'; rb.onclick = async () => { if (await setIcon('')) { setHdr(''); loadConvs(); draw(); } }; top.append(rb); }
+if (gi) { const rb = btn('Remove icon', '#fdeaea', '#E5484D'); rb.style.cssText += 'margin:10px 0 0 8px;'; rb.onclick = async () => { if (await setIcon('')) { setHdr(''); loadConvs(); draw(); } }; top.append(rb); }
 }
 const ov = (title) => { const w = mk('div', 'position:fixed;inset:0;z-index:100008;background:#e9f6fd;overflow:auto;font-family:Poppins,system-ui,sans-serif;color:#1d2330;'); const h = mk('div', 'display:flex;align-items:center;gap:10px;background:#1ca7e8;color:#fff;padding:12px 16px;font-weight:700;font-size:17px;box-shadow:0 4px 12px rgba(0,60,100,.25);position:sticky;top:0;z-index:2;'); const b = mk('button', 'background:rgba(255,255,255,.22);border:none;width:36px;height:36px;border-radius:50%;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;'); b.innerHTML = BACK; b.onclick = () => w.remove(); h.append(b, mk('span', '', title)); const body = mk('div', 'padding:12px;'); w.append(h, body); document.body.appendChild(w); return { w, body }; };
 const editOv = (title, val, max, multi, key) => { const { w, body } = ov(title); const inp = mk(multi ? 'textarea' : 'input', 'width:100%;box-sizing:border-box;padding:12px;border:none;border-radius:12px;font-size:15px;font-family:inherit;box-shadow:inset 0 2px 5px rgba(0,50,90,.15);outline:none;' + (multi ? 'min-height:110px;resize:vertical;' : '')); inp.value = val || ''; inp.maxLength = max; const sv = btn('Save', '#1ca7e8', '#fff'); sv.style.cssText += 'margin-top:12px;width:100%;padding:13px;font-size:15px;'; sv.onclick = async () => { const v = inp.value.trim(); if (key === 'name' && !v) { toast('Name is required'); return; } if (await run(sb.rpc('update_group_info', { p_cid: cid, p_name: key === 'name' ? v : null, p_description: key === 'desc' ? v : null, p_icon_path: null }))) { if (key === 'name') { openOther.display_name = v; $('hc-peer').textContent = v; } loadConvs(); w.remove(); draw(); } }; body.append(inp, sv); inp.focus(); };
@@ -2647,7 +2647,7 @@ if (x.role === 'admin') r.append(mk('span', 'font-size:11px;font-weight:700;colo
 if (x.user_id !== me.id) { r.style.cursor = 'pointer'; r.onclick = () => groupMemberSheet(cid, x.user_id, draw); }
 mc.append(r);
 }
-const lv = btn('Exit group', '#fdeaea', '#c0392b'); lv.style.cssText += 'width:100%;padding:13px;font-size:15px;';
+const lv = btn('Exit group', '#fdeaea', '#E5484D'); lv.style.cssText += 'width:100%;padding:13px;font-size:15px;';
 let armed = false;
 lv.onclick = async () => { if (!armed) { armed = true; lv.textContent = 'Tap again to exit group'; setTimeout(() => { armed = false; lv.textContent = 'Exit group'; }, 4000); return; } if (await run(sb.rpc('leave_group', { p_cid: cid }))) { o.remove(); await del('convs', cid); convs = convs.filter(c => c.id !== cid); toast('You left the group'); $('hc-back').click(); loadConvs(); } };
 box.append(mc, lv);
@@ -2681,7 +2681,7 @@ const mp = document.createElement('div'); mp.style.cssText = 'margin-top:10px';
 const showMp = (pp) => { const t = moodOf(pp); mp.innerHTML = t ? '<span style="font-weight:700;color:#4a566b;margin-right:8px">Mood :-</span><span class="hc-mood" style="display:inline-block;max-width:100%;vertical-align:middle">' + moodHtml(t) + '</span>' : ''; };
 showMp(other);
 top.append(av, nm, un, mp);
-exportBlock(other.id).then((why) => { if (why) { const eb = document.createElement('div'); eb.textContent = 'Chat export is turned off'; eb.style.cssText = 'color:#c0392b;font-size:13px;margin-top:6px'; top.appendChild(eb); } });
+exportBlock(other.id).then((why) => { if (why) { const eb = document.createElement('div'); eb.textContent = 'Chat export is turned off'; eb.style.cssText = 'color:#E5484D;font-size:13px;margin-top:6px'; top.appendChild(eb); } });
 sb.from('profiles').select('avatar_data,mood,mood_until').eq('id', other.id).maybeSingle().then(({ data }) => {
 if (data) showMp(data);
 if (data && data.avatar_data) {
@@ -5369,7 +5369,7 @@ function hczCss() {
   + '.hcz-in .hcz-b{width:68px;height:68px}.hcz-b.act{background:#fff!important;color:#111!important}.hcz-end{background:#f15c6d!important}.hcz-acc{background:#25d366!important}'
   + '.hcz-i svg{width:26px;height:26px;fill:currentColor;display:block}.hcz-end .hcz-i svg{transform:rotate(135deg)}'
   + '#hcz-hb{display:none;align-items:center;align-self:flex-start;gap:6px;margin-left:auto}#hcz-hb button{width:36px;height:36px;border-radius:50%;border:0!important;padding:0;background:transparent!important;color:#fff!important;box-shadow:none!important;display:flex;align-items:center;justify-content:center;cursor:pointer}#hcz-hb .hcz-i svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}'
-  + '.hcz-card{display:flex;align-items:center;gap:10px;min-width:170px;padding:4px 2px}.hcz-ci{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#25d366,#128c7e);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}.hcz-ci.miss{background:linear-gradient(135deg,#f15c6d,#c0392b)}.hcz-ci svg{width:20px;height:20px;fill:currentColor}.hcz-ct{display:flex;flex-direction:column}.hcz-ct small{opacity:.7;font-size:12px}';
+  + '.hcz-card{display:flex;align-items:center;gap:10px;min-width:170px;padding:4px 2px}.hcz-ci{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#25d366,#128c7e);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}.hcz-ci.miss{background:linear-gradient(135deg,#f15c6d,#E5484D)}.hcz-ci svg{width:20px;height:20px;fill:currentColor}.hcz-ct{display:flex;flex-direction:column}.hcz-ct small{opacity:.7;font-size:12px}';
   document.head.appendChild(st);
 }
 function hczBuild() {
@@ -7415,7 +7415,7 @@ document.head.appendChild(stStatus);
   const forgot = document.getElementById('hc-forgot');
   if (btn && err && err.parentElement === btn.parentElement) btn.parentElement.insertBefore(err, btn);
   if (err) {
-    err.style.color = '#C62828';
+    err.style.color = '#E5484D';
     new MutationObserver(() => { if (err.textContent.trim()) err.scrollIntoView({ block: 'center', behavior: 'smooth' }); }).observe(err, { childList: true, characterData: true, subtree: true });
   }
   if (forgot) { forgot.style.color = '#1CA7E8'; forgot.style.fontWeight = '600'; }
