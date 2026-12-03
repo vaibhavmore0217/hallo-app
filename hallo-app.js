@@ -7331,22 +7331,34 @@ document.head.appendChild(stStatus);
   }
 })();
 
-// Welcome screen: approved design image. The Get started button is transparent and sits over the image button.
+// Welcome screen: mobile or desktop design image. Get started is a transparent button placed over the image's button.
 (() => {
   const w = document.querySelector('#hc-login .hc-welcome');
   const start = document.getElementById('hc-start');
   if (!w || !start || w.dataset.art) return;
   w.dataset.art = '1';
-  w.style.cssText = 'position:relative;padding:0;min-height:0;background:#fff;display:block;overflow:hidden';
+  const base = 'https://vaibhavmore0217.github.io/hallo-app/';
+  const SETS = {
+    mobile: { src: base + 'mobile-welcome.webp', max: '420px', box: 'left:21.2%;width:57.6%;top:78.9%;height:7.2%' },
+    desktop: { src: base + 'desktop-welcome.webp', max: '1000px', box: 'left:52.8%;width:35.3%;top:57.8%;height:12.9%' }
+  };
+  w.style.cssText = 'position:relative;padding:0;min-height:0;background:#F4F7F5;display:block;overflow:hidden';
   Array.from(w.children).forEach((c) => { if (c !== start) c.style.display = 'none'; });
-  w.style.background = '#F4F7F5';
   const wrap = document.createElement('div');
-  wrap.style.cssText = 'position:relative;width:100%;max-width:420px;margin:0 auto';
+  wrap.style.cssText = 'position:relative;width:100%;margin:0 auto';
   const img = document.createElement('img');
-  img.src = 'https://vaibhavmore0217.github.io/hallo-app/welcome-bg.webp';
   img.alt = 'Welcome to Hallo';
   img.style.cssText = 'display:block;width:100%;height:auto';
   wrap.append(img, start);
   w.appendChild(wrap);
-  start.style.cssText = 'position:absolute;left:21.2%;width:57.6%;top:78.9%;height:7.2%;opacity:0;margin:0;padding:0;border:0;border-radius:0;max-width:none;cursor:pointer;background:transparent;color:transparent;font-size:0';
+  start.style.cssText = 'position:absolute;opacity:0;margin:0;padding:0;border:0;border-radius:0;max-width:none;cursor:pointer;background:transparent;color:transparent;font-size:0';
+  const mq = window.matchMedia('(min-width: 768px)');
+  const apply = () => {
+    const set = mq.matches ? SETS.desktop : SETS.mobile;
+    wrap.style.maxWidth = set.max;
+    img.src = set.src;
+    start.setAttribute('style', start.getAttribute('style').replace(/left:[^;]*;?/, '') + ';' + set.box);
+  };
+  apply();
+  mq.addEventListener('change', apply);
 })();
