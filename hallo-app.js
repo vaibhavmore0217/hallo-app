@@ -7284,21 +7284,6 @@ document.head.appendChild(stStatus);
   const pass = document.getElementById('hc-pass');
   const forgot = document.getElementById('hc-forgot');
   const foot = document.querySelector('#hc-login .hc-loginfoot');
-  if (pass && !document.getElementById('hc-eye')) {
-    const eye = document.createElement('button');
-    eye.type = 'button';
-    eye.id = 'hc-eye';
-    eye.textContent = 'Show';
-    eye.setAttribute('aria-label', 'Show password');
-    eye.style.cssText = 'float:right;background:none;border:0;color:#1ca7e8;font:600 13px inherit;cursor:pointer;padding:0';
-    pass.previousElementSibling?.appendChild(eye);
-    eye.onclick = () => {
-      const show = pass.type === 'password';
-      pass.type = show ? 'text' : 'password';
-      eye.textContent = show ? 'Hide' : 'Show';
-      eye.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
-    };
-  }
   if (forgot && !document.getElementById('hc-gosignup')) {
     const box = document.createElement('div');
     box.id = 'hc-gosignup';
@@ -7361,4 +7346,63 @@ document.head.appendChild(stStatus);
   };
   apply();
   mq.addEventListener('change', apply);
+})();
+
+// Password fields: eye icon inside the field (show / hide). Also: no false E2E claim, tabs hidden on reset, password hint.
+(() => {
+  document.getElementById('hc-eye')?.remove();
+  const svg = (d) => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+  const EYE = svg('<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>');
+  const EYE_OFF = svg('<path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a19.8 19.8 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 7 11 7a19.8 19.8 0 0 1-3.17 4.19M1 1l22 22"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>');
+  const place = (pass, b) => { b.style.top = (pass.offsetTop + (pass.offsetHeight - 32) / 2) + 'px'; b.style.left = (pass.offsetLeft + pass.offsetWidth - 40) + 'px'; };
+  document.querySelectorAll('#hc-login input[type=password]').forEach((pass) => {
+    if (pass.dataset.eye) return;
+    pass.dataset.eye = '1';
+    const f = pass.parentElement;
+    f.style.position = 'relative';
+    pass.style.paddingRight = '48px';
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-label', 'Show password');
+    b.innerHTML = EYE;
+    b.style.cssText = 'position:absolute;width:32px;height:32px;padding:0;border:0;background:transparent;color:#6B7280;cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:8px';
+    b.onclick = () => {
+      const show = pass.type === 'password';
+      pass.type = show ? 'text' : 'password';
+      b.innerHTML = show ? EYE_OFF : EYE;
+      b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    };
+    f.appendChild(b);
+    place(pass, b);
+    pass.addEventListener('focus', () => place(pass, b));
+    window.addEventListener('resize', () => place(pass, b));
+    document.getElementById('hc-login')?.addEventListener('click', () => place(pass, b));
+  });
+  const su = document.getElementById('su-pass');
+  if (su && !document.getElementById('su-pass-hint')) {
+    const h = document.createElement('div');
+    h.id = 'su-pass-hint';
+    h.textContent = 'At least 8 characters, 1 capital letter and 1 special symbol';
+    h.style.cssText = 'font-size:12px;color:#6B7280;margin-top:4px';
+    su.insertAdjacentElement('afterend', h);
+  }
+  const sf = document.getElementById('hc-signupForm');
+  if (sf) {
+    const w = document.createTreeWalker(sf, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = w.nextNode())) {
+      if (n.nodeValue.includes('end-to-end encrypted')) {
+        n.nodeValue = n.nodeValue.replace(' Your chats are end-to-end encrypted, we do', ' We do');
+      }
+    }
+  }
+  const reset = document.getElementById('hc-reset');
+  const tabs = document.querySelector('#hc-login .hc-tabs');
+  if (reset && tabs) {
+    const sync = () => { tabs.style.display = reset.classList.contains('hc-hide') ? '' : 'none'; };
+    new MutationObserver(sync).observe(reset, { attributes: true, attributeFilter: ['class'] });
+    sync();
+  }
+  const rb = document.getElementById('rs-back');
+  if (rb) rb.style.color = '#1CA7E8';
 })();
