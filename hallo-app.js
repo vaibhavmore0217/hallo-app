@@ -7276,3 +7276,48 @@ stStatus.textContent = '.hc-sgroup{padding:10px 16px;font-size:13px;color:#667;f
 '.hc-once:hover{opacity:.8}.hc-ck:hover{opacity:.8}.hc-lp-card{display:block;text-decoration:none;color:#111;background:rgba(0,0,0,.05);border-radius:8px;overflow:hidden;margin-top:4px;border-left:3px solid #1ca7e8}.hc-lp-card img{width:100%;max-height:160px;object-fit:cover;display:block}.hc-lp-t{font-weight:600;padding:6px 8px 0;font-size:14px}.hc-lp-d{font-size:12px;color:#555;padding:2px 8px}.hc-lp-s{font-size:11px;color:#1a73e8;padding:2px 8px 6px}.hc-link{color:#1a73e8;text-decoration:underline;word-break:break-all}.hc-viewrow{cursor:pointer;color:#1a73e8;font-weight:600}.hc-doc,.hc-vid{display:block}';
 document.head.appendChild(stStatus);
 })();
+
+// Login screen: password show/hide, sign-up link, real app version (keep APP_VERSION_NAME = versionName in build.gradle.kts)
+(() => {
+  const APP_VERSION_NAME = '1.1';
+  const pass = document.getElementById('hc-pass');
+  const forgot = document.getElementById('hc-forgot');
+  const foot = document.querySelector('#hc-login .hc-loginfoot');
+  if (pass && !document.getElementById('hc-eye')) {
+    const eye = document.createElement('button');
+    eye.type = 'button';
+    eye.id = 'hc-eye';
+    eye.textContent = 'Show';
+    eye.setAttribute('aria-label', 'Show password');
+    eye.style.cssText = 'position:absolute;right:14px;top:50%;transform:translateY(-50%);background:none;border:0;color:#1ca7e8;font:600 13px inherit;cursor:pointer';
+    pass.style.paddingRight = '56px';
+    pass.insertAdjacentElement('afterend', eye);
+    pass.parentElement.style.position = 'relative';
+    eye.onclick = () => {
+      const show = pass.type === 'password';
+      pass.type = show ? 'text' : 'password';
+      eye.textContent = show ? 'Hide' : 'Show';
+      eye.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    };
+  }
+  if (forgot && !document.getElementById('hc-gosignup')) {
+    const box = document.createElement('div');
+    box.id = 'hc-gosignup';
+    box.style.cssText = 'text-align:center;margin-top:10px;font-size:14px;color:#54656f';
+    box.append('New here? ');
+    const go = document.createElement('button');
+    go.type = 'button';
+    go.textContent = 'Create account';
+    go.style.cssText = 'background:none;border:0;color:#1ca7e8;font:600 14px inherit;cursor:pointer;padding:0';
+    go.onclick = () => document.getElementById('hc-tab-signup')?.click();
+    box.appendChild(go);
+    forgot.insertAdjacentElement('afterend', box);
+  }
+  if (foot && !document.getElementById('hc-appver')) {
+    const v = document.createElement('div');
+    v.id = 'hc-appver';
+    v.style.cssText = 'margin-top:8px;font-size:12px;color:#8a8f98';
+    v.textContent = 'Version ' + APP_VERSION_NAME;
+    foot.appendChild(v);
+  }
+})();
