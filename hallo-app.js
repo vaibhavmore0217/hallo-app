@@ -3466,7 +3466,7 @@ cb.onchange = async () => { const ok = await onChange(cb.checked); if (ok === fa
 row.append(field('span', { textContent: label }), cb);
 return row;
 };
-async function hcCheckUpdate() { try { if (window.AndroidApp && AndroidApp.appVersion && Number(AndroidApp.appVersion()) < LATEST_APP) { window.location.href = APK_URL; return; } } catch (e) {} if (!window.__hcUpdRun) { toast('Update not available here'); return; } toast('Checking update...'); try { const st = await window.__hcUpdRun(); if (st === 'none') toast('App is up to date'); else if (st === 'offline') toast('No internet'); } catch (e) { toast('Update failed. Check internet.'); } }
+async function hcCheckUpdate() { try { if (window.AndroidApp && AndroidApp.appVersion && Number(AndroidApp.appVersion()) < LATEST_APP) { window.location.href = APK_URL; return; } } catch (e) {} if (window.AndroidApp && AndroidApp.refreshApp) { if (!navigator.onLine) { toast('No internet'); return; } toast('Downloading latest update...'); try { AndroidApp.refreshApp(); } catch (e) { toast('Update failed. Check internet.'); return; } setTimeout(() => location.reload(), 8000); return; } if (!window.__hcUpdRun) { toast('Update not available here'); return; } toast('Checking update...'); try { const st = await window.__hcUpdRun(); if (st === 'none') toast('App is up to date'); else if (st === 'offline') toast('No internet'); } catch (e) { toast('Update failed. Check internet.'); } }
   function shareInvite() {
 const text = 'Join me on Hallo Chat! Download here: ' + INVITE_URL;
 try { if (window.AndroidApp && AndroidApp.shareText) { AndroidApp.shareText(text); return; } } catch (e) {}
