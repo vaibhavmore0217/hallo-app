@@ -376,10 +376,36 @@ options: { data: { username, first_name: first, last_name: last, mobile, recover
 $('su-btn').disabled = false;
 if (error) return err(error.message);
 if (data.session) { await start(); return; }
-err('');
-$('su-err').style.color = '#1e7b3a';
-$('su-err').textContent = 'Account created. Check your email (inbox aur spam folder) for confirmation, then log in.';
+showSignupOtp(email);
 };
+function showSignupOtp(email) {
+const old = document.getElementById('su-otp-box'); if (old) old.remove();
+const box = document.createElement('div');
+box.id = 'su-otp-box';
+box.style.cssText = 'margin-top:12px;display:flex;gap:8px';
+const inp = document.createElement('input');
+inp.type = 'text'; inp.inputMode = 'numeric'; inp.maxLength = 6; inp.autocomplete = 'one-time-code'; inp.placeholder = '6-digit code';
+inp.style.cssText = 'flex:1;min-width:0;padding:12px;border-radius:12px;border:1px solid #d6dbe6;font-size:16px;letter-spacing:4px';
+const btn = document.createElement('button');
+btn.type = 'button'; btn.textContent = 'Verify';
+btn.style.cssText = 'padding:12px 16px;border:0;border-radius:12px;background:#2f6fed;color:#fff;font-weight:600;cursor:pointer';
+box.append(inp, btn);
+$('su-err').after(box);
+$('su-err').style.color = '#1e7b3a';
+$('su-err').textContent = 'Account created. Email mein aaya 6-digit code yahan daalein.';
+btn.onclick = async () => {
+const code = inp.value.trim();
+if (!/^\d{6}$/.test(code)) { $('su-err').style.color = '#c0392b'; $('su-err').textContent = 'Enter the 6-digit code from your email (inbox ya spam folder)'; return; }
+btn.disabled = true;
+const { data: v, error } = await sb.auth.verifyOtp({ email, token: code, type: 'signup' });
+btn.disabled = false;
+if (error) { $('su-err').style.color = '#c0392b'; $('su-err').textContent = 'Wrong or expired code. Try again.'; return; }
+if (v && v.session) { await start(); return; }
+box.remove();
+$('su-err').style.color = '#1e7b3a';
+$('su-err').textContent = 'Email confirmed. Ab log in karein.';
+};
+}
 function show(section) {
 ['hc-login', 'hc-deact', 'hc-app'].forEach((id) => $(id).classList.toggle('hc-hide', id !== section));
 }
