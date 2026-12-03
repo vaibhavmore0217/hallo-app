@@ -324,7 +324,6 @@ const SU_RULES = {
 'su-last': (v) => /^[\p{L}\p{M}][\p{L}\p{M} .'-]{1,29}$/u.test(v) || 'Last name: 2-30 letters only',
 'su-mobile': (v) => v.replace(/[ -]/g, '') === '' || /^[6-9][0-9]{9}$/.test(v.replace(/[ -]/g, '')) || 'Enter a valid 10-digit mobile number (starts with 6, 7, 8 or 9)',
 'su-email': (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) || 'Enter a valid email like you@example.com',
-'su-recovery': (v) => !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? 'Enter a valid recovery email' : (v.trim().toLowerCase() === (document.getElementById('su-email')?.value || '').trim().toLowerCase()) ? 'Recovery email must be different from your primary email' : true,
 'su-user': (v) => /^(?!.*\.\.)(?!\.)(?!.*\.$)[a-z0-9._]{3,30}$/.test(v) || 'Username: 3-30 characters, lowercase letters, numbers, dot or underscore only',
 'su-pass': (v) => /^(?=\S*[A-Z])(?=\S*[^A-Za-z0-9\s])\S{8,64}$/.test(v) || 'Password: min 8 characters, 1 capital letter and 1 special symbol, no spaces',
 'su-pass2': (v) => v === $('su-pass').value || 'Passwords do not match'
@@ -335,14 +334,14 @@ const h = $(id + '-e'); if (h && show) h.textContent = msg === true ? '' : msg;
 if (el.style) el.style.outline = show && msg !== true ? '2px solid #E5484D' : '';
 return msg === true ? '' : msg;
 };
-{ const mx = { 'su-first': 30, 'su-last': 30, 'su-mobile': 16, 'su-email': 100, 'su-recovery': 100, 'su-user': 20, 'su-pass': 30, 'su-pass2': 30 };
+{ const mx = { 'su-first': 30, 'su-last': 30, 'su-mobile': 16, 'su-email': 100, 'su-user': 20, 'su-pass': 30, 'su-pass2': 30 };
 Object.keys(SU_RULES).forEach((id) => {
 const el = $(id); if (!el) return;
 el.maxLength = mx[id];
 if (id !== 'su-user') el.insertAdjacentHTML('afterend', '<div class="hc-ferr" id="' + id + '-e"></div>');
 let touched = false;
 el.addEventListener('blur', () => { if (el.value || touched) { touched = true; suCheck(id, true); } });
-el.addEventListener('input', () => { if (touched) suCheck(id, true); if (id === 'su-pass' && $('su-pass2').value) suCheck('su-pass2', true); if (id === 'su-email' && $('su-recovery').value) suCheck('su-recovery', true); });
+el.addEventListener('input', () => { if (touched) suCheck(id, true); if (id === 'su-pass' && $('su-pass2').value) suCheck('su-pass2', true); });
 });
 }
 function suAll() {
@@ -362,8 +361,6 @@ const p1 = $('su-pass').value, p2 = $('su-pass2').value;
 if (!first || !last) return err('First name and last name are both required');
 if (mobile && !/^[6-9][0-9]{9}$/.test(mobile.replace(/[ -]/g, ''))) return err('Enter a valid 10-digit mobile number (starts with 6, 7, 8 or 9)');
 if (!email) return err('Email is required');
-const recovery = $('su-recovery').value.trim().toLowerCase();
-if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(recovery)) return err('Enter a valid recovery email');
 if (!/^[a-z0-9_]{3,40}$/.test(username)) return err('Username format is invalid');
 if (p1.length < 6) return err('Password must be at least 6 characters');
 if (p1 !== p2) return err('Passwords do not match');
@@ -373,7 +370,7 @@ if (!free) return err('This username is already taken');
 $('su-btn').disabled = true;
 const { data, error } = await sb.auth.signUp({
 email, password: p1,
-options: { data: { username, first_name: first, last_name: last, mobile, recovery_email: recovery } }
+options: { data: { username, first_name: first, last_name: last, mobile } }
 });
 $('su-btn').disabled = false;
 if (error) return err(error.message);
@@ -411,62 +408,10 @@ $('su-err').textContent = 'Email confirmed. Ab log in karein.';
 function show(section) {
 ['hc-login', 'hc-deact', 'hc-app'].forEach((id) => $(id).classList.toggle('hc-hide', id !== section));
 }
-async function checkRecoverySetup() {
-try {
-const { data: pr } = await sb.from('profiles').select('recovery_setup_done').eq('id', me.id).maybeSingle();
-if (pr && pr.recovery_setup_done === false) showRecoverySetup();
-} catch (e) {}
-}
-function genBackupCode() {
-const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const b = new Uint8Array(12); crypto.getRandomValues(b);
-let s = ''; for (const x of b) s += a[x % a.length];
-return s.slice(0, 4) + '-' + s.slice(4, 8) + '-' + s.slice(8, 12);
-}
-function showRecoverySetup() {
-const ov = document.createElement('div');
-ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:99999;padding:16px';
-const box = document.createElement('div');
-box.style.cssText = "background:linear-gradient(180deg,#ffffff,#eef4ff);color:#111;border-radius:22px;padding:22px;max-width:360px;width:100%;font-family:Poppins,system-ui,sans-serif;box-shadow:inset 0 2px 2px rgba(255,255,255,.9),inset 0 -4px 8px rgba(120,134,175,.22),0 12px 26px rgba(120,134,175,.38);";
-const h = document.createElement('h3'); h.style.cssText = 'margin:0 0 8px'; h.textContent = 'Account recovery setup';
-const p = document.createElement('p'); p.style.cssText = 'margin:0 0 10px;font-size:14px;line-height:1.4';
-p.textContent = 'Confirm your recovery email. This backup code will also be sent to your recovery email. Use this code in an emergency (when you cannot access your primary email). The mail may be in your spam folder, so check there too.';
-const inp = document.createElement('input');
-inp.type = 'email'; inp.value = (me.user_metadata && me.user_metadata.recovery_email) || '';
-inp.style.cssText = "width:100%;padding:11px 14px;border:0;border-radius:999px;background:#fff;box-sizing:border-box;margin-bottom:10px;outline:none;font:600 14px Poppins,system-ui,sans-serif;box-shadow:inset 2px 2px 5px rgba(120,134,175,.25),inset -2px -2px 5px rgba(255,255,255,.9);";
-const er = document.createElement('div'); er.style.cssText = 'color:#c62828;font-size:13px;min-height:18px;margin-bottom:6px';
-codeBox.style.cssText = "display:none;font-size:22px;font-weight:700;letter-spacing:2px;text-align:center;padding:12px;background:#fff;border-radius:16px;margin-bottom:10px;box-shadow:inset 0 2px 3px rgba(255,255,255,.9),inset 0 -3px 6px rgba(120,134,175,.2);";
-const btn = document.createElement('button');
-btn.textContent = "Backup code banao"; btn.style.cssText = "width:100%;padding:12px;border:0;border-radius:999px;background:linear-gradient(180deg,#5b9cff,#2563eb);color:#fff;font-weight:600;cursor:pointer;box-shadow:0 4px 0 #1d4fbf,0 8px 14px rgba(37,99,235,.35);";
-btn.onclick = async () => {
-const rec = inp.value.trim().toLowerCase();
-if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(rec)) { er.textContent = 'Enter a valid recovery email'; return; }
-btn.disabled = true; er.textContent = '';
-const code = genBackupCode();
-const { error } = await sb.rpc('set_backup_code', { p_code: code, p_recovery_email: rec });
-if (error) { btn.disabled = false; er.textContent = 'Setup failed: ' + error.message; return; }
-try {
-const { data: sess } = await sb.auth.getSession();
-await fetch(SB_URL + '/functions/v1/send-recovery-code', { method: 'POST', headers: { 'content-type': 'application/json', apikey: SB_ANON, Authorization: 'Bearer ' + sess.session.access_token }, body: JSON.stringify({ code }) });
-} catch (e) {}
-codeBox.style.display = 'block'; codeBox.textContent = code;
-p.textContent = 'Write this backup code down and keep it offline. It has also been sent to your recovery email. The mail may be in your spam folder, so check there too.';
-btn.textContent = 'Done';
-btn.disabled = false;
-btn.onclick = () => ov.remove();
-};
-const svgNs = "http://www.w3.org/2000/svg"; const sv = document.createElementNS(svgNs, "svg");
-sv.setAttribute("viewBox", "0 0 24 24"); sv.setAttribute("width", "30"); sv.setAttribute("height", "30"); sv.setAttribute("fill", "none"); sv.setAttribute("stroke", "#2563eb"); sv.setAttribute("stroke-width", "2.2"); sv.setAttribute("stroke-linecap", "round"); sv.setAttribute("stroke-linejoin", "round");
-sv.style.cssText = "display:block;margin:0 auto 8px;filter:drop-shadow(0 3px 3px rgba(37,99,235,.35))"; const pa = document.createElementNS(svgNs, "path"); pa.setAttribute("d", "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"); sv.appendChild(pa);
-box.append(sv, h, p, inp, er, codeBox, btn);
-ov.append(box);
-document.body.append(ov);
-}
 async function start() {
 const { data } = await sb.auth.getSession();
 if (!data.session) { show('hc-login'); return; }
 me = data.session.user;
-checkRecoverySetup();
 if (!idb) idb = await openIDB();
 await migrateToSql();
 let earlyConv = null;
