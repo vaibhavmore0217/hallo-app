@@ -7265,41 +7265,26 @@ stStatus.textContent = '.hc-sgroup{padding:10px 16px;font-size:13px;color:#667;f
 document.head.appendChild(stStatus);
 })();
 
-// Login screen: password show/hide, sign-up link, real app version
+// Login screen: tidy footer (version, legal links). Sign-up is only the Sign up tab.
 (() => {
-  const pass = document.getElementById('hc-pass');
-  const forgot = document.getElementById('hc-forgot');
   const foot = document.querySelector('#hc-login .hc-loginfoot');
-  if (forgot && !document.getElementById('hc-gosignup')) {
-    const box = document.createElement('div');
-    box.id = 'hc-gosignup';
-    box.style.cssText = 'text-align:center;margin-top:10px;font-size:14px;color:#54656f';
-    box.append('New here? ');
-    const go = document.createElement('button');
-    go.type = 'button';
-    go.textContent = 'Create account';
-    go.style.cssText = 'background:none;border:0;color:#1ca7e8;font:600 14px inherit;cursor:pointer;padding:0';
-    go.onclick = () => document.getElementById('hc-tab-signup')?.click();
-    box.appendChild(go);
-    forgot.insertAdjacentElement('afterend', box);
-  }
-  if (foot && !document.getElementById('hc-appver')) {
-    const v = document.createElement('div');
-    v.id = 'hc-appver';
-    v.style.cssText = 'margin-top:8px;font-size:12px;color:#8a8f98';
-    v.textContent = 'Version ' + APP_VERSION_NAME;
-    const legal = document.createElement('div');
-    legal.id = 'hc-legal';
-    legal.style.cssText = 'margin-top:6px;font-size:12px';
-    [['Privacy Policy', 'https://hallowebchat.blogspot.com/p/privacy-policy.html'], ['Terms of Use', 'https://hallowebchat.blogspot.com/p/terms-of-use.html']].forEach(([label, href], i) => {
-      if (i) legal.append(' · ');
-      const a = document.createElement('a');
-      a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer';
-      a.textContent = label; a.style.color = '#1ca7e8';
-      legal.appendChild(a);
-    });
-    foot.append(v, legal);
-  }
+  if (!foot || document.getElementById('hc-appver')) return;
+  foot.textContent = '';
+  foot.style.cssText = 'margin-top:20px;text-align:center;font-size:13px;color:#54656f;line-height:1.8';
+  const made = document.createElement('div');
+  made.textContent = 'Made in India \u00b7 Made by Dream Team \u2665';
+  const info = document.createElement('div');
+  info.id = 'hc-appver';
+  info.style.cssText = 'font-size:12px;color:#8a8f98';
+  info.append('Version ' + APP_VERSION_NAME + ' \u00b7 ');
+  [['Privacy Policy', 'https://hallowebchat.blogspot.com/p/privacy-policy.html'], ['Terms of Use', 'https://hallowebchat.blogspot.com/p/terms-of-use.html']].forEach(([label, href], i) => {
+    if (i) info.append(' \u00b7 ');
+    const a = document.createElement('a');
+    a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    a.textContent = label; a.style.color = '#1ca7e8';
+    info.appendChild(a);
+  });
+  foot.append(made, info);
 })();
 
 // Welcome screen: mobile or desktop design image. Get started is a transparent button placed over the image's button.
@@ -7412,7 +7397,7 @@ document.head.appendChild(stStatus);
   const st = document.createElement('style');
   st.textContent = '.hc-spin{pointer-events:none}.hc-spin::before{content:"";display:inline-block;width:14px;height:14px;margin-right:8px;vertical-align:-2px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:hcspin .7s linear infinite}@keyframes hcspin{to{transform:rotate(360deg)}}';
   document.head.appendChild(st);
-  const SKIP = '#hc-tab-login,#hc-tab-signup,#hc-forgot,#rs-back,#hc-gosignup button,#hc-eye,.hc-eyebtn,#hc-start,#hc-loginBtn';
+  const SKIP = '#hc-tab-login,#hc-tab-signup,#hc-forgot,#rs-back,#hc-eye,.hc-eyebtn,#hc-start,#hc-loginBtn';
   const watch = (b) => {
     let t;
     const done = () => { b.classList.remove('hc-spin'); mo.disconnect(); clearTimeout(t); b.dataset.hcWasDis = ''; };
