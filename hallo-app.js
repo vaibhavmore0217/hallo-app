@@ -7330,3 +7330,19 @@ document.head.appendChild(stStatus);
     foot.append(v, legal);
   }
 })();
+
+// Welcome screen: approved design image. The Get started button is transparent and sits over the image button.
+(() => {
+  const w = document.querySelector('#hc-login .hc-welcome');
+  const start = document.getElementById('hc-start');
+  if (!w || !start || w.dataset.art) return;
+  w.dataset.art = '1';
+  w.style.cssText = 'position:relative;padding:0;min-height:0;background:#fff;display:block;overflow:hidden';
+  Array.from(w.children).forEach((c) => { if (c !== start) c.style.display = 'none'; });
+  const img = document.createElement('img');
+  img.src = 'https://vaibhavmore0217.github.io/hallo-app/welcome-bg.webp';
+  img.alt = 'Welcome to Hallo';
+  img.style.cssText = 'display:block;width:100%;height:auto';
+  w.insertBefore(img, start);
+  start.style.cssText = 'position:absolute;left:21.2%;width:57.6%;top:78.9%;height:7.2%;opacity:0;margin:0;padding:0;border:0;border-radius:0;max-width:none;cursor:pointer;background:transparent;color:transparent;font-size:0';
+})();
