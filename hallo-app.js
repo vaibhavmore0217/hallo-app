@@ -7406,3 +7406,16 @@ document.head.appendChild(stStatus);
   const rb = document.getElementById('rs-back');
   if (rb) rb.style.color = '#1CA7E8';
 })();
+
+// Login: error above the Login button (visible above the mobile keyboard), scrolled into view. Links blue, red only for errors.
+(() => {
+  const btn = document.getElementById('hc-loginBtn');
+  const err = document.getElementById('hc-loginErr');
+  const forgot = document.getElementById('hc-forgot');
+  if (btn && err && err.parentElement === btn.parentElement) btn.parentElement.insertBefore(err, btn);
+  if (err) {
+    err.style.color = '#C62828';
+    new MutationObserver(() => { if (err.textContent.trim()) err.scrollIntoView({ block: 'center', behavior: 'smooth' }); }).observe(err, { childList: true, characterData: true, subtree: true });
+  }
+  if (forgot) { forgot.style.color = '#1CA7E8'; forgot.style.fontWeight = '600'; }
+})();
