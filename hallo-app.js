@@ -314,7 +314,7 @@ if (!/^[a-z0-9_]{3,40}$/.test(u)) { $('su-userMsg').textContent = '3 to 20 chara
 userTimer = setTimeout(async () => {
 const { data } = await sb.rpc('is_username_available', { p_username: u });
 $('su-userMsg').textContent = data ? 'Username is available' : 'This username is already taken, choose another';
-$('su-userMsg').style.color = data ? '#1e7b3a' : '#b00020';
+$('su-userMsg').style.color = data ? '#1e7b3a' : '#E5484D';
 }, 400);
 });
 // Sign up
@@ -332,7 +332,7 @@ const SU_RULES = {
 const suCheck = (id, show) => {
 const el = $(id), v = el.value.trim(), msg = SU_RULES[id](id === 'su-pass' || id === 'su-pass2' ? el.value : v);
 const h = $(id + '-e'); if (h && show) h.textContent = msg === true ? '' : msg;
-if (el.style) el.style.outline = show && msg !== true ? '2px solid #d93025' : '';
+if (el.style) el.style.outline = show && msg !== true ? '2px solid #E5484D' : '';
 return msg === true ? '' : msg;
 };
 { const mx = { 'su-first': 30, 'su-last': 30, 'su-mobile': 16, 'su-email': 100, 'su-recovery': 100, 'su-user': 20, 'su-pass': 30, 'su-pass2': 30 };
