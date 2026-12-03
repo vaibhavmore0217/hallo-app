@@ -1,3 +1,5 @@
+// App version shown in UI. Keep equal to versionName in build.gradle.kts.
+const APP_VERSION_NAME = '1.1';
 (() => {
 const SB_URL = 'https://dsnrhfbsrzjbdjtwrrlg.supabase.co';
 const SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRzbnJoZmJzcnpqYmRqdHdycmxnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQwNTg3MzcsImV4cCI6MjEwOTYzNDczN30.-DPGTmtJC_s22GfZlIyaLk5_vR9DaRFakYqDb3ak8iI';
@@ -3513,7 +3515,7 @@ const items = [
 ['palette', 'Appearance', 'Theme, app icon', settingsAppearance],
 ['bell', 'Notifications', 'Mute, vibrate', settingsNotif],
 ['db', 'Storage and data', 'Saved media, messages on this device', settingsStorage],
-['help', 'Help and feedback', 'Send feedback, app info. Page v' + (window.__hcBuild || '?'), settingsHelp],
+['help', 'Help and feedback', 'Send feedback, app info. App v' + APP_VERSION_NAME, settingsHelp],
 ['mail', 'Invite a friend', 'Share to installed chat apps', shareInvite], ['refresh', 'Check update', 'Download latest page and restart', hcCheckUpdate]
 ];
 const sIn = field('input', { placeholder: 'theme' }); sIn.style.cssText = 'width:100%;box-sizing:border-box;padding:9px 14px;margin:10px 0;border:0;border-radius:20px;background:#fff;color:#111;outline:none;font:600 14px Poppins,system-ui,sans-serif;box-shadow:4px 4px 10px rgba(120,134,175,.3),-3px -3px 8px rgba(255,255,255,.9);'; const sLbl = field('div', { textContent: 'Search' }); sLbl.style.cssText = 'font-size:16px;font-weight:600;color:#58647a;margin:0 0 0 4px;text-align:left;align-self:center'; const sRow = field('div', {}); sRow.style.cssText = 'display:flex;align-items:center;gap:10px;margin:8px 12px'; sRow.appendChild(sLbl); sPanel.appendChild(sRow); const sWords = ['theme', 'notification', 'font']; let sWi = 0; const sTmr = setInterval(() => { if (!sIn.isConnected) return clearInterval(sTmr); sIn.placeholder = sWords[sWi = (sWi + 1) % sWords.length]; }, 2000); const sWrap = field('div', {}); sWrap.style.cssText = 'position:relative;margin:8px 0'; sIn.style.margin = '0'; sIn.style.paddingRight = '46px'; const sIco = field('span', {}); sIco.style.cssText = 'position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:18px;pointer-events:none'; const NS = 'http://www.w3.org/2000/svg'; const sSvg = document.createElementNS(NS, 'svg'); sSvg.setAttribute('viewBox', '0 0 24 24'); sSvg.setAttribute('width', '18'); sSvg.setAttribute('height', '18'); sSvg.setAttribute('fill', 'none'); sSvg.setAttribute('stroke', '#58647a'); sSvg.setAttribute('stroke-width', '2.4'); sSvg.setAttribute('stroke-linecap', 'round'); const sC = document.createElementNS(NS, 'circle'); sC.setAttribute('cx', '11'); sC.setAttribute('cy', '11'); sC.setAttribute('r', '7'); const sP = document.createElementNS(NS, 'path'); sP.setAttribute('d', 'M20 20l-4-4'); sSvg.append(sC, sP); sIco.appendChild(sSvg); sWrap.style.flex = '1'; sWrap.style.minWidth = '0'; sWrap.append(sIn, sIco); sRow.appendChild(sWrap); const sBox = field('div', {}); for (const [i, t, sub, fn] of items) { const r = srow(i, t, sub, fn); r.dataset.q = (t + ' ' + sub).toLowerCase(); sBox.appendChild(r); } sPanel.appendChild(sBox); sIn.oninput = () => { const q = sIn.value.trim().toLowerCase(); for (const r of sBox.children) r.style.display = (!q || r.dataset.q.includes(q)) ? '' : 'none'; };
@@ -7277,9 +7279,8 @@ stStatus.textContent = '.hc-sgroup{padding:10px 16px;font-size:13px;color:#667;f
 document.head.appendChild(stStatus);
 })();
 
-// Login screen: password show/hide, sign-up link, real app version (keep APP_VERSION_NAME = versionName in build.gradle.kts)
+// Login screen: password show/hide, sign-up link, real app version
 (() => {
-  const APP_VERSION_NAME = '1.1';
   const pass = document.getElementById('hc-pass');
   const forgot = document.getElementById('hc-forgot');
   const foot = document.querySelector('#hc-login .hc-loginfoot');
