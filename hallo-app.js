@@ -5334,9 +5334,15 @@ const HCZ_IC = {
   videooff: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10.5V7a1 1 0 00-1-1H8.2l9 9zM3.3 2.3L2 3.6 4.4 6H4a1 1 0 00-1 1v10a1 1 0 001 1h12a1 1 0 001-1v-.4l3.4 3.4 1.3-1.3zM21 6.5l-4 4v3.2l4 4z"/></svg>',
   mic: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 003-3V5a3 3 0 00-6 0v6a3 3 0 003 3zm5-3a5 5 0 01-10 0H5a7 7 0 006 6.92V21h2v-3.08A7 7 0 0019 11z"/></svg>',
   micoff: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 11h-1.7a5.3 5.3 0 01-.4 2l1.3 1.3A7 7 0 0019 11zM15 11.2V5a3 3 0 00-5.9-.8zM4.3 3L3 4.3l6 6V11a3 3 0 004 2.8l1.7 1.7a5 5 0 01-7.7-4.5H5a7 7 0 006 6.9V21h2v-3.1a7 7 0 002.6-.9l4.1 4.1 1.3-1.3z"/></svg>',
+  speaker: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 00-2.5-4v8a4.5 4.5 0 002.5-4zM14 3.2v2.1a7 7 0 010 13.4v2.1a9 9 0 000-17.6z"/></svg>',
   flip: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6V3L8 7l4 4V8a4 4 0 014 4 4 4 0 01-.6 2.1l1.5 1.5A6 6 0 0012 6zm-4.9 1.9A6 6 0 0012 18v3l4-4-4-4v3a4 4 0 01-4-4c0-.8.2-1.5.6-2.1z"/></svg>'
 };
-let hczC = null, hczCh = null, hczChId = null, hczU = null, hczTone = null;
+let hczC = null, hczCh = null, hczChId = null, hczU = null, hczTone = null, hczSpk = false;
+function hczSpeaker(btn) {
+  hczSpk = !hczSpk; btn.classList.toggle('act', hczSpk); btn.textContent = ''; btn.appendChild(hczIc('speaker'));
+  if (window.AndroidApp && AndroidApp.setSpeaker) { try { AndroidApp.setSpeaker(hczSpk); } catch (e) {} }
+  else toast('Speaker switching works in the Hallo Android app');
+}
 const hczBuf = new Map();
 function hczEl(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 function hczIc(n) { const s = hczEl('span', 'hcz-i'); s.innerHTML = HCZ_IC[n]; return s; } // static constants only
@@ -5422,6 +5428,7 @@ function hczBar(c, mode) {
     const cam = add('video', '', 'Camera', () => { const t = c.local && c.local.getVideoTracks()[0]; if (!t) return; t.enabled = !t.enabled; cam.classList.toggle('act', !t.enabled); cam.textContent = ''; cam.appendChild(hczIc(t.enabled ? 'video' : 'videooff')); });
     add('flip', '', 'Flip camera', () => hczFlip(c));
   }
+  if (c.kind !== 'video') add('speaker', '', 'Speaker', (e) => hczSpeaker(e.currentTarget));
   add('phone', 'hcz-end', 'End call', () => hczFinish(c, c.connected ? 'ended' : (c.role === 'caller' ? 'missed' : 'rejected'), true));
 }
 function hczShow(c) {
@@ -5535,6 +5542,7 @@ function hczFinish(c, status, notify, msg) {
   try { c.pc && c.pc.close(); } catch (e) {}
   if (c.local) c.local.getTracks().forEach((t) => t.stop());
   hczU.rv.srcObject = null; hczU.lv.srcObject = null;
+  hczSpk = false; if (window.AndroidApp && AndroidApp.endSpeaker) { try { AndroidApp.endSpeaker(); } catch (e) {} }
   hczStatus(msg || (status === 'rejected' ? 'Call declined' : status === 'busy' ? 'User is busy' : status === 'missed' ? 'No answer' : 'Call ended'));
   setTimeout(() => { if (hczC === c) { hczC = null; hczU.root.classList.remove('on', 'vid', 'conn'); } }, 1500);
 }
