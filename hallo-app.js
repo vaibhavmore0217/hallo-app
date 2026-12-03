@@ -7363,6 +7363,7 @@ document.head.appendChild(stStatus);
     pass.style.paddingRight = '48px';
     const b = document.createElement('button');
     b.type = 'button';
+    b.className = 'hc-eyebtn';
     b.setAttribute('aria-label', 'Show password');
     b.innerHTML = EYE;
     b.style.cssText = 'position:absolute;width:32px;height:32px;padding:0;border:0;background:transparent;color:#6B7280;cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:8px';
