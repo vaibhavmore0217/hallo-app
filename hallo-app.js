@@ -443,6 +443,7 @@ async function start() {
 const { data } = await sb.auth.getSession();
 if (!data.session) { show('hc-login'); return; }
 me = data.session.user;
+issueBackupCode();
 if (!idb) idb = await openIDB();
 await migrateToSql();
 let earlyConv = null;
