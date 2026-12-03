@@ -7419,3 +7419,17 @@ document.head.appendChild(stStatus);
   }
   if (forgot) { forgot.style.color = '#1CA7E8'; forgot.style.fontWeight = '600'; }
 })();
+
+// Login and sign up: every action button shows a short spinner on click (loginBtn keeps its own state).
+(() => {
+  const st = document.createElement('style');
+  st.textContent = '.hc-spin{position:relative;color:transparent!important;pointer-events:none}.hc-spin::after{content:"";position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border:3px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:hcspin .7s linear infinite}@keyframes hcspin{to{transform:rotate(360deg)}}';
+  document.head.appendChild(st);
+  const SKIP = '#hc-tab-login,#hc-tab-signup,#hc-forgot,#rs-back,#hc-gosignup button,#hc-eye,.hc-eyebtn,#hc-start,#hc-loginBtn';
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('#hc-login button');
+    if (!b || b.matches(SKIP) || b.disabled || b.classList.contains('hc-spin')) return;
+    b.classList.add('hc-spin');
+    setTimeout(() => b.classList.remove('hc-spin'), 1200);
+  }, true);
+})();
