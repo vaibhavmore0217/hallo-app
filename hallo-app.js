@@ -2472,7 +2472,7 @@ function __mediaAll(cid, msgs) {
 }
 
 const gNames = {};
-const GCOL = ['#1ca7e8', '#e8731c', '#8e44ad', '#16a085', '#E5484D', '#b7950b'];
+const GCOL = ['#1ca7e8', '#e8731c', '#8e44ad', '#16a085', '#c0392b', '#b7950b'];
 function sndHtml(uid) {
 const nm = (gNames[openCid] || {})[uid] || 'Member';
 let h = 0; for (const ch of String(uid)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
