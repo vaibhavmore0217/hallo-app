@@ -7422,18 +7422,34 @@ document.head.appendChild(stStatus);
   if (forgot) { forgot.style.color = '#1CA7E8'; forgot.style.fontWeight = '600'; }
 })();
 
-// Login and sign up: every action button shows a short spinner on click (loginBtn keeps its own state).
+// Action buttons: spinner beside the label while the request runs (label stays visible).
 (() => {
   const st = document.createElement('style');
-  st.textContent = '.hc-spin{position:relative;color:transparent!important;pointer-events:none}.hc-spin::after{content:"";position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border:3px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:hcspin .7s linear infinite}@keyframes hcspin{to{transform:rotate(360deg)}}';
+  st.textContent = '.hc-spin{pointer-events:none}.hc-spin::before{content:"";display:inline-block;width:14px;height:14px;margin-right:8px;vertical-align:-2px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:hcspin .7s linear infinite}@keyframes hcspin{to{transform:rotate(360deg)}}';
   document.head.appendChild(st);
-  const SKIP = '#hc-tab-login,#hc-tab-signup,#hc-forgot,#rs-back,#hc-gosignup button,#hc-eye,.hc-eyebtn,#hc-start,#hc-loginBtn,#rs-send,#rs-verify,#rs-save';
+  const SKIP = '#hc-tab-login,#hc-tab-signup,#hc-forgot,#rs-back,#hc-gosignup button,#hc-eye,.hc-eyebtn,#hc-start,#hc-loginBtn';
+  const watch = (b) => {
+    let t;
+    const done = () => { b.classList.remove('hc-spin'); mo.disconnect(); clearTimeout(t); b.dataset.hcWasDis = ''; };
+    const mo = new MutationObserver(() => { if (b.disabled) b.dataset.hcWasDis = '1'; else if (b.dataset.hcWasDis) done(); });
+    mo.observe(b, { attributes: true, attributeFilter: ['disabled'] });
+    t = setTimeout(done, 20000);
+    setTimeout(() => { if (!b.dataset.hcWasDis) done(); }, 400);
+  };
   document.addEventListener('click', (e) => {
     const b = e.target.closest('#hc-login button');
     if (!b || b.matches(SKIP) || b.disabled || b.classList.contains('hc-spin')) return;
     b.classList.add('hc-spin');
-    setTimeout(() => b.classList.remove('hc-spin'), 1200);
+    watch(b);
   }, true);
+})();
+// Reset buttons disable themselves while the request runs, so the spinner follows the real wait.
+(() => {
+  ['rs-send', 'rs-verify', 'rs-save'].forEach((id) => {
+    const b = document.getElementById(id); const old = b && b.onclick;
+    if (!old) return;
+    b.onclick = async (e) => { b.disabled = true; try { await old(e); } finally { b.disabled = false; } };
+  });
 })();
 
 // OTP and reset steps: green success moment before the next screen, step progress bar, bigger OTP digits.
