@@ -42,6 +42,7 @@ else AndroidApp.saveSession(SB_URL, SB_ANON, '', '', '');
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const timeStr = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+const dayStr = (t) => { const d = new Date(t), n = new Date(), y = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1); return d.toDateString() === n.toDateString() ? timeStr(t) : d.toDateString() === y.toDateString() ? 'Yesterday' : d.toLocaleDateString([], { day: '2-digit', month: '2-digit', year: '2-digit' }); };
 const PHOTO_NOTICE_KEY = 'hallo-photo-notice';
 let openOther = null, me = null, meProfile = null, openCid = null, idb = null, channel = null;
 let convs = [];
@@ -1022,6 +1023,7 @@ renderListBase();
 addViewRows();
 if (convsMore && !openCid && !archView && !hidView) { $('hc-convs').insertAdjacentHTML('beforeend', '<button id="hc-more-btn" type="button" style="display:block;margin:12px auto;padding:8px 18px;border:0;border-radius:999px;background:#1ca7e8;color:#fff;font-weight:600;cursor:pointer">Show older chats</button>'); $('hc-more-btn').onclick = loadMoreConvs; }
 }
+const RI = { mute: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17h12l-1.5-2V10a4.5 4.5 0 0 0-9 0v5zM10 20h4M4 4l16 16"/></svg>', pin: '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3zM12 14v7"/></svg>' };
 function renderListBase() {
 if (openCid) return;
 if ($('hc-search') && $('hc-search').value.trim() && !archView && !hidView) { searchUsers(); return; }
@@ -1033,7 +1035,7 @@ return `<div class="hc-conv${selSet.has(c.id) ? ' hc-sel' : ''}" data-cid="${c.i
 <div class="hc-nrow"><div class="hc-cname">${esc(name)}</div>${moodOf(c.other) ? '<span class="hc-mood">' + moodHtml(moodOf(c.other)) + '</span>' : ''}</div>
 <div class="hc-cprev">${pvI(esc(preview(c.last)))}</div>
 </div>
-<div class="hc-ctime">${c.unread && c.id !== openCid ? '<span class="hc-badge">' + c.unread + '</span>' : ''}${c.last ? timeStr(c.last.created_at) : ''}</div>
+<div class="hc-ctime${c.unread && c.id !== openCid ? ' u' : ''}"><span class="hc-tm">${c.last ? dayStr(c.last.created_at) : ''}</span><span class="hc-ci">${flag('hc-mute:' + c.id) ? RI.mute : ''}${isPinned(c.id) ? RI.pin : ''}${c.unread && c.id !== openCid ? '<span class="hc-badge">' + c.unread + '</span>' : ''}</span></div>
 </div>`;
 }).join('') || '<div class="hc-empty">' + (chipF === 'unread' ? 'No unread chats.' : chipF === 'fav' ? 'No favourite chats. Select a chat, tap the menu and choose Add to favourites.' : 'No chats yet. Type a username above to start a chat.') + '</div>';
 }
@@ -2917,7 +2919,7 @@ return; }
 document.body.appendChild(ov);
 }
 const st2 = document.createElement('style');
-st2.textContent = '.hc-day{display:block;position:relative;z-index:3;text-align:center;margin:0;padding:6px 0;font-size:12px;color:#555;pointer-events:none}.hc-day span{display:inline-block;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis;background:#fff;border:1px solid #d7e8f2;border-radius:999px;padding:4px 12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}.hc-sys{text-align:center;margin:8px auto;max-width:85%;font-size:12px;color:#4a5568;background:#fff8d6;border-radius:8px;padding:6px 10px}.hc-badge{display:inline-block;background:#1ca7e8;color:#fff;border-radius:10px;padding:1px 7px;font-size:12px;margin-left:6px}';
+st2.textContent = '.hc-day{display:block;position:relative;z-index:3;text-align:center;margin:0;padding:6px 0;font-size:12px;color:#555;pointer-events:none}.hc-day span{display:inline-block;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis;background:#fff;border:1px solid #d7e8f2;border-radius:999px;padding:4px 12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}.hc-sys{text-align:center;margin:8px auto;max-width:85%;font-size:12px;color:#4a5568;background:#fff8d6;border-radius:8px;padding:6px 10px}.hc-badge{display:inline-block;background:#1ca7e8;color:#fff;border-radius:10px;padding:1px 7px;font-size:12px;min-width:20px;box-sizing:border-box;text-align:center;font-weight:600}';
 document.head.appendChild(st2);
 const sIn = document.createElement('input');
 sIn.id = 'hc-cs';
@@ -5007,8 +5009,9 @@ async function pickForward(m) { return __fwd(m); }
 const MAX_FILE = 50 * 1024 * 1024;
 const attachSheet = $('hc-attach-sheet');
 document.body.appendChild(attachSheet);
-$('hc-attach-btn').onclick = () => { loadMobileFx(); window.__statusPick = false; $('hc-at-doc').style.display = ''; $('hc-at-loc').style.display = ''; attachSheet.classList.remove('hc-hide'); };
-window.openStatusPicker = () => { loadMobileFx(); window.__statusPick = true; $('hc-at-doc').style.display = 'none'; $('hc-at-loc').style.display = 'none'; attachSheet.classList.remove('hc-hide'); };
+const atOpts = (st) => attachSheet.querySelectorAll('[id^="hc-at-"]').forEach((e) => { if (!/^hc-at-(cam|gal|cancel)$/.test(e.id)) e.style.display = st ? 'none' : ''; });
+$('hc-attach-btn').onclick = () => { loadMobileFx(); window.__statusPick = false; atOpts(false); attachSheet.classList.remove('hc-hide'); };
+window.openStatusPicker = () => { loadMobileFx(); window.__statusPick = true; atOpts(true); attachSheet.classList.remove('hc-hide'); };
 $('hc-at-cancel').onclick = () => attachSheet.classList.add('hc-hide');
 attachSheet.onclick = (e) => { if (e.target === attachSheet) attachSheet.classList.add('hc-hide'); };
 $('hc-at-cam').onclick = () => { attachSheet.classList.add('hc-hide'); $('hc-cam').click(); };
@@ -5052,7 +5055,7 @@ o.remove();
 setTimeout(() => o.querySelector('#ck-title').focus(), 50);
 };
 for (const id of ['hc-cam', 'hc-gal', 'hc-doc']) {
-$(id).onchange = async (e) => { try { if (window.__statusPick) { window.__statusPick = false; $('hc-at-doc').style.display = ''; $('hc-at-loc').style.display = ''; const sf = [...e.target.files]; e.target.value = ''; if (sf.length) openMulti(sf); return; } const fs = [...e.target.files]; e.target.value = ''; if (fs.length > 1) showMultiPreview(fs); else if (fs[0]) await handleFile(fs[0]); } catch (err) { toast('Could not select the file. Try again'); } };
+$(id).onchange = async (e) => { try { if (window.__statusPick) { window.__statusPick = false; atOpts(false); const sf = [...e.target.files]; e.target.value = ''; if (sf.length) openMulti(sf); return; } const fs = [...e.target.files]; e.target.value = ''; if (fs.length > 1) showMultiPreview(fs); else if (fs[0]) await handleFile(fs[0]); } catch (err) { toast('Could not select the file. Try again'); } };
 if (id !== 'hc-doc') $(id).multiple = true;
 }
 async function handleFile(f) {
@@ -5506,8 +5509,9 @@ function hczSigIn(row) {
   let a = hczBuf.get(row.call_id); if (!a) { if (hczBuf.size >= 20) hczBuf.delete(hczBuf.keys().next().value); a = []; hczBuf.set(row.call_id, a); }
   if (a.length < 100) a.push(row);
 }
-async function hczStart(kind) {
-  if (hczC) return; const peer = openOther;
+window.hczStartTo = (k, p) => hczStart(k, p);
+async function hczStart(kind, pe) {
+  if (hczC) return; const peer = pe || openOther;
   if (!me || !peer || peer.is_group || !peer.id) return;
   // Calls ignore presence (WhatsApp-like): ring; no answer times out.
   if (!navigator.mediaDevices || !window.RTCPeerConnection) { toast('This device does not support calls'); return; }
@@ -5515,7 +5519,7 @@ async function hczStart(kind) {
   if (hczC) { stream.getTracks().forEach((t) => t.stop()); return; }
   const { data, error } = await sb.from('calls').insert({ callee_id: peer.id, kind }).select('id').single();
   if (error || !data) { stream.getTracks().forEach((t) => t.stop()); toast('Could not start the call. ' + why(error)); return; }
-  const c = hczNew(data.id, peer.id, peer.display_name || peer.username || 'Hallo user', kind, 'caller'); c.local = stream; c.cid = openCid;
+  const c = hczNew(data.id, peer.id, peer.display_name || peer.username || 'Hallo user', kind, 'caller'); c.local = stream; c.cid = pe ? ((convs.find((x) => x.other && x.other.id === pe.id) || {}).id || null) : openCid;
   hczShow(c); hczStatus('Calling...'); hczTn(true);
   c.ringT = setTimeout(() => { if (hczC === c && !c.connected) hczFinish(c, 'missed', true, 'No answer'); }, HCZ_RING);
   try { hczPc(c); const o = await c.pc.createOffer(); await c.pc.setLocalDescription(o); await hczSend(c, 'offer', { type: o.type, sdp: o.sdp }); }
@@ -5876,6 +5880,7 @@ x: '<path d="M6 6l12 12M18 6L6 18"/>',
 block: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
 del: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
 bell: '<path d="M6 17h12l-1.5-2V10a4.5 4.5 0 0 0-9 0v5zM10 20h4"/><path d="M4 4l16 16"/>',
+pin: '<path d="M9 3h6l-1 6 3 3v2H7v-2l3-3zM12 14v7"/>',
 hide: '<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 4l16 16"/>',
 arch: '<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11h14V8M10 12h4"/>',
 arch0: '<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11h14V8M10 12h4"/>',
@@ -6117,9 +6122,9 @@ const selBar = document.createElement('div');
 selBar.id = 'hc-selbar';
 $('hc-app').insertBefore(selBar, document.querySelector('#hc-app .hc-top').nextSibling);
 function selAct(k) { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = svg(k); b.setAttribute('aria-label', k); return b; }
-const bX = selAct('x'), bBl = selAct('block'), bDel = selAct('del'), bMu = selAct('bell'), bAr = selAct('arch'), bHi = selAct('hide'), bMore = selAct('dots');
+const bX = selAct('x'), bPn = selAct('pin'), bBl = selAct('block'), bDel = selAct('del'), bMu = selAct('bell'), bAr = selAct('arch'), bHi = selAct('hide'), bMore = selAct('dots');
 const selCnt = document.createElement('span'); selCnt.className = 'hc-selcnt';
-selBar.append(bX, selCnt, bBl, bDel, bMu, bAr, bHi, bMore);
+selBar.append(bX, selCnt, bPn, bDel, bMu, bAr, bMore);
 function refreshSel() {
 const on = selSet.size > 0;
 selBar.classList.toggle('on', on);
@@ -6139,6 +6144,8 @@ m.style.cssText = 'position:fixed;top:58px;right:10px;background:#fff;color:#111
 const item = (l, fn) => { const b = document.createElement('div'); b.textContent = l; b.style.cssText = 'padding:14px 18px;font-size:15px;cursor:pointer;border-bottom:1px solid #eef1f4'; b.onclick = (ev) => { ev.stopPropagation(); m.remove(); fn(); }; m.appendChild(b); };
 item('Select all', () => { document.querySelectorAll('#hc-convs .hc-conv[data-cid]').forEach((el) => selSet.add(el.dataset.cid)); refreshSel(); syncNav(); });
 item(selConvs().length && selConvs().every((c) => favSet().has(c.id)) ? 'Remove from favourites' : 'Add to favourites', () => { const l = selConvs(); if (!l.length) return; const f = favSet(); const add = !l.every((c) => f.has(c.id)); l.forEach((c) => { if (add) f.add(c.id); else f.delete(c.id); }); favSave(f); clearSel(); renderList(); toast(add ? 'Added to favourites' : 'Removed from favourites'); });
+item('Block', () => bBl.onclick());
+item('Hide', () => bHi.onclick());
 item('Mark as read', async () => {
 const l = selConvs(); if (!l.length) return;
 let ok = 0;
@@ -6161,6 +6168,13 @@ document.body.appendChild(m);
 setTimeout(() => { const cl = () => { m.remove(); document.removeEventListener('click', cl); }; document.addEventListener('click', cl); }, 0);
 };
 const selConvs = () => [...selSet].map((id) => convs.find((c) => c.id === id)).filter(Boolean);
+bPn.onclick = async () => {
+const l = selConvs(); if (!l.length) return;
+const on = !l.every((c) => isPinned(c.id));
+if (on && convs.filter((c) => isPinned(c.id) && !selSet.has(c.id)).length + l.length > 3) { toast('You can pin only 3 chats. Unpin one first.'); return; }
+for (const c of l) { if (!(await hcPrefSet(c.id, { pinned: on }))) return; setFlag('hc-cpin:' + c.id, on ? '1' : null); }
+clearSel(); toast(on ? 'Chat pinned' : 'Chat unpinned');
+};
 bBl.onclick = async () => {
 const l = selConvs().filter((c) => c.other.id !== me.id);
 if (!l.length) { toast('Cannot block yourself'); return; }
@@ -6247,7 +6261,7 @@ if (selSet.size) clearSel();
 }
 setTimeout(() => { try { const tb = document.getElementById('lg-top-btn'); if (tb) tb.title = 'Back to top'; } catch (e) {} }, 1500);
 (function () {
-  const NAMES = { x: 'Cancel selection', block: 'Block', del: 'Delete', bell: 'Mute', arch: 'Archive', hide: 'Hide', dots: 'More options', reply: 'Reply', star: 'Star', fwd: 'Forward' };
+  const NAMES = { pin: 'Pin', x: 'Cancel selection', block: 'Block', del: 'Delete', bell: 'Mute', arch: 'Archive', hide: 'Hide', dots: 'More options', reply: 'Reply', star: 'Star', fwd: 'Forward' };
   let tip = null, timer = 0, autoT = 0, fired = false;
   const label = (b) => { const l = (b.getAttribute('data-tip') || b.getAttribute('aria-label') || b.title || '').trim(); return l ? (NAMES[l] || l) : ''; };
   const iconOnly = (b) => { const t = (b.textContent || '').trim(); return t.length <= 2 || !!b.querySelector('svg,i,img'); };
@@ -6530,7 +6544,7 @@ const tabs = $('hc-tabs');
 tabs.style.display = 'none';
 $('hc-list').style.paddingBottom = '76px';
 const css = document.createElement('style');
-css.textContent = '#hc-bnav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:99998;display:flex;justify-content:space-around;background:#fff;border-radius:999px;padding:6px;box-shadow:0 4px 10px rgba(120,134,175,.25)}#hc #hc-bnav button{flex:1;color:#5b6478;border:0;background:transparent !important;box-shadow:none !important;color:#5b6478;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:999px;cursor:pointer}#hc #hc-bnav button.on{color:#0b6aa6;font-weight:800}#hc #hc-bnav button.on svg{background:#dbeeff;padding:4px 18px;border-radius:999px;box-sizing:content-box}#hc-bnav svg{width:24px;height:24px;transition:background .2s,padding .2s;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#hc-callsview{position:absolute;inset:0;overflow-y:auto;padding:8px 12px 90px;background:#e9eefb}.hc-crow{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:12px;margin:8px 0;box-shadow:6px 6px 14px rgba(120,134,175,.2)}.hc-cav{width:46px;height:46px;border-radius:50%;background:#dfe7fb;color:#1ca7e8;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}.hc-cname{font-weight:600;color:#1d2433}.hc-cmeta{font-size:13px;color:#5b6478}.hc-cmiss{color:#e53935 !important}';
+css.textContent = '#hc-bnav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:99998;display:flex;justify-content:space-around;background:#fff;border-radius:999px;padding:6px;gap:4px;box-shadow:0 4px 10px rgba(120,134,175,.25)}#hc #hc-bnav button{flex:1;transition:background .2s;color:#5b6478;border:0;background:transparent !important;box-shadow:none !important;color:#5b6478;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:999px;cursor:pointer}#hc #hc-bnav button.on{color:#0b6aa6;font-weight:800;background:#cfe8fb !important}#hc-bnav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#hc-callsview{position:absolute;inset:0;overflow-y:auto;padding:8px 12px 90px;background:#e9eefb}.hc-crow{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:12px;margin:8px 0;box-shadow:6px 6px 14px rgba(120,134,175,.2)}.hc-cav{width:46px;height:46px;border-radius:50%;background:#dfe7fb;color:#1ca7e8;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none;overflow:hidden}#hc .hc-chd{display:flex;align-items:center;justify-content:space-between;padding:6px 4px}.hc-chd b{font-size:22px;color:#1d2433}#hc .hc-cbtn{background:none;border:0;color:#1ca7e8;padding:8px;border-radius:50%;cursor:pointer;line-height:0;width:auto;height:auto;box-shadow:none}#hc .hc-csr{width:100%;box-sizing:border-box;border:0;border-radius:999px;padding:11px 16px;background:#fff;font-size:15px;margin:2px 0 6px;outline:0}#hc .hc-cfab{position:fixed;right:18px;bottom:92px;width:58px;height:58px;border-radius:18px;border:0;padding:0;background:#1ca7e8;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer;z-index:5}#hc-cpick{position:fixed;inset:0;z-index:100050;background:#e9eefb;overflow-y:auto;padding:0 12px 20px}.hc-cph{position:sticky;top:0;background:#e9eefb;padding:10px 0 6px;z-index:1}.hc-cname{font-weight:600;color:#1d2433}.hc-cmeta{font-size:13px;color:#5b6478}.hc-cmiss{color:#e53935 !important}';
 document.head.appendChild(css);
 const cv = document.createElement('div');
 cv.id = 'hc-callsview'; cv.className = 'hc-hide';
@@ -6559,30 +6573,68 @@ const mo = new MutationObserver(sync);
 mo.observe(tabs, { attributes: true, attributeFilter: ['class'] });
 mo.observe($('hc-app'), { attributes: true, attributeFilter: ['class'] });
 sync(); setOn('chat');
+const svg2 = (d, n) => '<svg viewBox="0 0 24 24" width="' + (n || 22) + '" height="' + (n || 22) + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
+const VID = '<path d="M23 7l-7 5 7 5zM1 5h15v14H1z"/>';
+const avEl = (p, name) => {
+  const a = field('div', { className: 'hc-cav' }), ini = () => { a.textContent = (name || '?')[0].toUpperCase(); };
+  if (p && /^data:image\//.test(p.avatar_data || '')) { const im = field('img', { alt: '' }); im.style.cssText = 'width:100%;height:100%;object-fit:cover'; im.onerror = () => { im.remove(); ini(); }; im.src = p.avatar_data; a.append(im); } else ini();
+  return a;
+};
+const iconBtn = (d, label, fn) => { const b = field('button', { type: 'button', className: 'hc-cbtn' }); b.setAttribute('aria-label', label); b.innerHTML = svg2(d); b.onclick = fn; return b; };
+const dial = (kind, p) => { if (p && p.id) window.hczStartTo(kind, { id: p.id, username: p.username, display_name: p.display_name }); };
+function openPicker() {
+  const o = field('div', { id: 'hc-cpick' }), hd = field('div', { className: 'hc-cph' }), top = field('div', { className: 'hc-chd' });
+  top.append(iconBtn('<path d="M15 6l-6 6 6 6"/>', 'Back', () => o.remove()), field('b', { textContent: 'Select contact' }), field('span'));
+  const q = field('input', { className: 'hc-csr', placeholder: 'Search name or username', maxLength: 40, type: 'text' });
+  const list = field('div'); hd.append(top, q); o.append(hd, list); $('hc').appendChild(o);
+  let seq = 0;
+  const row = (p) => {
+    const name = p.display_name || p.username || 'Hallo user', r = field('div', { className: 'hc-crow' }), tx = field('div', { style: 'flex:1;min-width:0' });
+    tx.append(field('div', { className: 'hc-cname', textContent: name })); if (p.username && p.username !== name) tx.append(field('div', { className: 'hc-cmeta', textContent: '@' + p.username }));
+    r.append(avEl(p, name), tx, iconBtn('<path d="' + ICO.call + '"/>', 'Voice call', () => { o.remove(); dial('audio', p); }), iconBtn(VID, 'Video call', () => { o.remove(); dial('video', p); }));
+    return r;
+  };
+  const draw = async () => {
+    const t = q.value.trim().toLowerCase(), my = ++seq; list.replaceChildren();
+    const loc = convs.filter((c) => !c.is_group && c.other && c.other.id && c.other.id !== me.id && !isBlocked(c.other.id)).map((c) => c.other).filter((p) => !t || (p.display_name || '').toLowerCase().includes(t) || (p.username || '').toLowerCase().includes(t));
+    loc.forEach((p) => list.append(row(p)));
+    if (t.length >= 2 && navigator.onLine) {
+      const { data } = await sb.from('profiles').select('id,username,display_name,avatar_data').ilike('username', t.replace(/[%_\\]/g, '\\$&') + '%').neq('id', me.id).limit(15);
+      if (my !== seq) return;
+      const have = new Set(loc.map((p) => p.id)); (data || []).filter((p) => !have.has(p.id) && !isBlocked(p.id)).forEach((p) => list.append(row(p)));
+    }
+    if (!list.children.length) list.append(field('div', { className: 'hc-pnote', textContent: t ? 'No one found. Check the username and try again.' : 'No contacts yet. Start a chat first, or search by username.' }));
+  };
+  q.oninput = draw; draw();
+}
 async function loadCalls() {
-  cv.innerHTML = '';
-  const note = (t) => cv.appendChild(field('div', { className: 'hc-pnote', textContent: t }));
+  cv.replaceChildren();
+  const hd = field('div', { className: 'hc-chd' }), sr = field('input', { className: 'hc-csr', placeholder: 'Search calls', maxLength: 40, type: 'text' }), list = field('div');
+  sr.style.display = 'none';
+  const filt = () => { const t = sr.value.trim().toLowerCase(); list.querySelectorAll('.hc-crow').forEach((r) => { r.style.display = (r.dataset.n || '').includes(t) ? '' : 'none'; }); };
+  sr.oninput = filt;
+  hd.append(field('b', { textContent: 'Calls' }), iconBtn('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', 'Search calls', () => { const on = sr.style.display === 'none'; sr.style.display = on ? '' : 'none'; if (on) sr.focus(); else { sr.value = ''; filt(); } }));
+  const fab = field('button', { type: 'button', className: 'hc-cfab' }); fab.setAttribute('aria-label', 'New call'); fab.innerHTML = svg2('<path d="' + ICO.call + '"/><path d="M19 3v6M16 6h6"/>', 26); fab.onclick = openPicker;
+  cv.append(hd, sr, list, fab);
+  const note = (t) => list.append(field('div', { className: 'hc-pnote', textContent: t }));
   if (!navigator.onLine) return note('No internet connection');
   const { data, error } = await sb.from('calls').select('id,caller_id,callee_id,kind,status,created_at,answered_at').or('caller_id.eq.' + me.id + ',callee_id.eq.' + me.id).order('created_at', { ascending: false }).limit(50);
-  if (error || !data) return note("Couldn't load calls");
-  if (!data.length) return note('Your voice and video calls will show here.');
+  if (error || !data) return note("Couldn't load calls. Check your internet and open this tab again.");
+  if (!data.length) return note('No calls yet. Tap the call button to start one.');
   const ids = [...new Set(data.flatMap((c) => [c.caller_id, c.callee_id]))].filter((x) => x !== me.id);
-  const { data: ps } = await sb.from('profiles').select('id,username,display_name').in('id', ids);
+  const { data: ps } = await sb.from('profiles').select('id,username,display_name,avatar_data').in('id', ids);
   const pm = {};
   (ps || []).forEach((p) => { pm[p.id] = p; });
   data.forEach((c) => {
-    const out = c.caller_id === me.id;
-    const o = pm[out ? c.callee_id : c.caller_id] || {};
-    const name = o.display_name || o.username || 'Unknown';
-    const missed = !out && !c.answered_at;
-    const row = field('div', { className: 'hc-crow' });
-    row.append(field('div', { className: 'hc-cav', textContent: name[0].toUpperCase() }));
-    const tx = field('div', { style: 'flex:1;min-width:0' });
+    const out = c.caller_id === me.id, oid = out ? c.callee_id : c.caller_id, o = pm[oid] || {};
+    const name = o.display_name || o.username || 'Unknown', missed = !out && !c.answered_at;
+    const row = field('div', { className: 'hc-crow' }), tx = field('div', { style: 'flex:1;min-width:0' });
+    row.dataset.n = name.toLowerCase();
     tx.append(field('div', { className: 'hc-cname' + (missed ? ' hc-cmiss' : ''), textContent: name }));
     const when = new Date(c.created_at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    tx.append(field('div', { className: 'hc-cmeta', textContent: (out ? '↗ ' : missed ? '↙ Missed · ' : '↙ ') + when + ' · ' + (c.kind === 'video' ? 'Video' : 'Audio') }));
-    row.append(tx);
-    cv.appendChild(row);
+    tx.append(field('div', { className: 'hc-cmeta' + (missed ? ' hc-cmiss' : ''), textContent: (out ? '↗ ' : '↙ ') + (missed ? 'Missed · ' : '') + when }));
+    row.append(avEl(o, name), tx, iconBtn(c.kind === 'video' ? VID : '<path d="' + ICO.call + '"/>', c.kind === 'video' ? 'Video call back' : 'Voice call back', () => dial(c.kind === 'video' ? 'video' : 'audio', { id: oid, username: o.username, display_name: o.display_name })));
+    list.appendChild(row);
   });
 }
 })();
@@ -6628,9 +6680,8 @@ html += mine.length
 
 const ids = Object.keys(groups);
 html += ids.length ? ids.map((id) => row('u:' + id, nameOf(id), `${groups[id].length} update`, null, (nameOf(id) || '?')[0].toUpperCase(), (profCache[id] || {}).avatar_data, true)).join('') : '<div class="hc-sempty">No updates yet</div>';
-html += '</div><div class="hc-fabs"><button type="button" class="hc-fab" id="hc-fab-t" aria-label="Text status"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#334" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg></button><button type="button" class="hc-fab hc-fab-main" id="hc-fab-m" aria-label="Photo or video status"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><input type="file" id="hc-fab-f" accept=".jpg,.jpeg,.png,.gif,.webp,.heic,.heif,.bmp,.mp4,.mov,.m4v,.webm,.3gp,.mkv" multiple hidden></div>';
+html += '</div><div class="hc-fabs"><button type="button" class="hc-fab hc-fab-main" id="hc-fab-m" aria-label="Photo or video status"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><input type="file" id="hc-fab-f" accept=".jpg,.jpeg,.png,.gif,.webp,.heic,.heif,.bmp,.mp4,.mov,.m4v,.webm,.3gp,.mkv" multiple hidden></div>';
 $('hc-statusview').innerHTML = html;
-$('hc-fab-t').onclick = () => openTextEditor();
 $('hc-fab-m').onclick = () => openStatusPicker();
 $('hc-fab-f').onchange = (e) => { const fs = Array.from(e.target.files || []); const f = fs[0]; e.target.value = ''; if (f) openMulti(fs); };
 $('hc-statusview').querySelectorAll('.hc-srow').forEach((el) => {
