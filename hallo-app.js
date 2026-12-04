@@ -5358,7 +5358,7 @@ const HCZ_IC = {
   speaker: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 00-2.5-4v8a4.5 4.5 0 002.5-4zM14 3.2v2.1a7 7 0 010 13.4v2.1a9 9 0 000-17.6z"/></svg>',
   flip: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6V3L8 7l4 4V8a4 4 0 014 4 4 4 0 01-.6 2.1l1.5 1.5A6 6 0 0012 6zm-4.9 1.9A6 6 0 0012 18v3l4-4-4-4v3a4 4 0 01-4-4c0-.8.2-1.5.6-2.1z"/></svg>'
 };
-let hczC = null, hczCh = null, hczChId = null, hczU = null, hczTone = null, hczSpk = false;
+let hczC = null, hczAk = null, hczCh = null, hczChId = null, hczU = null, hczTone = null, hczSpk = false;
 function hczSpeaker(btn) {
   hczSpk = !hczSpk; btn.classList.toggle('act', hczSpk); btn.textContent = ''; btn.appendChild(hczIc('speaker'));
   if (window.AndroidApp && AndroidApp.setSpeaker) { try { AndroidApp.setSpeaker(hczSpk); } catch (e) {} }
@@ -5522,7 +5522,7 @@ async function hczStart(kind, pe) {
   const { data, error } = await sb.from('calls').insert({ callee_id: peer.id, kind }).select('id').single();
   if (error || !data) { stream.getTracks().forEach((t) => t.stop()); toast('Could not start the call. ' + why(error)); return; }
   const c = hczNew(data.id, peer.id, peer.display_name || peer.username || 'Hallo user', kind, 'caller'); c.local = stream; c.cid = pe ? ((convs.find((x) => x.other && x.other.id === pe.id) || {}).id || null) : openCid;
-  hczShow(c); hczStatus(onlineIds.has(peer.id) ? 'Ringing...' : 'Calling...'); hczTn(true);
+  hczShow(c); hczStatus('Calling...'); hczTn(true);
   c.ringT = setTimeout(() => { if (hczC === c && !c.connected) hczFinish(c, 'missed', true, 'No answer'); }, HCZ_RING);
   try { hczPc(c); const o = await c.pc.createOffer(); await c.pc.setLocalDescription(o); await hczSend(c, 'offer', { type: o.type, sdp: o.sdp }); }
   catch (e) { hczFinish(c, 'ended', true, 'Call failed'); }
@@ -5536,6 +5536,7 @@ async function hczIncoming(r) {
   const c = hczNew(r.id, r.caller_id, name, r.kind === 'video' ? 'video' : 'audio', 'callee');
   (hczBuf.get(r.id) || []).forEach((x) => c.pend.push(x)); hczBuf.delete(r.id);
   hczShow(c); hczStatus(c.kind === 'video' ? 'Hallo video call' : 'Hallo voice call'); hczTn(true, true);
+  sb.rpc('mark_call_delivered', { p_call: r.id }).then(() => {}, () => {});
   try { navigator.vibrate && navigator.vibrate([400, 200, 400]); } catch (e) {}
   c.ringT = setTimeout(() => { if (hczC === c && !c.accepted) hczFinish(c, 'missed', true); }, HCZ_RING);
 }
@@ -5606,6 +5607,7 @@ function hczUpd(r) {
 }
 function hczSub() {
   if (hczCh || !me) return; const id = me.id; hczChId = id;
+  try { hczAk = sb.channel('hallo-acks-' + id).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'call_acks' }, (p) => { const c = hczC; if (c && c.role === 'caller' && c.id === p.new.call_id && !c.connected && !c.done) hczStatus('Ringing...'); }).subscribe(); } catch (e) {} // separate channel: a failure here must not break incoming calls
   hczCh = sb.channel('hallo-calls-' + id)
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'calls', filter: 'callee_id=eq.' + id }, (p) => hczIncoming(p.new))
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'calls', filter: 'callee_id=eq.' + id }, (p) => hczUpd(p.new))
@@ -5658,7 +5660,7 @@ function hczInit() {
   setInterval(() => {
     const ok = !!(me && openOther && !openOther.is_group && openOther.id && openCid);
     wrap.style.display = ok ? 'flex' : 'none'; cb.style.marginLeft = ok ? '4px' : 'auto'; const ps = document.getElementById('hc-peer-sub'); if (ps) ps.style.marginRight = ok ? '-126px' : '0';
-    if (me) { if (hczCh && hczChId !== me.id) { sb.removeChannel(hczCh); hczCh = null; } hczSub(); }
+    if (me) { if (hczCh && hczChId !== me.id) { sb.removeChannel(hczCh); hczCh = null; if (hczAk) { sb.removeChannel(hczAk); hczAk = null; } } hczSub(); }
   }, 1000);
 }
 function subscribe() {
