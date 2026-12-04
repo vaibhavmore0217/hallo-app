@@ -236,7 +236,7 @@ else if (/Too many attempts/.test(er.textContent)) er.textContent = '';
 }
 lfTick();
 $('hc-email').addEventListener('input', lfTick);
-(() => { const $r = (id) => document.getElementById(id); const msg = (t, ok) => { const el = $r('rs-msg'); el.textContent = t || ''; el.classList.toggle('rs-ok', !!ok); }; const show = (id, on) => $r(id).classList.toggle('hc-hide', !on); const post = async (body) => { const r = await fetch(SB_URL + '/functions/v1/reset-request', { method: 'POST', headers: { 'content-type': 'application/json', apikey: SB_ANON, authorization: 'Bearer ' + SB_ANON }, body: JSON.stringify(body) }); return { ok: r.ok, d: await r.json().catch(() => ({})) }; }; let uname = ''; let rsc = null; $r('hc-forgot').onclick = () => { show('hc-loginForm', false); show('hc-reset', true); msg(''); }; $r('rs-back').onclick = () => { show('hc-reset', false); show('hc-loginForm', true); msg(''); }; $r('rs-send').onclick = async () => { const u = $r('rs-email').value.trim().toLowerCase(); if (!/^[a-z0-9._]{3,30}$/.test(u)) return msg('Enter a valid username'); msg('Sending...'); const { d } = await post({ action: 'request', username: u }); if (!d.found) return msg('No users found with this username.'); uname = u; show('rs-otpBox', true); msg('OTP sent to ' + d.masked); }; const bkLink = document.createElement('a'); bkLink.href = '#'; bkLink.textContent = 'Use backup code';
+(() => { const $r = (id) => document.getElementById(id); const msg = (t, ok) => { const el = $r('rs-msg'); el.textContent = t || ''; el.classList.toggle('rs-ok', !!ok); }; const show = (id, on) => $r(id).classList.toggle('hc-hide', !on); const post = async (body) => { try { const r = await fetch(SB_URL + '/functions/v1/reset-request', { method: 'POST', headers: { 'content-type': 'application/json', apikey: SB_ANON, authorization: 'Bearer ' + SB_ANON }, body: JSON.stringify(body) }); return { ok: r.ok, s: r.status, d: await r.json().catch(() => ({})) }; } catch (x) { return { ok: false, s: 0, d: {} }; } }; let uname = ''; let rsc = null; $r('hc-forgot').onclick = () => { show('hc-loginForm', false); show('hc-reset', true); msg(''); }; $r('rs-back').onclick = () => { show('hc-reset', false); show('hc-loginForm', true); msg(''); }; $r('rs-send').onclick = async () => { const u = $r('rs-email').value.trim().toLowerCase(); if (!/^[a-z0-9_]{3,20}$/.test(u)) return msg('Enter a valid username'); msg('Sending...'); const { d, s } = await post({ action: 'request', username: u }); if (!s) return msg('No connection. Try again'); if (s === 429) return msg('Too many requests. Wait a minute and try again'); if (!d.found) return msg('No users found with this username.'); uname = u; show('rs-otpBox', true); msg('OTP sent to ' + d.masked); }; const bkLink = document.createElement('a'); bkLink.href = '#'; bkLink.textContent = 'Use backup code';
 bkLink.style.cssText = 'display:block;text-align:center;margin-top:12px;color:#1CA7E8;font-weight:600;font-size:14px';
 const bkBox = document.createElement('div'); bkBox.style.cssText = 'display:none;margin-top:10px';
 const bkIn = document.createElement('input'); bkIn.placeholder = 'XXXX-XXXX'; bkIn.maxLength = 9; bkIn.autocomplete = 'off';
@@ -246,20 +246,20 @@ bkBox.append(bkIn, bkGo); $r('rs-send').insertAdjacentElement('afterend', bkLink
 bkLink.onclick = (e) => { e.preventDefault(); bkBox.style.display = bkBox.style.display === 'none' ? 'block' : 'none'; };
 bkGo.onclick = async () => {
 const u = $r('rs-email').value.trim().toLowerCase(); const c = bkIn.value.trim();
-if (!/^[a-z0-9._]{3,30}$/.test(u)) return msg('Enter a valid username');
+if (!/^[a-z0-9_]{3,20}$/.test(u)) return msg('Enter a valid username');
 if (c.replace(/[^A-Za-z0-9]/g, '').length !== 8) return msg('Enter the 8-character backup code');
 bkGo.disabled = true; msg('Checking...');
 try {
 const r = await fetch(SB_URL + '/functions/v1/backup-reset', { method: 'POST', headers: { 'content-type': 'application/json', apikey: SB_ANON, authorization: 'Bearer ' + SB_ANON }, body: JSON.stringify({ username: u, code: c }) });
 const d = await r.json().catch(() => ({}));
-if (!r.ok || !d.access_token) return msg('Wrong or used backup code');
+if (!r.ok || !d.access_token) return msg(r.status === 429 ? 'Too many requests. Wait a minute and try again' : 'Wrong or used backup code');
 rsc = supabase.createClient(SB_URL, SB_ANON, { auth: { persistSession: false, autoRefreshToken: false } });
 const { error: se } = await rsc.auth.setSession({ access_token: d.access_token, refresh_token: d.refresh_token });
 if (se) { rsc = null; return msg('Could not verify'); }
 uname = u; msg(''); show('rs-otpBox', false); show('rs-newBox', true);
-} finally { bkGo.disabled = false; }
+} catch (x) { msg('No connection. Try again'); } finally { bkGo.disabled = false; }
 };
-$r('rs-verify').onclick = async () => { const { ok, d } = await post({ action: 'verify', username: uname, token: $r('rs-otp').value.trim() }); if (!ok || !d.access_token) return msg('Wrong or expired OTP'); rsc = supabase.createClient(SB_URL, SB_ANON, { auth: { persistSession: false, autoRefreshToken: false } }); const { error: se } = await rsc.auth.setSession({ access_token: d.access_token, refresh_token: d.refresh_token }); if (se) { rsc = null; return msg('Could not verify: ' + se.message); } msg(''); okFlash($r('rs-otpBox'), 'Code verified', () => show('rs-newBox', true)); }; $r('rs-save').onclick = async () => { const p1 = $r('rs-pw').value; if (p1.length < 8 || !/[A-Z]/.test(p1) || !/[^A-Za-z0-9]/.test(p1)) return msg('Password needs 8+ characters, one capital letter and one special symbol'); if (p1 !== $r('rs-pw2').value) return msg('Passwords do not match'); if (!rsc) return msg('Verify OTP first'); const { error } = await rsc.auth.updateUser({ password: p1 }); if (error) return msg('Could not reset: ' + error.message + '. Try a different password.'); await rotateBackupCode(rsc); await rsc.auth.signOut(); rsc = null; msg(''); const old = $r('rs-done'); if (old) old.remove(); const box = document.createElement('div'); box.id = 'rs-done'; box.innerHTML = '<div class="rs-tick"></div><div class="rs-dt">Password reset successfully</div><div class="rs-dc">Redirecting to login page in <span id="rs-cnt">4</span> seconds</div>'; $r('rs-save').after(box); let n = 4; const iv = setInterval(() => { n--; const c = $r('rs-cnt'); if (c) c.textContent = String(Math.max(n, 0)); if (n <= 0) { clearInterval(iv); box.remove(); $r('rs-back').click(); } }, 1000); }; })();
+$r('rs-verify').onclick = async () => { const { ok, s, d } = await post({ action: 'verify', username: uname, token: $r('rs-otp').value.trim() }); if (!s) return msg('No connection. Try again'); if (s === 429) return msg('Too many requests. Wait a minute and try again'); if (!ok || !d.access_token) return msg('Wrong or expired OTP'); rsc = supabase.createClient(SB_URL, SB_ANON, { auth: { persistSession: false, autoRefreshToken: false } }); const { error: se } = await rsc.auth.setSession({ access_token: d.access_token, refresh_token: d.refresh_token }); if (se) { rsc = null; return msg('Could not verify: ' + se.message); } msg(''); okFlash($r('rs-otpBox'), 'Code verified', () => show('rs-newBox', true)); }; $r('rs-save').onclick = async () => { const p1 = $r('rs-pw').value; if (p1.length < 8 || !/[A-Z]/.test(p1) || !/[^A-Za-z0-9]/.test(p1)) return msg('Password needs 8+ characters, one capital letter and one special symbol'); if (p1 !== $r('rs-pw2').value) return msg('Passwords do not match'); if (!rsc) return msg('Verify OTP first'); const { error } = await rsc.auth.updateUser({ password: p1 }); if (error) return msg('Could not reset: ' + error.message + '. Try a different password.'); await rotateBackupCode(rsc); await rsc.auth.signOut(); rsc = null; msg(''); const old = $r('rs-done'); if (old) old.remove(); const box = document.createElement('div'); box.id = 'rs-done'; box.innerHTML = '<div class="rs-tick"></div><div class="rs-dt">Password reset successfully</div><div class="rs-dc">Redirecting to login page in <span id="rs-cnt">4</span> seconds</div>'; $r('rs-save').after(box); let n = 4; const iv = setInterval(() => { n--; const c = $r('rs-cnt'); if (c) c.textContent = String(Math.max(n, 0)); if (n <= 0) { clearInterval(iv); box.remove(); $r('rs-back').click(); } }, 1000); }; })();
 (() => { const $r = (id) => document.getElementById(id); const css = document.createElement('style'); css.textContent = '#rs-done{margin-top:16px;padding:18px;border-radius:26px;background:linear-gradient(145deg,#e6fbf0,#c4f3da);color:#0b4d3a;text-align:center;box-shadow:10px 10px 22px rgba(5,150,105,.2),-10px -10px 20px rgba(255,255,255,.95),inset 4px 4px 10px rgba(255,255,255,.8),inset -4px -4px 10px rgba(5,150,105,.12)}#rs-done .rs-tick{position:relative;width:64px;height:64px;margin:0 auto 10px;border-radius:50%;background:linear-gradient(145deg,#4ade80,#16a34a);box-shadow:6px 6px 14px rgba(22,163,74,.35),-4px -4px 10px rgba(255,255,255,.9),inset 3px 3px 6px rgba(255,255,255,.5)}#rs-done .rs-tick:after{content:"";position:absolute;left:23px;top:16px;width:14px;height:25px;border:solid #fff;border-width:0 6px 6px 0;transform:rotate(45deg)}#rs-done .rs-dt{font-size:18px;font-weight:700;margin-bottom:6px}#rs-done .rs-dc{font-size:14px;font-weight:500;opacity:.85}@keyframes rsIn{from{opacity:0;transform:translateY(12px) rotateX(-6deg)}to{opacity:1;transform:none}} #hc-reset .rs-anim{animation:rsIn .45s cubic-bezier(.2,.8,.2,1) both;transform-style:preserve-3d} #hc-reset .rs-h{font-size:20px;font-weight:700;margin:4px 0 14px;color:#111} #hc-reset .rs-hide{display:none!important}'; document.head.appendChild(css); const reset = $r('hc-reset'); const h = document.createElement('div'); h.className = 'rs-h'; reset.insertBefore(h, reset.firstChild); const send = $r('rs-send'), otpBox = $r('rs-otpBox'), newBox = $r('rs-newBox'), verify = $r('rs-verify'), save = $r('rs-save'), otp = $r('rs-otp'); const pre = [...reset.children].filter(c => c !== h && (c.compareDocumentPosition(send) & Node.DOCUMENT_POSITION_FOLLOWING)); const titles = ['Reset password', 'Enter the 6-digit code', 'Set a new password']; send.textContent = 'Send code'; save.textContent = 'Set new password'; verify.classList.add('rs-hide'); const step = (n) => { pre.forEach(el => el.classList.toggle('rs-hide', n !== 1)); send.classList.toggle('rs-hide', n !== 1); otpBox.classList.toggle('rs-hide', n !== 2); newBox.classList.toggle('rs-hide', n !== 3); h.textContent = titles[n - 1]; const cur = n === 1 ? pre.concat([send]) : n === 2 ? [otpBox] : [newBox]; cur.forEach(el => { el.classList.remove('rs-anim'); void el.offsetWidth; el.classList.add('rs-anim'); }); }; const mo = new MutationObserver(() => { const t = !newBox.classList.contains('hc-hide') ? 3 : !otpBox.classList.contains('hc-hide') ? 2 : 1; if (t !== mo.at) { mo.at = t; step(t); } }); mo.observe(otpBox, { attributes: true, attributeFilter: ['class'] }); mo.observe(newBox, { attributes: true, attributeFilter: ['class'] }); $r('hc-forgot').addEventListener('click', () => setTimeout(() => step(otpBox.classList.contains('hc-hide') ? 1 : 2), 0)); otp.addEventListener('input', () => { if (otp.value.trim().length === 6) verify.click(); }); step(1); })();
 $('hc-loginForm').onsubmit = async (e) => {
 e.preventDefault();
@@ -267,8 +267,8 @@ const er = $('hc-loginErr'), btn = $('hc-loginBtn');
 if ((lfFor(typedUser()).until || 0) > Date.now()) { lfTick(); return; }
 er.textContent = '';
 const uname = $('hc-email').value.trim().toLowerCase(), pw = $('hc-pass').value;
-if (!/^[a-z0-9_]{3,40}$/.test(uname)) { er.textContent = 'Enter a valid username'; return; }
-if (!pw || pw.length > 128) { er.textContent = 'Enter your password'; return; }
+if (!/^[a-z0-9_]{3,20}$/.test(uname)) { er.textContent = 'Enter a valid username'; return; }
+if (!pw || pw.length > 128) { er.textContent = pw ? 'Password is too long' : 'Enter your password'; return; }
 if (!navigator.onLine) { er.textContent = 'No internet connection'; return; }
 btn.classList.add('hc-busy'); btn.disabled = true;
 const fail = (msg) => {
@@ -301,20 +301,8 @@ if (r.status !== 202 && !isPrimary) {
   if (!approved) { await sb.auth.signOut(); fail('Login was not approved or has expired'); return; }
 }
 } else {
-// 2) Fallback while the login function is not deployed yet.
-const { data: em, error: e1 } = await sb.rpc('username_to_email', { p_username: uname });
-if (e1 && (e1.status === 429 || /rate|limit/i.test(e1.message || ''))) { btn.disabled = false; er.textContent = RATE; return; }
-if (!em) { fail('Wrong username or password'); return; }
-const { error } = await sb.auth.signInWithPassword({ email: em, password: pw });
-if (error) {
-if (error.status === 429 || /rate|limit/i.test(error.message || '')) { btn.disabled = false; er.textContent = RATE; return; }
-fail(error.status && error.status < 500 ? 'Wrong username or password' : 'Could not log in. Try again'); return;
-const { data: isPrimary } = await sb.rpc('my_is_primary');
-if (!isPrimary) {
-  apvStat(btn, 'Request sent to your primary device and email. Check your inbox or spam folder.', 'Waiting for approval...'); localStorage.setItem('hc-apv-pending', '1'); const approved = await waitForApproval(); localStorage.removeItem('hc-apv-pending'); apvStat(btn, approved ? 'Approved' : '');
-  if (!approved) { await sb.auth.signOut(); fail('Login was not approved or has expired'); return; }
-}
-}
+// Login function unreachable or rejected the request: no direct password fallback (it would skip device approval and mislabel server errors as wrong password).
+btn.disabled = false; er.textContent = r && r.status >= 500 ? 'Server error. Try again in a minute' : 'Could not log in. Try again'; return;
 }
 } catch (x) { btn.disabled = false; er.textContent = 'Could not log in. Try again'; return; }
 lfSet(null); $('hc-pass').value = ''; btn.disabled = false;
@@ -338,9 +326,10 @@ clearTimeout(userTimer);
 const u = $('su-user').value.trim().toLowerCase();
 $('su-userMsg').textContent = '';
 if (!u) return;
-if (!/^[a-z0-9_]{3,40}$/.test(u)) { $('su-userMsg').textContent = '3 to 20 characters, only a-z, 0-9 and _'; return; }
+if (!/^[a-z0-9_]{3,20}$/.test(u)) { $('su-userMsg').textContent = '3 to 20 characters, only a-z, 0-9 and _'; return; }
 userTimer = setTimeout(async () => {
-const { data } = await sb.rpc('is_username_available', { p_username: u });
+const { data, error: ue } = await sb.rpc('is_username_available', { p_username: u });
+if (ue) { $('su-userMsg').textContent = 'Could not check username. Try again'; return; }
 $('su-userMsg').textContent = data ? 'Username is available' : 'This username is already taken, choose another';
 $('su-userMsg').style.color = data ? '#1e7b3a' : '#E5484D';
 }, 400);
@@ -352,7 +341,7 @@ const SU_RULES = {
 'su-last': (v) => /^[\p{L}\p{M}][\p{L}\p{M} .'-]{1,29}$/u.test(v) || 'Last name: 2-30 letters only',
 'su-mobile': (v) => v.replace(/[ -]/g, '') === '' || /^[6-9][0-9]{9}$/.test(v.replace(/[ -]/g, '')) || 'Enter a valid 10-digit mobile number (starts with 6, 7, 8 or 9)',
 'su-email': (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) || 'Enter a valid email like you@example.com',
-'su-user': (v) => /^(?!.*\.\.)(?!\.)(?!.*\.$)[a-z0-9._]{3,30}$/.test(v) || 'Username: 3-30 characters, lowercase letters, numbers, dot or underscore only',
+'su-user': (v) => /^[a-z0-9_]{3,20}$/.test(v.toLowerCase()) || 'Username: 3-20 characters, only a-z, 0-9 and _',
 'su-pass': (v) => /^(?=\S*[A-Z])(?=\S*[^A-Za-z0-9\s])\S{8,64}$/.test(v) || 'Password: min 8 characters, 1 capital letter and 1 special symbol, no spaces',
 'su-pass2': (v) => v === $('su-pass').value || 'Passwords do not match'
 };
@@ -389,11 +378,12 @@ const p1 = $('su-pass').value, p2 = $('su-pass2').value;
 if (!first || !last) return err('First name and last name are both required');
 if (mobile && !/^[6-9][0-9]{9}$/.test(mobile.replace(/[ -]/g, ''))) return err('Enter a valid 10-digit mobile number (starts with 6, 7, 8 or 9)');
 if (!email) return err('Email is required');
-if (!/^[a-z0-9_]{3,40}$/.test(username)) return err('Username format is invalid');
+if (!/^[a-z0-9_]{3,20}$/.test(username)) return err('Username: 3-20 characters, only a-z, 0-9 and _');
 if (p1.length < 6) return err('Password must be at least 6 characters');
 if (p1 !== p2) return err('Passwords do not match');
 if (!$('su-agree').checked) return err('You must agree to the disclaimer');
-const { data: free } = await sb.rpc('is_username_available', { p_username: username });
+const { data: free, error: fe } = await sb.rpc('is_username_available', { p_username: username });
+if (fe) return err('Could not check username. Check your connection and try again');
 if (!free) return err('This username is already taken');
 $('su-btn').disabled = true;
 const { data, error } = await sb.auth.signUp({
@@ -415,14 +405,14 @@ inp.type = 'text'; inp.inputMode = 'numeric'; inp.maxLength = 6; inp.autocomplet
 inp.style.cssText = 'flex:1;min-width:0;padding:12px;border-radius:12px;border:1px solid #d6dbe6;font-size:16px;letter-spacing:4px';
 const btn = document.createElement('button');
 btn.type = 'button'; btn.textContent = 'Verify';
-btn.style.cssText = 'padding:12px 16px;border:0;border-radius:12px;background:#2f6fed;color:#fff;font-weight:600;cursor:pointer';
+btn.style.cssText = 'padding:12px 16px;border:0;border-radius:12px;background:#1ca7e8;color:#fff;font-weight:600;cursor:pointer';
 box.append(inp, btn);
 $('su-err').after(box);
 $('su-err').style.color = '#1e7b3a';
-$('su-err').textContent = 'Account created. Email mein aaya 6-digit code yahan daalein.';
+$('su-err').textContent = 'Account created. Enter the 6-digit code sent to your email.';
 btn.onclick = async () => {
 const code = inp.value.trim();
-if (!/^\d{6}$/.test(code)) { $('su-err').style.color = '#E11D48'; $('su-err').textContent = 'Enter the 6-digit code from your email (inbox ya spam folder)'; return; }
+if (!/^\d{6}$/.test(code)) { $('su-err').style.color = '#E5484D'; $('su-err').textContent = 'Enter the 6-digit code from your email (check inbox and spam folder)'; return; }
 btn.disabled = true;
 const { data: v, error } = await sb.auth.verifyOtp({ email, token: code, type: 'signup' });
 btn.disabled = false;
@@ -430,7 +420,7 @@ if (error) { $('su-err').style.color = '#E5484D'; $('su-err').textContent = 'Wro
 if (v && v.session) { await new Promise((r) => okFlash(box, 'Email verified', r)); await issueBackupCode(); await start(); return; }
 box.remove();
 $('su-err').style.color = '#1e7b3a';
-$('su-err').textContent = 'Email confirmed. Ab log in karein.';
+$('su-err').textContent = 'Email confirmed. You can log in now.';
 };
 }
 function show(section) {
@@ -4056,7 +4046,7 @@ const codeWrap = field('div', { style: 'display:none' });
 let newEmail = '', oldEmail = '';
 codeWrap.append(pfield('Code from email', codeIn, false), btn('Confirm', async () => {
 const tk = codeIn.value.trim();
-if (!/^\d{6,8}$/.test(tk)) { showPop('Enter the code from your email (inbox ya spam folder).', false); return; }
+if (!/^\d{6,8}$/.test(tk)) { showPop('Enter the code from your email (check inbox and spam folder).', false); return; }
 let r = await sb.auth.verifyOtp({ email: newEmail, token: tk, type: 'email_change' });
 if (r.error && oldEmail) r = await sb.auth.verifyOtp({ email: oldEmail, token: tk, type: 'email_change' });
 if (r.error) { showPop('Code not accepted: ' + r.error.message, false); return; }
@@ -4132,7 +4122,7 @@ newPw.addEventListener('input', chk);
 newPw2.addEventListener('input', chk);
 const updateBtn = slim(btn('Update password', async () => {
 const code = codeIn.value.trim(), p1 = newPw.value, p2 = newPw2.value;
-if (!/^\d{6}$/.test(code)) { showPop('Enter the 6-digit code from your email (inbox ya spam folder).', false); return; }
+if (!/^\d{6}$/.test(code)) { showPop('Enter the 6-digit code from your email (check inbox and spam folder).', false); return; }
 if (p1.length < 6) { showPop('Password must be at least 6 characters.', false); return; }
 if (p1 !== p2) { showPop('Passwords do not match.', false); return; }
 updateBtn.disabled = true;
@@ -4299,7 +4289,7 @@ if (e2) { bad(); err('Wrong code. Try again.'); return; }
 finish();
 } else if (m === 'email') {
 const code = q('#g-c').value.trim();
-if (!/^\d{6,8}$/.test(code)) { err('Enter the code from your email (inbox ya spam folder)'); return; }
+if (!/^\d{6,8}$/.test(code)) { err('Enter the code from your email (check inbox and spam folder)'); return; }
 const { error } = await sb.auth.verifyOtp({ email: ctx.email, token: code, type: 'email' });
 if (error) { bad(); err('Wrong or expired code.'); return; }
 finish();
@@ -5309,7 +5299,7 @@ try {
 if (!('Notification' in window) || Notification.permission !== 'granted') return;
 if (localStorage.getItem('hc-mute:' + m.conversation_id) || getSet().muteAll || getSet().popup === false || getSet().desk === false) return;
 const showPrev = getSet().preview !== false;
-const body = !showPrev ? 'New message' : m.kind === 'nudge' ? '👋 Nudge aaya' : m.image_path && !m.body ? 'Photo' : String(plainBody(m.body || '')).slice(0, 120);
+const body = !showPrev ? 'New message' : m.kind === 'nudge' ? '👋 Nudge received' : m.image_path && !m.body ? 'Photo' : String(plainBody(m.body || '')).slice(0, 120);
 const cv = convs.find((x) => x.id === m.conversation_id);
 const ttl = cv && showPrev ? (cv.other.display_name || cv.other.username || 'Hallo') : 'Hallo';
 try { if (showBrowserNotice._n) showBrowserNotice._n.close(); } catch (e) {}
@@ -5624,7 +5614,7 @@ await put('messages', m);
 if (m.sender_id !== me.id) { const g = goneSet(); if (g.delete(m.conversation_id)) { try { localStorage.setItem('hc-gone', JSON.stringify([...g])); } catch (e) {} } }
 if (m.kind === 'nudge' && m.sender_id !== me.id && flag('hc-nudge') !== '0') {
 if (getSet().vibrate && navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 500]);
-toast('👋 Nudge aaya');
+toast('👋 Nudge received');
 }
 if (m.image_path && m.sender_id !== me.id) maybePhotoNotice();
 if (m.sender_id !== me.id) {
