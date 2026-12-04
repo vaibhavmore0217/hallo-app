@@ -219,18 +219,22 @@ await new Promise((res) => { const r = indexedDB.deleteDatabase('hallo-chat'); r
 const LF_KEY = 'hc-lf';
 const lfGet = () => { try { return JSON.parse(localStorage.getItem(LF_KEY) || '{}') || {}; } catch (x) { return {}; } };
 const lfSet = (o) => { try { if (o) localStorage.setItem(LF_KEY, JSON.stringify(o)); else localStorage.removeItem(LF_KEY); } catch (x) {} };
+// Lock belongs to one username only: a lock from another username never blocks this one.
+const lfFor = (u) => { const s = lfGet(); return u && s.u === u ? s : {}; };
+const typedUser = () => (($('hc-email') || {}).value || '').trim().toLowerCase();
 let lfTimer = null;
 function lfTick() {
 clearInterval(lfTimer);
 const btn = $('hc-loginBtn'), er = $('hc-loginErr');
 const upd = () => {
-const left = Math.ceil(((lfGet().until || 0) - Date.now()) / 1000);
+const left = Math.ceil(((lfFor(typedUser()).until || 0) - Date.now()) / 1000);
 if (left > 0) { btn.classList.remove('hc-busy'); btn.disabled = true; er.textContent = 'Too many attempts. Try again in ' + left + 's'; return true; }
 btn.disabled = false; return false;
 };
 if (upd()) lfTimer = setInterval(() => { if (!upd()) { clearInterval(lfTimer); er.textContent = ''; } }, 1000);
 }
 lfTick();
+$('hc-email').addEventListener('input', lfTick);
 (() => { const $r = (id) => document.getElementById(id); const msg = (t, ok) => { const el = $r('rs-msg'); el.textContent = t || ''; el.classList.toggle('rs-ok', !!ok); }; const show = (id, on) => $r(id).classList.toggle('hc-hide', !on); const post = async (body) => { const r = await fetch(SB_URL + '/functions/v1/reset-request', { method: 'POST', headers: { 'content-type': 'application/json', apikey: SB_ANON, authorization: 'Bearer ' + SB_ANON }, body: JSON.stringify(body) }); return { ok: r.ok, d: await r.json().catch(() => ({})) }; }; let uname = ''; let rsc = null; $r('hc-forgot').onclick = () => { show('hc-loginForm', false); show('hc-reset', true); msg(''); }; $r('rs-back').onclick = () => { show('hc-reset', false); show('hc-loginForm', true); msg(''); }; $r('rs-send').onclick = async () => { const u = $r('rs-email').value.trim().toLowerCase(); if (!/^[a-z0-9._]{3,30}$/.test(u)) return msg('Enter a valid username'); msg('Sending...'); const { d } = await post({ action: 'request', username: u }); if (!d.found) return msg('No users found with this username.'); uname = u; show('rs-otpBox', true); msg('OTP sent to ' + d.masked); }; const bkLink = document.createElement('a'); bkLink.href = '#'; bkLink.textContent = 'Use backup code';
 bkLink.style.cssText = 'display:block;text-align:center;margin-top:12px;color:#1CA7E8;font-weight:600;font-size:14px';
 const bkBox = document.createElement('div'); bkBox.style.cssText = 'display:none;margin-top:10px';
@@ -259,7 +263,7 @@ $r('rs-verify').onclick = async () => { const { ok, d } = await post({ action: '
 $('hc-loginForm').onsubmit = async (e) => {
 e.preventDefault();
 const er = $('hc-loginErr'), btn = $('hc-loginBtn');
-if ((lfGet().until || 0) > Date.now()) { lfTick(); return; }
+if ((lfFor(typedUser()).until || 0) > Date.now()) { lfTick(); return; }
 er.textContent = '';
 const uname = $('hc-email').value.trim().toLowerCase(), pw = $('hc-pass').value;
 if (!/^[a-z0-9_]{3,40}$/.test(uname)) { er.textContent = 'Enter a valid username'; return; }
@@ -267,8 +271,8 @@ if (!pw || pw.length > 128) { er.textContent = 'Enter your password'; return; }
 if (!navigator.onLine) { er.textContent = 'No internet connection'; return; }
 btn.classList.add('hc-busy'); btn.disabled = true;
 const fail = (msg) => {
-const st = lfGet(), n = (st.n || 0) + 1;
-lfSet({ n, until: n >= 5 ? Date.now() + Math.min(300, 30 * Math.pow(2, n - 5)) * 1000 : 0 });
+const st = lfFor(uname), n = (st.n || 0) + 1;
+lfSet({ u: uname, n, until: n >= 5 ? Date.now() + Math.min(300, 30 * Math.pow(2, n - 5)) * 1000 : 0 });
 $('hc-pass').value = '';
 er.textContent = msg;
 if (n >= 5) lfTick(); else btn.disabled = false;
