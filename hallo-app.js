@@ -5371,7 +5371,7 @@ function hczCss() {
   const st = document.createElement('style');
   st.textContent = '#hcz-call{position:fixed;inset:0;z-index:2147483000;display:none;flex-direction:column;align-items:center;background:radial-gradient(circle at 50% 36%,#1e3a5f 0%,#0d1626 55%,#070b14 100%);color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}'
   + '#hcz-call.on{display:flex}.hcz-top{position:relative;z-index:2;margin-top:max(44px,env(safe-area-inset-top));text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.5);padding:0 16px}'
-  + '.hcz-name{font-size:30px;font-weight:600;letter-spacing:.2px;max-width:80vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hcz-st{margin-top:8px;font-size:15px;opacity:.75;letter-spacing:.3px}'
+  + '.hcz-name{font-size:30px;font-weight:600;letter-spacing:.2px;max-width:80vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hcz-st{margin-top:8px;font-size:15px;opacity:.75;letter-spacing:.3px}.hcz-rc{margin-top:10px;display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.12);font-size:13px}.hcz-dot{width:9px;height:9px;border-radius:50%;display:inline-block}'
   + '.hcz-av{margin:auto;position:relative;z-index:1;width:168px;height:168px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#1CA7E8);display:flex;align-items:center;justify-content:center;font-size:72px;font-weight:600;overflow:hidden;border:4px solid rgba(255,255,255,.18);box-shadow:0 12px 40px rgba(37,99,235,.45);animation:hczp 2.2s infinite}'
   + '#hcz-call.conn .hcz-av{animation:none}#hcz-call.vid.conn .hcz-av{display:none}'
   + '@keyframes hczp{0%{box-shadow:0 12px 40px rgba(37,99,235,.45),0 0 0 0 rgba(59,130,246,.5)}70%{box-shadow:0 12px 40px rgba(37,99,235,.45),0 0 0 42px rgba(59,130,246,0)}100%{box-shadow:0 12px 40px rgba(37,99,235,.45),0 0 0 0 rgba(59,130,246,0)}}'
@@ -5390,12 +5390,18 @@ function hczBuild() {
   const root = hczEl('div'); root.id = 'hcz-call'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Call');
   const rv = hczEl('video'); rv.id = 'hcz-rv'; rv.autoplay = true; rv.playsInline = true;
   const lv = hczEl('video'); lv.id = 'hcz-lv'; lv.autoplay = true; lv.playsInline = true; lv.muted = true;
-  const top = hczEl('div', 'hcz-top'); const name = hczEl('div', 'hcz-name'); const st = hczEl('div', 'hcz-st'); top.append(name, st);
+  const top = hczEl('div', 'hcz-top'); const name = hczEl('div', 'hcz-name'); const st = hczEl('div', 'hcz-st'); const rc = hczEl('div'); top.append(name, st, rc);
   const av = hczEl('div', 'hcz-av'); const bar = hczEl('div', 'hcz-bar');
   root.append(rv, lv, top, av, bar); document.body.appendChild(root);
-  hczU = { root, rv, lv, name, st, av, bar };
+  hczU = { root, rv, lv, name, st, rc, av, bar };
 }
 function hczStatus(t) { if (hczU) hczU.st.textContent = t; }
+// Reachability pill for the caller: wait = phone not reached yet, ring = it is ringing there, off = no response for a while.
+function hczReach(k) {
+  if (!hczU) return; const rc = hczU.rc; rc.className = ''; rc.textContent = ''; if (!k) return;
+  const m = { wait: ['#f5a623', 'Waiting for their phone to respond'], ring: ['#2ecc71', 'Ringing on their phone'], off: ['#ef5350', 'Their phone may be switched off or offline'] }[k];
+  const d = hczEl('i', 'hcz-dot'); d.style.background = m[0]; rc.className = 'hcz-rc'; rc.append(d, document.createTextNode(m[1]));
+}
 function hczTn(on, incoming) {
   if (hczTone) { clearInterval(hczTone.t); try { hczTone.c.close(); } catch (e) {} hczTone = null; }
   try { navigator.vibrate && navigator.vibrate(0); } catch (e) {}
@@ -5456,7 +5462,7 @@ function hczBar(c, mode) {
   add('phone', 'hcz-end', 'End call', () => hczFinish(c, c.connected ? 'ended' : (c.role === 'caller' ? 'missed' : 'rejected'), true));
 }
 function hczShow(c) {
-  hczC = c; const u = hczU;
+  hczC = c; const u = hczU; hczReach(null);
   u.name.textContent = c.name; u.av.textContent = (c.name.trim().charAt(0) || '?').toUpperCase();
   sb.from('profiles').select('avatar_data').eq('id', c.peerId).maybeSingle().then(({ data }) => { const a = data && data.avatar_data; if (hczC !== c || typeof a !== 'string' || !/^(data:image\/|https:)/.test(a)) return; const im = document.createElement('img'); im.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:50%'; im.onload = () => { u.av.textContent = ''; u.av.appendChild(im); }; im.src = a; }).catch(() => {}); // DP if set; the initial stays if it is missing or fails to load
   u.root.classList.toggle('vid', c.kind === 'video'); u.root.classList.remove('conn'); u.root.classList.add('on');
@@ -5484,7 +5490,7 @@ async function hczSend(c, type, payload) {
   if (error) throw error;
 }
 function hczConnected(c) {
-  if (c.connected || c.done) return; c.connected = true; hczTn(false); clearTimeout(c.ringT); clearTimeout(c.dT);
+  if (c.connected || c.done) return; c.connected = true; hczTn(false); clearTimeout(c.ringT); clearTimeout(c.dT); clearTimeout(c.offT); hczReach(null);
   hczU.root.classList.add('conn'); c.t0 = Date.now();
   const tick = () => { const s = Math.floor((Date.now() - c.t0) / 1000); hczStatus(String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0')); };
   tick(); c.tmr = setInterval(tick, 1000);
@@ -5522,7 +5528,8 @@ async function hczStart(kind, pe) {
   const { data, error } = await sb.from('calls').insert({ callee_id: peer.id, kind }).select('id').single();
   if (error || !data) { stream.getTracks().forEach((t) => t.stop()); toast('Could not start the call. ' + why(error)); return; }
   const c = hczNew(data.id, peer.id, peer.display_name || peer.username || 'Hallo user', kind, 'caller'); c.local = stream; c.cid = pe ? ((convs.find((x) => x.other && x.other.id === pe.id) || {}).id || null) : openCid;
-  hczShow(c); hczStatus('Calling...'); hczTn(true);
+  hczShow(c); hczStatus('Calling...'); hczReach('wait'); hczTn(true);
+  c.offT = setTimeout(() => { if (hczC === c && !c.connected && !c.ringing && !c.done) hczReach('off'); }, 8000);
   c.ringT = setTimeout(() => { if (hczC === c && !c.connected) hczFinish(c, 'missed', true, 'No answer'); }, HCZ_RING);
   try { hczPc(c); const o = await c.pc.createOffer(); await c.pc.setLocalDescription(o); await hczSend(c, 'offer', { type: o.type, sdp: o.sdp }); }
   catch (e) { hczFinish(c, 'ended', true, 'Call failed'); }
@@ -5589,7 +5596,7 @@ async function hczFlip(c) {
 }
 function hczFinish(c, status, notify, msg) {
   if (!c || c.done) return; c.done = true;
-  clearTimeout(c.ringT); clearTimeout(c.dT); clearInterval(c.tmr); hczTn(false);
+  clearTimeout(c.ringT); clearTimeout(c.dT); clearTimeout(c.offT); clearInterval(c.tmr); hczTn(false); hczReach(null);
   { const q = document.getElementById('hcz-qr'); if (q) q.remove(); }
   if (notify) sb.from('calls').update({ status, ended_at: new Date().toISOString() }).eq('id', c.id).in('status', ['ringing', 'accepted']).then(() => {}, () => {});
   if (c.role === 'caller' && !c.carded) { c.carded = true; hczCard(c, c.connected ? 'ended' : status === 'rejected' ? 'declined' : 'missed', c.connected ? Math.floor((Date.now() - c.t0) / 1000) : 0); }
@@ -5602,12 +5609,12 @@ function hczFinish(c, status, notify, msg) {
 }
 function hczUpd(r) {
   const c = hczC; if (!c || !r || r.id !== c.id) return;
-  if (r.status === 'accepted' && c.role === 'caller') { hczTn(false); clearTimeout(c.ringT); hczStatus('Connecting...'); }
+  if (r.status === 'accepted' && c.role === 'caller') { hczTn(false); clearTimeout(c.ringT); hczReach(null); hczStatus('Connecting...'); }
   else if (['rejected', 'ended', 'missed', 'busy'].includes(r.status)) hczFinish(c, r.status, false);
 }
 function hczSub() {
   if (hczCh || !me) return; const id = me.id; hczChId = id;
-  try { hczAk = sb.channel('hallo-acks-' + id).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'call_acks' }, (p) => { const c = hczC; if (c && c.role === 'caller' && c.id === p.new.call_id && !c.connected && !c.done) hczStatus('Ringing...'); }).subscribe(); } catch (e) {} // separate channel: a failure here must not break incoming calls
+  try { hczAk = sb.channel('hallo-acks-' + id).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'call_acks' }, (p) => { const c = hczC; if (c && c.role === 'caller' && c.id === p.new.call_id && !c.connected && !c.done) { c.ringing = true; hczStatus('Ringing...'); hczReach('ring'); } }).subscribe(); } catch (e) {} // separate channel: a failure here must not break incoming calls
   hczCh = sb.channel('hallo-calls-' + id)
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'calls', filter: 'callee_id=eq.' + id }, (p) => hczIncoming(p.new))
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'calls', filter: 'callee_id=eq.' + id }, (p) => hczUpd(p.new))
