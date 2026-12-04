@@ -5371,7 +5371,7 @@ function hczCss() {
   const st = document.createElement('style');
   st.textContent = '#hcz-call{position:fixed;inset:0;z-index:2147483000;display:none;flex-direction:column;align-items:center;background:radial-gradient(circle at 50% 36%,#1e3a5f 0%,#0d1626 55%,#070b14 100%);color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}'
   + '#hcz-call.on{display:flex}.hcz-top{position:relative;z-index:2;margin-top:max(44px,env(safe-area-inset-top));text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.5);padding:0 16px}'
-  + '.hcz-name{font-size:30px;font-weight:600;letter-spacing:.2px;max-width:80vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hcz-st{margin-top:8px;font-size:15px;opacity:.75;letter-spacing:.3px}.hcz-rc{margin-top:10px;display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.12);font-size:13px}.hcz-dot{width:9px;height:9px;border-radius:50%;display:inline-block}'
+  + '.hcz-name{font-size:30px;font-weight:600;letter-spacing:.2px;max-width:80vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hcz-st{margin-top:8px;font-size:15px;opacity:.75;letter-spacing:.3px}.hcz-rc{margin:10px 24px 0;max-width:280px;text-align:center;font-size:15px;line-height:1.4;opacity:.9}'
   + '.hcz-av{margin:auto;position:relative;z-index:1;width:168px;height:168px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#1CA7E8);display:flex;align-items:center;justify-content:center;font-size:72px;font-weight:600;overflow:hidden;border:4px solid rgba(255,255,255,.18);box-shadow:0 12px 40px rgba(37,99,235,.45);animation:hczp 2.2s infinite}'
   + '#hcz-call.conn .hcz-av{animation:none}#hcz-call.vid.conn .hcz-av{display:none}'
   + '@keyframes hczp{0%{box-shadow:0 12px 40px rgba(37,99,235,.45),0 0 0 0 rgba(59,130,246,.5)}70%{box-shadow:0 12px 40px rgba(37,99,235,.45),0 0 0 42px rgba(59,130,246,0)}100%{box-shadow:0 12px 40px rgba(37,99,235,.45),0 0 0 0 rgba(59,130,246,0)}}'
@@ -5396,11 +5396,11 @@ function hczBuild() {
   hczU = { root, rv, lv, name, st, rc, av, bar };
 }
 function hczStatus(t) { if (hczU) hczU.st.textContent = t; }
-// Reachability pill for the caller: wait = phone not reached yet, ring = it is ringing there, off = no response for a while.
+// Plain-words line under the status for the caller (no colours needed): not reached yet / ringing there / no response.
 function hczReach(k) {
   if (!hczU) return; const rc = hczU.rc; rc.className = ''; rc.textContent = ''; if (!k) return;
-  const m = { wait: ['#f5a623', 'Waiting for their phone to respond'], ring: ['#2ecc71', 'Ringing on their phone'], off: ['#ef5350', 'Their phone may be switched off or offline'] }[k];
-  const d = hczEl('i', 'hcz-dot'); d.style.background = m[0]; rc.className = 'hcz-rc'; rc.append(d, document.createTextNode(m[1]));
+  const n = (hczC && hczC.name) || 'The user';
+  rc.className = 'hcz-rc'; rc.textContent = { wait: 'Call sent. Waiting for ' + n + "'s phone to respond", ring: n + "'s phone is ringing now", off: n + "'s phone is switched off or has no internet. Calling keeps trying for a few more seconds" }[k];
 }
 function hczTn(on, incoming) {
   if (hczTone) { clearInterval(hczTone.t); try { hczTone.c.close(); } catch (e) {} hczTone = null; }
