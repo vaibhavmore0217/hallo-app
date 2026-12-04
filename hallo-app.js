@@ -42,7 +42,7 @@ else AndroidApp.saveSession(SB_URL, SB_ANON, '', '', '');
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const timeStr = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-const dayStr = (t) => { const d = new Date(t), n = new Date(), a = new Date(d.getFullYear(), d.getMonth(), d.getDate()), b = new Date(n.getFullYear(), n.getMonth(), n.getDate()), k = Math.round((b - a) / 864e5); return k <= 0 ? timeStr(t) : k === 1 ? 'Yesterday' : k < 7 ? d.toLocaleDateString('en-GB', { weekday: 'long' }) : String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(); };
+const dayStr = (t) => { const d = new Date(t), n = new Date(), a = new Date(d.getFullYear(), d.getMonth(), d.getDate()), b = new Date(n.getFullYear(), n.getMonth(), n.getDate()), k = Math.round((b - a) / 864e5); return k <= 0 ? timeStr(t) : k === 1 ? 'Yesterday' : k < 7 ? d.toLocaleDateString('en-GB', { weekday: 'long' }) : String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getFullYear()).slice(-2); };
 const PHOTO_NOTICE_KEY = 'hallo-photo-notice';
 let openOther = null, me = null, meProfile = null, openCid = null, idb = null, channel = null;
 let convs = [];
