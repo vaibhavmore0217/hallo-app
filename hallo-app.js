@@ -5347,6 +5347,7 @@ window.forceLogoutHere = async () => { try { await logoutCleanup(); await sb.aut
 const HCZ_RING = 45000;
 const HCZ_ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
 const HCZ_IC = {
+  msg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4a2 2 0 00-2 2v18l4-4h14a2 2 0 002-2V4a2 2 0 00-2-2z"/></svg>',
   phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.57 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.6a1 1 0 01-.25 1z"/></svg>',
   video: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10.5V7a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h12a1 1 0 001-1v-3.5l4 4v-11l-4 4z"/></svg>',
   hphone: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
@@ -5441,6 +5442,7 @@ function hczBar(c, mode) {
   if (mode === 'in') {
     bar.className = 'hcz-bar hcz-in';
     add('phone', 'hcz-end', 'Decline', () => hczFinish(c, 'rejected', true));
+    add('msg', 'hcz-msg', 'Message', () => hczQuickSheet(c));
     add(c.kind === 'video' ? 'video' : 'phone', 'hcz-acc', 'Accept', () => hczAccept(c));
     return;
   }
@@ -5550,17 +5552,44 @@ async function hczAccept(c) {
     if (error) throw error;
   } catch (e) { hczFinish(c, 'ended', true, 'Call failed'); }
 }
-async function hczFlip(c) {
+const HCZ_QR = ["Can't talk now. What's up?", "I'll call you later.", "I'll call you right back.", "Sorry, I can't talk right now.", "I'm busy now. Call you later."];
+// Decline the ringing call and send the chosen text to the caller's chat (like WhatsApp quick replies).
+async function hczQuick(c, text) {
+  hczFinish(c, 'rejected', true, 'Call declined');
   try {
-    const s = await hczMedia('video', c.front ? 'environment' : 'user'); const nt = s.getVideoTracks()[0];
-    const sender = c.pc.getSenders().find((x) => x.track && x.track.kind === 'video'); if (sender) await sender.replaceTrack(nt);
-    c.local.getVideoTracks().forEach((t) => { c.local.removeTrack(t); t.stop(); }); c.local.addTrack(nt);
-    s.getAudioTracks().forEach((t) => t.stop()); c.front = !c.front; hczU.lv.classList.toggle('front', c.front); hczU.lv.srcObject = c.local;
-  } catch (e) { toast('Could not switch the camera. Try again'); }
+    let cid = (convs.find((x) => x.other && !x.is_group && x.other.id === c.peerId) || {}).id;
+    if (!cid) { const { data, error } = await sb.rpc('get_or_create_dm', { other_user_id: c.peerId }); if (error) throw error; cid = data; }
+    await queue({ id: crypto.randomUUID(), conversation_id: cid, body: text });
+    toast('Call declined. Message sent');
+  } catch (e) { toast('Call declined, but the message was not sent. ' + why(e)); }
+}
+function hczQuickSheet(c) {
+  const old = document.getElementById('hcz-qr'); if (old) { old.remove(); return; }
+  const o = hczEl('div'); o.id = 'hcz-qr'; o.style.cssText = 'position:absolute;left:0;right:0;bottom:0;z-index:5;background:#fff;color:#111;border-radius:22px 22px 0 0;padding:8px 0 max(16px,env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.4)';
+  const row = (t, fn, st) => { const b = hczEl('button'); b.type = 'button'; b.textContent = t; b.style.cssText = 'display:block;width:100%;text-align:left;background:none;border:0;padding:15px 22px;font-size:16px;color:#111;border-bottom:1px solid #eef1f4;' + (st || ''); b.onclick = fn; o.appendChild(b); };
+  HCZ_QR.forEach((t) => row(t, () => { o.remove(); hczQuick(c, t); }));
+  row('Cancel', () => o.remove(), 'color:#e53935;border-bottom:0;font-weight:600');
+  hczU.root.appendChild(o);
+}
+async function hczFlip(c) {
+  const next = c.front ? 'environment' : 'user', swap = async (facing, exact) => {
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: exact ? { exact: facing } : facing } }); const nt = s.getVideoTracks()[0]; if (!nt) throw new Error('no video');
+    const sender = c.pc.getSenders().find((x) => x.track === null || (x.track && x.track.kind === 'video')); if (sender) await sender.replaceTrack(nt);
+    c.local.addTrack(nt); hczU.lv.srcObject = null; hczU.lv.srcObject = c.local; try { hczU.lv.play(); } catch (e) {}
+  };
+  try {
+    c.local.getVideoTracks().forEach((t) => { t.stop(); c.local.removeTrack(t); });
+    try { await swap(next, true); } catch (e) { await swap(next, false); }
+    c.front = !c.front; hczU.lv.classList.toggle('front', c.front);
+  } catch (e) {
+    try { await swap(c.front ? 'user' : 'environment', false); } catch (x) {}
+    toast('Could not switch the camera. Close other apps that use the camera and try again.');
+  }
 }
 function hczFinish(c, status, notify, msg) {
   if (!c || c.done) return; c.done = true;
   clearTimeout(c.ringT); clearTimeout(c.dT); clearInterval(c.tmr); hczTn(false);
+  { const q = document.getElementById('hcz-qr'); if (q) q.remove(); }
   if (notify) sb.from('calls').update({ status, ended_at: new Date().toISOString() }).eq('id', c.id).in('status', ['ringing', 'accepted']).then(() => {}, () => {});
   if (c.role === 'caller' && !c.carded) { c.carded = true; hczCard(c, c.connected ? 'ended' : status === 'rejected' ? 'declined' : 'missed', c.connected ? Math.floor((Date.now() - c.t0) / 1000) : 0); }
   try { c.pc && c.pc.close(); } catch (e) {}
