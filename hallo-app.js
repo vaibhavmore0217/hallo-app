@@ -5400,7 +5400,7 @@ function hczStatus(t) { if (hczU) hczU.st.textContent = t; }
 function hczReach(k) {
   if (!hczU) return; const rc = hczU.rc; rc.className = ''; rc.textContent = ''; if (!k) return;
   const n = (hczC && hczC.name) || 'The user';
-  rc.className = 'hcz-rc'; rc.textContent = { wait: 'Call sent. Waiting for ' + n + "'s phone to respond", ring: n + "'s phone is ringing now", off: n + "'s phone is switched off or has no internet. Calling keeps trying for a few more seconds" }[k];
+  rc.className = 'hcz-rc'; rc.textContent = { wait: 'Checking if ' + n + ' is online...', ring: n + ' is online', off: n + ' is offline' }[k];
 }
 function hczTn(on, incoming) {
   if (hczTone) { clearInterval(hczTone.t); try { hczTone.c.close(); } catch (e) {} hczTone = null; }
