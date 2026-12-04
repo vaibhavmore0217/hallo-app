@@ -5392,14 +5392,16 @@ function hczBuild() {
   hczU = { root, rv, lv, name, st, av, bar };
 }
 function hczStatus(t) { if (hczU) hczU.st.textContent = t; }
-function hczTn(on) {
+function hczTn(on, incoming) {
   if (hczTone) { clearInterval(hczTone.t); try { hczTone.c.close(); } catch (e) {} hczTone = null; }
   try { navigator.vibrate && navigator.vibrate(0); } catch (e) {}
   if (!on) return;
   try {
     const A = window.AudioContext || window.webkitAudioContext; const c = new A(); if (c.resume) c.resume().catch(() => {});
-    const beep = () => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 440; g.gain.value = 0.07; o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 0.4); };
-    beep(); hczTone = { c, t: setInterval(beep, 2000) };
+    // Real phone sounds: caller hears the standard ringback (440+480 Hz, 2 s on / 4 s off); callee hears a double ring (480+620 Hz) every 3 s.
+    const tone = (f, at, len) => { const g = c.createGain(); g.gain.setValueAtTime(0, c.currentTime + at); g.gain.linearRampToValueAtTime(0.1, c.currentTime + at + 0.03); g.gain.setValueAtTime(0.1, c.currentTime + at + len - 0.05); g.gain.linearRampToValueAtTime(0, c.currentTime + at + len); g.connect(c.destination); f.forEach((hz) => { const o = c.createOscillator(); o.frequency.value = hz; o.connect(g); o.start(c.currentTime + at); o.stop(c.currentTime + at + len + 0.02); }); };
+    const ring = incoming ? () => { tone([480, 620], 0, 0.4); tone([480, 620], 0.6, 0.4); } : () => tone([440, 480], 0, 2);
+    ring(); hczTone = { c, t: setInterval(ring, incoming ? 3000 : 6000) };
   } catch (e) {}
 }
 function hczMedia(kind, facing) {
@@ -5527,7 +5529,7 @@ async function hczIncoming(r) {
   if (hczC) return;
   const c = hczNew(r.id, r.caller_id, name, r.kind === 'video' ? 'video' : 'audio', 'callee');
   (hczBuf.get(r.id) || []).forEach((x) => c.pend.push(x)); hczBuf.delete(r.id);
-  hczShow(c); hczStatus(c.kind === 'video' ? 'Hallo video call' : 'Hallo voice call'); hczTn(true);
+  hczShow(c); hczStatus(c.kind === 'video' ? 'Hallo video call' : 'Hallo voice call'); hczTn(true, true);
   try { navigator.vibrate && navigator.vibrate([400, 200, 400]); } catch (e) {}
   c.ringT = setTimeout(() => { if (hczC === c && !c.accepted) hczFinish(c, 'missed', true); }, HCZ_RING);
 }
