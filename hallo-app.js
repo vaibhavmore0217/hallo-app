@@ -5400,7 +5400,7 @@ function hczStatus(t) { if (hczU) hczU.st.textContent = t; }
 function hczReach(k) {
   if (!hczU) return; const rc = hczU.rc; rc.className = ''; rc.textContent = ''; if (!k) return;
   const n = (hczC && hczC.name) || 'The user';
-  rc.className = 'hcz-rc'; rc.textContent = { wait: 'Checking if ' + n + ' is online...', ring: n + ' is online', off: n + ' is offline' }[k];
+  rc.className = 'hcz-rc'; rc.textContent = { wait: 'Checking if ' + n + ' is online...', on: n + ' is online. Their phone is ringing', ring: n + "'s app is closed. Their phone is ringing", off: n + ' is offline' }[k];
 }
 function hczTn(on, incoming) {
   if (hczTone) { clearInterval(hczTone.t); try { hczTone.c.close(); } catch (e) {} hczTone = null; }
@@ -5528,7 +5528,8 @@ async function hczStart(kind, pe) {
   const { data, error } = await sb.from('calls').insert({ callee_id: peer.id, kind }).select('id').single();
   if (error || !data) { stream.getTracks().forEach((t) => t.stop()); toast('Could not start the call. ' + why(error)); return; }
   const c = hczNew(data.id, peer.id, peer.display_name || peer.username || 'Hallo user', kind, 'caller'); c.local = stream; c.cid = pe ? ((convs.find((x) => x.other && x.other.id === pe.id) || {}).id || null) : openCid;
-  hczShow(c); hczStatus('Calling...'); hczReach('wait'); hczTn(true);
+  hczShow(c); hczTn(true);
+  if (onlineIds.has(peer.id)) { c.ringing = true; hczStatus('Ringing...'); hczReach('on'); } else { hczStatus('Calling...'); hczReach('wait'); } // online = app open with internet (realtime presence)
   c.offT = setTimeout(() => { if (hczC === c && !c.connected && !c.ringing && !c.done) hczReach('off'); }, 8000);
   c.ringT = setTimeout(() => { if (hczC === c && !c.connected) hczFinish(c, 'missed', true, 'No answer'); }, HCZ_RING);
   try { hczPc(c); const o = await c.pc.createOffer(); await c.pc.setLocalDescription(o); await hczSend(c, 'offer', { type: o.type, sdp: o.sdp }); }
@@ -5614,7 +5615,7 @@ function hczUpd(r) {
 }
 function hczSub() {
   if (hczCh || !me) return; const id = me.id; hczChId = id;
-  try { hczAk = sb.channel('hallo-acks-' + id).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'call_acks' }, (p) => { const c = hczC; if (c && c.role === 'caller' && c.id === p.new.call_id && !c.connected && !c.done) { c.ringing = true; hczStatus('Ringing...'); hczReach('ring'); } }).subscribe(); } catch (e) {} // separate channel: a failure here must not break incoming calls
+  try { hczAk = sb.channel('hallo-acks-' + id).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'call_acks' }, (p) => { const c = hczC; if (c && c.role === 'caller' && c.id === p.new.call_id && !c.connected && !c.done) { c.ringing = true; hczStatus('Ringing...'); hczReach(onlineIds.has(c.peerId) ? 'on' : 'ring'); } }).subscribe(); } catch (e) {} // separate channel: a failure here must not break incoming calls
   hczCh = sb.channel('hallo-calls-' + id)
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'calls', filter: 'callee_id=eq.' + id }, (p) => hczIncoming(p.new))
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'calls', filter: 'callee_id=eq.' + id }, (p) => hczUpd(p.new))
