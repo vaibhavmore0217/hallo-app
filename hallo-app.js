@@ -539,7 +539,7 @@ if (r.is_group) return { id: r.conversation_id, is_group: true, member_count: r.
 return { id: r.conversation_id, other: { id: r.other_id, username: r.username, display_name: r.display_name, mood: r.mood, mood_until: r.mood_until, avatar_data: r.avatar_data }, last: lm };
 };
 async function addUnread(list) {
-for (const c of list) { const sn = new Date(flag('hc-seen:' + c.id) || 0); c.unread = (await getByCid(c.id)).filter((m) => m.sender_id !== me.id && !m.read_at && new Date(m.created_at) > sn).length; }
+for (const c of list) { const sn = new Date(flag('hc-seen:' + c.id) || 0); c.unread = (await getByCid(c.id)).filter((m) => m.sender_id !== me.id && !m.read_at && new Date(m.created_at) > sn).length; if (!c.unread && c.last && c.last.sender_id !== me.id && new Date(c.last.created_at) > sn) c.unread = 1; } // a new last message not stored locally yet still counts as 1 unread
 }
 var HC_SKEL = function (on) { var s = document.getElementById('hc-sk'); if (!on) { if (s) s.remove(); return; } if (convs && convs.length) return; var bb = document.getElementById('hc-lbar'); if (!bb || s) return; s = document.createElement('div'); s.id = 'hc-sk'; s.innerHTML = '<div class="hc-skr"><i class="hc-ska"></i><div><i class="hc-skl"></i><i class="hc-skl" style="width:80%"></i></div></div>'.repeat(5); bb.parentNode.insertBefore(s, bb.nextSibling); };
 function HC_MB(b) { return (b / 1048576).toFixed(0) + ' MB'; }
@@ -628,7 +628,7 @@ return { id: cid, other: { id: me.id, username: meProfile.username, display_name
 }
 return { id: cid, other: pmap[oid] || { id: oid, username: 'deleted', display_name: 'Deleted user', deleted: true }, last: last[cid] || null };
 }).sort((a, b) => new Date(b.last?.created_at || 0) - new Date(a.last?.created_at || 0));
-for (const c of convs) { const sn = new Date(flag('hc-seen:' + c.id) || 0); c.unread = (await getByCid(c.id)).filter((m) => m.sender_id !== me.id && !m.read_at && new Date(m.created_at) > sn).length; }
+for (const c of convs) { const sn = new Date(flag('hc-seen:' + c.id) || 0); c.unread = (await getByCid(c.id)).filter((m) => m.sender_id !== me.id && !m.read_at && new Date(m.created_at) > sn).length; if (!c.unread && c.last && c.last.sender_id !== me.id && new Date(c.last.created_at) > sn) c.unread = 1; } // a new last message not stored locally yet still counts as 1 unread
 for (const c of convs) await put('convs', c);
 for (const cid of ids) await sb.rpc('mark_delivered', { p_cid: cid });
 renderList();
@@ -1028,9 +1028,9 @@ if ($('hc-search') && $('hc-search').value.trim() && !archView && !hidView) { se
 $('hc-convs').innerHTML = convs.slice().sort((a, b) => Number(isPinned(b.id)) - Number(isPinned(a.id))).filter((c) => (c.other.id !== me.id || flag('hc-notes-show')) && !isBlocked(c.other.id) && !goneSet().has(c.id) && (archView ? isArch(c.id) : !isArch(c.id)) && (hidView ? isHid(c.id) : !isHid(c.id)) && (archView || hidView || chipOk(c))).map((c) => {
 const name = c.other.display_name || c.other.username;
 return `<div class="hc-conv${selSet.has(c.id) ? ' hc-sel' : ''}" data-cid="${c.id}" data-oid="${c.other.id || ''}">
-<div class="hc-av">${(c.other.avatar_data || (/^data:image\//.test(c.other.group_icon || '') ? c.other.group_icon : '')) ? '<img src="' + esc((c.other.avatar_data || (/^data:image\//.test(c.other.group_icon || '') ? c.other.group_icon : ''))) + '" style="width:100%;height:100%;object-fit:cover" alt="">' : esc((name || '?')[0].toUpperCase())}</div>
+<div class="hc-av">${(c.other.avatar_data || (/^data:image\//.test(c.other.group_icon || '') ? c.other.group_icon : '')) ? '<img src="' + esc((c.other.avatar_data || (/^data:image\//.test(c.other.group_icon || '') ? c.other.group_icon : ''))) + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%" alt="">' : esc((name || '?')[0].toUpperCase())}<span class="hc-selc${selSet.has(c.id) ? ' on' : ''}"></span></div>
 <div style="min-width:0;flex:1">
-<div class="hc-nrow"><div class="hc-cname"><span class="hc-selc${selSet.has(c.id) ? ' on' : ''}"></span>${esc(name)}</div>${moodOf(c.other) ? '<span class="hc-mood">' + moodHtml(moodOf(c.other)) + '</span>' : ''}</div>
+<div class="hc-nrow"><div class="hc-cname">${esc(name)}</div>${moodOf(c.other) ? '<span class="hc-mood">' + moodHtml(moodOf(c.other)) + '</span>' : ''}</div>
 <div class="hc-cprev">${pvI(esc(preview(c.last)))}</div>
 </div>
 <div class="hc-ctime">${c.unread && c.id !== openCid ? '<span class="hc-badge">' + c.unread + '</span>' : ''}${c.last ? timeStr(c.last.created_at) : ''}</div>
@@ -3119,8 +3119,8 @@ let st = document.getElementById('hc-theme-css');
 if (!st) { st = document.createElement('style'); st.id = 'hc-theme-css'; document.head.appendChild(st); }
 st.textContent = ':root{--hc-ac:' + A + '}#hc .hc-top,#hc .hc-chathead,#hc-selbar,#hc-msgbar,#hc-settings .hc-sh{background:' + A + ' !important}' +
 '#hc-tabs button.on,#hc #hc-go,#hc .hc-sbtn,#hc-act .hc-sbtn,[style*="background:#1ca7e8"]{background:' + A + ' !important}[style*="color:#1ca7e8"]{color:' + A + ' !important}#hc-pinbar2{border-left-color:' + A + ' !important}' +
-'#hc .hc-tab.on,#hc #hc-compose #hc-send,#hc-sc-post,.hc-pbtn,#hc .hc-logo,#hc .hc-w-logo,#hc-lmode button.on,#hc-ldur button.on,#hc .hc-selc.on,.hc-fab-main{background:' + A + ' !important}' +
-'#hc .hc-selc.on{border-color:' + A + ' !important}#hc .hc-attach,#hc #hc-compose #hc-attach-btn{color:' + A + ' !important}' +
+'#hc .hc-tab.on,#hc #hc-compose #hc-send,#hc-sc-post,.hc-pbtn,#hc .hc-logo,#hc .hc-w-logo,#hc-lmode button.on,#hc-ldur button.on,.hc-fab-main{background:' + A + ' !important}' +
+'#hc .hc-attach,#hc #hc-compose #hc-attach-btn{color:' + A + ' !important}' +
 '#hc input[type=checkbox]:checked,#hc-settings input[type=checkbox]:checked,#hc-act input[type=checkbox]:checked,#hc-prof input[type=checkbox]:checked{background:' + A + ' !important}' +
 '#hc .hc-b.me{background:' + '#dcf8c6' + ' !important' + (dk ? ';color:#e9edef' : '') + '}';
 }
@@ -6111,7 +6111,7 @@ const st = document.createElement('style'); st.id = 'hc-bstyle-css'; st.textCont
 applyBStyle(Number(flag('hc-bstyle') || 0));
 }
 const selStyle = document.createElement('style');
-selStyle.textContent = '#hc-selbar{display:none;align-items:center;gap:2px;background:#1ca7e8;color:#fff;padding:10px 8px}#hc-selbar.on{display:flex}#hc #hc-selbar button{background:none;border:0;padding:8px 6px;border-radius:50%;cursor:pointer;line-height:0;width:auto;height:auto;min-width:0;box-shadow:none}#hc-selbar button:active{background:rgba(255,255,255,.25)}#hc-selbar .hc-selcnt{flex:1;font-size:19px;font-weight:700;padding-left:4px}#hc .hc-selc{display:none;width:20px;height:20px;border-radius:50%;border:2px solid #9aa7b0;margin-right:8px;vertical-align:-4px;box-sizing:border-box;position:relative}#hc.hc-selmode .hc-selc{display:inline-block}#hc .hc-selc.on{background:#1ca7e8;border-color:#1ca7e8}#hc .hc-selc.on:after{content:"";position:absolute;left:5px;top:1px;width:4px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}#hc .hc-conv.hc-sel{background:rgba(28,167,232,.14)}.hc-conv{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}';
+selStyle.textContent = '#hc-selbar{display:none;align-items:center;gap:2px;background:#1ca7e8;color:#fff;padding:10px 8px}#hc-selbar.on{display:flex}#hc #hc-selbar button{background:none;border:0;padding:8px 6px;border-radius:50%;cursor:pointer;line-height:0;width:auto;height:auto;min-width:0;box-shadow:none}#hc-selbar button:active{background:rgba(255,255,255,.25)}#hc-selbar .hc-selcnt{flex:1;font-size:19px;font-weight:700;padding-left:4px}#hc .hc-conv .hc-av{overflow:visible;position:relative}#hc .hc-selc{display:none;width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-sizing:border-box;position:absolute;right:-4px;bottom:-4px}#hc .hc-selc.on{display:block;background:#3b82f6;border-color:#fff}#hc .hc-selc.on:after{content:"";position:absolute;left:6px;top:2px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}#hc .hc-conv.hc-sel{background:rgba(28,167,232,.14)}.hc-conv{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}';
 document.head.appendChild(selStyle);
 const selBar = document.createElement('div');
 selBar.id = 'hc-selbar';
@@ -6530,7 +6530,7 @@ const tabs = $('hc-tabs');
 tabs.style.display = 'none';
 $('hc-list').style.paddingBottom = '76px';
 const css = document.createElement('style');
-css.textContent = '#hc-bnav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:99998;display:flex;justify-content:space-around;background:#fff;border-radius:999px;padding:6px;box-shadow:0 4px 10px rgba(120,134,175,.25)}#hc #hc-bnav button{flex:1;color:#5b6478;border:0;background:transparent !important;box-shadow:none !important;color:#5b6478;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:999px;cursor:pointer}#hc-bnav button.on{color:#0b6aa6;background:#dbeeff !important}#hc-bnav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#hc-callsview{position:absolute;inset:0;overflow-y:auto;padding:8px 12px 90px;background:#e9eefb}.hc-crow{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:12px;margin:8px 0;box-shadow:6px 6px 14px rgba(120,134,175,.2)}.hc-cav{width:46px;height:46px;border-radius:50%;background:#dfe7fb;color:#1ca7e8;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}.hc-cname{font-weight:600;color:#1d2433}.hc-cmeta{font-size:13px;color:#5b6478}.hc-cmiss{color:#e53935 !important}';
+css.textContent = '#hc-bnav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:99998;display:flex;justify-content:space-around;background:#fff;border-radius:999px;padding:6px;box-shadow:0 4px 10px rgba(120,134,175,.25)}#hc #hc-bnav button{flex:1;color:#5b6478;border:0;background:transparent !important;box-shadow:none !important;color:#5b6478;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:999px;cursor:pointer}#hc #hc-bnav button.on{color:#0b6aa6;font-weight:800}#hc #hc-bnav button.on svg{background:#dbeeff;padding:4px 18px;border-radius:999px;box-sizing:content-box}#hc-bnav svg{width:24px;height:24px;transition:background .2s,padding .2s;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#hc-callsview{position:absolute;inset:0;overflow-y:auto;padding:8px 12px 90px;background:#e9eefb}.hc-crow{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:12px;margin:8px 0;box-shadow:6px 6px 14px rgba(120,134,175,.2)}.hc-cav{width:46px;height:46px;border-radius:50%;background:#dfe7fb;color:#1ca7e8;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}.hc-cname{font-weight:600;color:#1d2433}.hc-cmeta{font-size:13px;color:#5b6478}.hc-cmiss{color:#e53935 !important}';
 document.head.appendChild(css);
 const cv = document.createElement('div');
 cv.id = 'hc-callsview'; cv.className = 'hc-hide';
