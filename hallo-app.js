@@ -236,7 +236,7 @@ else if (/Too many attempts/.test(er.textContent)) er.textContent = '';
 }
 lfTick();
 $('hc-email').addEventListener('input', lfTick);
-(() => { const $r = (id) => document.getElementById(id); const msg = (t, ok) => { const el = $r('rs-msg'); el.textContent = t || ''; el.classList.toggle('rs-ok', !!ok); }; const show = (id, on) => $r(id).classList.toggle('hc-hide', !on); const post = async (body) => { try { const r = await fetch(SB_URL + '/functions/v1/reset-request', { method: 'POST', headers: { 'content-type': 'application/json', apikey: SB_ANON, authorization: 'Bearer ' + SB_ANON }, body: JSON.stringify(body) }); return { ok: r.ok, s: r.status, d: await r.json().catch(() => ({})) }; } catch (x) { return { ok: false, s: 0, d: {} }; } }; let uname = ''; let rsc = null; $r('hc-forgot').onclick = () => { show('hc-loginForm', false); show('hc-reset', true); msg(''); }; $r('rs-back').onclick = () => { show('hc-reset', false); show('hc-loginForm', true); msg(''); }; $r('rs-send').onclick = async () => { const u = $r('rs-email').value.trim().toLowerCase(); if (!/^[a-z0-9_]{3,20}$/.test(u)) return msg('Enter a valid username'); msg('Sending...'); const { d, s } = await post({ action: 'request', username: u }); if (!s) return msg('No connection. Try again'); if (s === 429) return msg('Too many requests. Wait a minute and try again'); if (!d.found) return msg('No users found with this username.'); uname = u; show('rs-otpBox', true); msg('OTP sent to ' + d.masked); }; const bkLink = document.createElement('a'); bkLink.href = '#'; bkLink.textContent = 'Use backup code';
+(() => { const $r = (id) => document.getElementById(id); const msg = (t, ok) => { const el = $r('rs-msg'); el.textContent = t || ''; el.classList.toggle('rs-ok', !!ok); }; const show = (id, on) => $r(id).classList.toggle('hc-hide', !on); const post = async (body) => { try { const r = await fetch(SB_URL + '/functions/v1/reset-request', { method: 'POST', headers: { 'content-type': 'application/json', apikey: SB_ANON, authorization: 'Bearer ' + SB_ANON }, body: JSON.stringify(body) }); return { ok: r.ok, s: r.status, d: await r.json().catch(() => ({})) }; } catch (x) { return { ok: false, s: 0, d: {} }; } }; let uname = ''; let rsc = null; $r('hc-forgot').onclick = () => { show('hc-loginForm', false); show('hc-reset', true); msg(''); }; $r('rs-back').onclick = () => { show('hc-reset', false); show('hc-loginForm', true); msg(''); }; $r('rs-send').onclick = async () => { const u = $r('rs-email').value.trim().toLowerCase(); if (!/^[a-z0-9_]{3,20}$/.test(u)) return msg('Enter a valid username'); msg('Sending...'); const { d, s } = await post({ action: 'request', username: u }); if (!s) return msg('No connection. Try again'); if (s === 429) return msg('Too many requests. Wait a minute and try again'); if (s >= 500) return msg('Could not send code. Try again in a minute'); if (!d.found) return msg('No users found with this username.'); uname = u; show('rs-otpBox', true); msg('Code sent to your registered email.'); }; const bkLink = document.createElement('a'); bkLink.href = '#'; bkLink.textContent = 'Use backup code';
 bkLink.style.cssText = 'display:block;text-align:center;margin-top:12px;color:#1CA7E8;font-weight:600;font-size:14px';
 const bkBox = document.createElement('div'); bkBox.style.cssText = 'display:none;margin-top:10px';
 const bkIn = document.createElement('input'); bkIn.placeholder = 'XXXX-XXXX'; bkIn.maxLength = 9; bkIn.autocomplete = 'off';
@@ -399,14 +399,24 @@ function showSignupOtp(email) {
 const old = document.getElementById('su-otp-box'); if (old) old.remove();
 const box = document.createElement('div');
 box.id = 'su-otp-box';
-box.style.cssText = 'margin-top:12px;display:flex;gap:8px';
+box.style.cssText = 'margin-top:12px;display:flex;flex-wrap:wrap;gap:8px';
 const inp = document.createElement('input');
 inp.type = 'text'; inp.inputMode = 'numeric'; inp.maxLength = 6; inp.autocomplete = 'one-time-code'; inp.placeholder = '6-digit code';
 inp.style.cssText = 'flex:1;min-width:0;padding:12px;border-radius:12px;border:1px solid #d6dbe6;font-size:16px;letter-spacing:4px';
 const btn = document.createElement('button');
 btn.type = 'button'; btn.textContent = 'Verify';
-btn.style.cssText = 'padding:12px 16px;border:0;border-radius:12px;background:#1ca7e8;color:#fff;font-weight:600;cursor:pointer';
-box.append(inp, btn);
+btn.style.cssText = 'padding:12px 16px;border:0;border-radius:12px;background:#3b82f6;color:#fff;font-weight:600;cursor:pointer';
+const rs = document.createElement('a'); rs.href = '#'; rs.textContent = 'Resend code'; rs.style.cssText = 'flex-basis:100%;text-align:center;color:#1CA7E8;font-weight:600;font-size:14px';
+let cd = 0, cdT = null;
+rs.onclick = async (e) => {
+e.preventDefault(); if (cd > 0) return;
+cd = 60; rs.textContent = 'Resend code in 60s';
+cdT = setInterval(() => { cd--; if (cd <= 0) { clearInterval(cdT); rs.textContent = 'Resend code'; } else rs.textContent = 'Resend code in ' + cd + 's'; }, 1000);
+const { error } = await sb.auth.resend({ type: 'signup', email });
+$('su-err').style.color = error ? '#E5484D' : '#1e7b3a';
+$('su-err').textContent = error ? 'Could not resend. Try again in a minute' : 'A new code was sent to your email.';
+};
+box.append(inp, btn, rs);
 $('su-err').after(box);
 $('su-err').style.color = '#1e7b3a';
 $('su-err').textContent = 'Account created. Enter the 6-digit code sent to your email.';
@@ -425,6 +435,7 @@ $('su-err').textContent = 'Email confirmed. You can log in now.';
 }
 function show(section) {
 ['hc-login', 'hc-deact', 'hc-app'].forEach((id) => $(id).classList.toggle('hc-hide', id !== section));
+if (section === 'hc-login') { const a = $('hc-apv'); if (a) a.textContent = ''; const eb = document.querySelector('#hc-loginForm .hc-eyebtn'); if ($('hc-pass').type === 'text' && eb) eb.click(); }
 }
 async function issueBackupCode() {
 try {
@@ -7438,7 +7449,7 @@ function okFlash(box, text, next) {
 }
 (() => {
   const st = document.createElement('style');
-  st.textContent = '#hc-reset .hc-primary.hc-stepfill{background:linear-gradient(90deg,#1CA7E8 var(--p,0%),#5b9cff var(--p,0%))}.hc-okflash{display:flex;flex-direction:column;align-items:center;gap:12px;padding:22px 12px;animation:hcpop .45s cubic-bezier(.2,.9,.3,1.2)}.hc-okring{width:68px;height:68px;border-radius:50%;background:#16A34A;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 8px rgba(22,163,74,.15)}.hc-tick{stroke-dasharray:30;stroke-dashoffset:30;animation:hcdraw .5s .15s forwards}.hc-oktxt{font-weight:600;color:#15803D;font-size:16px}@keyframes hcpop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}@keyframes hcdraw{to{stroke-dashoffset:0}}#rs-otp,#su-otp-box input{letter-spacing:10px!important;font-size:22px!important;text-align:center;font-weight:600}';
+  st.textContent = '#hc-reset .hc-primary.hc-stepfill{background:linear-gradient(90deg,#2563eb var(--p,0%),#3b82f6 var(--p,0%))}.hc-okflash{display:flex;flex-direction:column;align-items:center;gap:12px;padding:22px 12px;animation:hcpop .45s cubic-bezier(.2,.9,.3,1.2)}.hc-okring{width:68px;height:68px;border-radius:50%;background:#16A34A;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 8px rgba(22,163,74,.15)}.hc-tick{stroke-dasharray:30;stroke-dashoffset:30;animation:hcdraw .5s .15s forwards}.hc-oktxt{font-weight:600;color:#15803D;font-size:16px}@keyframes hcpop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}@keyframes hcdraw{to{stroke-dashoffset:0}}#rs-otp,#su-otp-box input{letter-spacing:10px!important;font-size:22px!important;text-align:center;font-weight:600}';
   document.head.appendChild(st);
   const rsEl = document.getElementById('hc-reset');
   if (rsEl && !rsEl.dataset.progOn) {
