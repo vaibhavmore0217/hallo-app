@@ -232,6 +232,7 @@ if (left > 0) { btn.classList.remove('hc-busy'); btn.disabled = true; er.textCon
 btn.disabled = false; return false;
 };
 if (upd()) lfTimer = setInterval(() => { if (!upd()) { clearInterval(lfTimer); er.textContent = ''; } }, 1000);
+else if (/Too many attempts/.test(er.textContent)) er.textContent = '';
 }
 lfTick();
 $('hc-email').addEventListener('input', lfTick);
