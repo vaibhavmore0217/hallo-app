@@ -134,6 +134,16 @@ localStorage.setItem('hc-gone', JSON.stringify([...g]));
 } catch (e) {}
 convs = convs.filter((c) => c.id !== cid);
 }
+function why(e) {
+const m = String((e && (e.message || e.error_description || e.error)) || e || '') + ' ' + ((e && (e.code || e.status || e.statusCode)) || '');
+if (!navigator.onLine || /failed to fetch|network|load failed|offline/i.test(m)) return 'No internet. Connect to Wi-Fi or mobile data and try again';
+if (/jwt|token|expired|not authenticated|\b401\b/i.test(m)) return 'Your login expired. Log out and log in again';
+if (/payload|too large|exceeds|\b413\b/i.test(m)) return 'The file is too big. Maximum size is 50 MB';
+if (/row-level|policy|permission|42501|\b403\b|not allowed/i.test(m)) return 'You no longer have access. You may have been blocked or removed from this chat';
+if (/\b429\b|rate limit|too many/i.test(m)) return 'Too many requests. Wait a minute and try again';
+if (/timeout|timed out|\b5\d\d\b|unavailable/i.test(m)) return 'Server is busy. Try again in a minute';
+return 'Something unexpected happened. Try again. If it keeps happening, log out and log in';
+}
 function toast(msg) {
 const t = $('hc-toast'); t.textContent = msg; t.classList.add('on');
 clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 6000);
@@ -236,30 +246,31 @@ else if (/Too many attempts/.test(er.textContent)) er.textContent = '';
 }
 lfTick();
 $('hc-email').addEventListener('input', lfTick);
-(() => { const $r = (id) => document.getElementById(id); const msg = (t, ok) => { const el = $r('rs-msg'); el.textContent = t || ''; el.classList.toggle('rs-ok', !!ok); }; const show = (id, on) => $r(id).classList.toggle('hc-hide', !on); const post = async (body) => { try { const r = await fetch(SB_URL + '/functions/v1/reset-request', { method: 'POST', headers: { 'content-type': 'application/json', apikey: SB_ANON, authorization: 'Bearer ' + SB_ANON }, body: JSON.stringify(body) }); return { ok: r.ok, s: r.status, d: await r.json().catch(() => ({})) }; } catch (x) { return { ok: false, s: 0, d: {} }; } }; let uname = ''; let rsc = null; $r('hc-forgot').onclick = () => { show('hc-loginForm', false); show('hc-reset', true); msg(''); }; $r('rs-back').onclick = () => { show('hc-reset', false); show('hc-loginForm', true); msg(''); }; $r('rs-send').onclick = async () => { const u = $r('rs-email').value.trim().toLowerCase(); if (!/^[a-z0-9_]{3,20}$/.test(u)) return msg('Enter a valid username'); msg('Sending...'); const { d, s } = await post({ action: 'request', username: u }); if (!s) return msg('No connection. Try again'); if (s === 429) return msg('Too many requests. Wait a minute and try again'); if (s >= 500) return msg('Could not send code. Try again in a minute'); if (!d.found) return msg('No users found with this username.'); uname = u; show('rs-otpBox', true); msg('Code sent to your registered email.'); }; const bkLink = document.createElement('a'); bkLink.href = '#'; bkLink.textContent = 'Use backup code';
+(() => { const $r = (id) => document.getElementById(id); const msg = (t, ok) => { const el = $r('rs-msg'); el.textContent = t || ''; el.classList.toggle('rs-ok', !!ok); }; const show = (id, on) => $r(id).classList.toggle('hc-hide', !on); const post = async (body) => { try { const r = await fetch(SB_URL + '/functions/v1/reset-request', { method: 'POST', headers: { 'content-type': 'application/json', apikey: SB_ANON, authorization: 'Bearer ' + SB_ANON }, body: JSON.stringify(body) }); return { ok: r.ok, s: r.status, d: await r.json().catch(() => ({})) }; } catch (x) { return { ok: false, s: 0, d: {} }; } }; let uname = ''; let rsc = null; $r('hc-forgot').onclick = () => { show('hc-loginForm', false); show('hc-reset', true); msg(''); }; $r('rs-back').onclick = () => { show('hc-reset', false); show('hc-loginForm', true); msg(''); }; $r('rs-send').onclick = async () => { const u = $r('rs-email').value.trim().toLowerCase(); if (!/^[a-z0-9_]{3,20}$/.test(u)) return msg('Username must be 3-20 characters: letters, numbers or underscore'); msg('Sending...'); const { d, s } = await post({ action: 'request', username: u }); if (!s) return msg('No connection. Try again'); if (s === 429) return msg('Too many requests. Wait a minute and try again'); if (s >= 500) return msg('Could not send code. Try again in a minute'); if (!d.found) return msg('No users found with this username.'); uname = u; show('rs-otpBox', true); msg('Code sent to your registered email.'); }; const bkLink = document.createElement('a'); bkLink.href = '#'; bkLink.textContent = 'Use backup code';
 bkLink.style.cssText = 'display:block;text-align:center;margin-top:12px;color:#1CA7E8;font-weight:600;font-size:14px';
 const bkBox = document.createElement('div'); bkBox.style.cssText = 'display:none;margin-top:10px';
 const bkIn = document.createElement('input'); bkIn.placeholder = 'XXXX-XXXX'; bkIn.maxLength = 9; bkIn.autocomplete = 'off';
 bkIn.style.cssText = 'width:100%;box-sizing:border-box;text-align:center;letter-spacing:3px;text-transform:uppercase;font-size:18px';
 const bkGo = document.createElement('button'); bkGo.type = 'button'; bkGo.className = 'hc-primary'; bkGo.textContent = 'Reset with backup code';
-bkBox.append(bkIn, bkGo); $r('rs-send').insertAdjacentElement('afterend', bkLink); bkLink.insertAdjacentElement('afterend', bkBox);
+const bkWarn = document.createElement('div'); bkWarn.textContent = 'Use this only if you forgot your password and can no longer open your email. Each backup code works only once.'; bkWarn.style.cssText = 'font-size:13px;line-height:1.4;color:#B45309;background:#FFF7ED;border-radius:8px;padding:8px 10px;margin-bottom:10px';
+bkBox.append(bkWarn, bkIn, bkGo); $r('rs-send').insertAdjacentElement('afterend', bkLink); bkLink.insertAdjacentElement('afterend', bkBox);
 bkLink.onclick = (e) => { e.preventDefault(); bkBox.style.display = bkBox.style.display === 'none' ? 'block' : 'none'; };
 bkGo.onclick = async () => {
 const u = $r('rs-email').value.trim().toLowerCase(); const c = bkIn.value.trim();
-if (!/^[a-z0-9_]{3,20}$/.test(u)) return msg('Enter a valid username');
+if (!/^[a-z0-9_]{3,20}$/.test(u)) return msg('Username must be 3-20 characters: letters, numbers or underscore');
 if (c.replace(/[^A-Za-z0-9]/g, '').length !== 8) return msg('Enter the 8-character backup code');
 bkGo.disabled = true; msg('Checking...');
 try {
 const r = await fetch(SB_URL + '/functions/v1/backup-reset', { method: 'POST', headers: { 'content-type': 'application/json', apikey: SB_ANON, authorization: 'Bearer ' + SB_ANON }, body: JSON.stringify({ username: u, code: c }) });
 const d = await r.json().catch(() => ({}));
-if (!r.ok || !d.access_token) return msg(r.status === 429 ? 'Too many requests. Wait a minute and try again' : 'Wrong or used backup code');
+if (!r.ok || !d.access_token) return msg(r.status === 429 ? 'Too many requests. Wait a minute and try again' : 'Wrong backup code, or it was already used');
 rsc = supabase.createClient(SB_URL, SB_ANON, { auth: { persistSession: false, autoRefreshToken: false } });
 const { error: se } = await rsc.auth.setSession({ access_token: d.access_token, refresh_token: d.refresh_token });
-if (se) { rsc = null; return msg('Could not verify'); }
+if (se) { rsc = null; return msg('Could not verify the backup code. Try again'); }
 uname = u; msg(''); show('rs-otpBox', false); show('rs-newBox', true);
 } catch (x) { msg('No connection. Try again'); } finally { bkGo.disabled = false; }
 };
-$r('rs-verify').onclick = async () => { const { ok, s, d } = await post({ action: 'verify', username: uname, token: $r('rs-otp').value.trim() }); if (!s) return msg('No connection. Try again'); if (s === 429) return msg('Too many wrong codes. Try again in 10 minutes'); if (!ok || !d.access_token) return msg('Wrong or expired OTP'); rsc = supabase.createClient(SB_URL, SB_ANON, { auth: { persistSession: false, autoRefreshToken: false } }); const { error: se } = await rsc.auth.setSession({ access_token: d.access_token, refresh_token: d.refresh_token }); if (se) { rsc = null; return msg('Could not verify: ' + se.message); } msg(''); okFlash($r('rs-otpBox'), 'Code verified', () => show('rs-newBox', true)); }; $r('rs-save').onclick = async () => { const p1 = $r('rs-pw').value; if (p1.length < 8 || !/[A-Z]/.test(p1) || !/[^A-Za-z0-9]/.test(p1)) return msg('Password needs 8+ characters, one capital letter and one special symbol'); if (p1 !== $r('rs-pw2').value) return msg('Passwords do not match'); if (!rsc) return msg('Verify OTP first'); const { error } = await rsc.auth.updateUser({ password: p1 }); if (error) return msg('Could not reset: ' + error.message + '. Try a different password.'); await rotateBackupCode(rsc); await rsc.auth.signOut(); rsc = null; msg(''); const old = $r('rs-done'); if (old) old.remove(); const box = document.createElement('div'); box.id = 'rs-done'; box.innerHTML = '<div class="rs-tick"></div><div class="rs-dt">Password reset successfully</div><div class="rs-dc">Redirecting to login page in <span id="rs-cnt">4</span> seconds</div>'; $r('rs-save').after(box); let n = 4; const iv = setInterval(() => { n--; const c = $r('rs-cnt'); if (c) c.textContent = String(Math.max(n, 0)); if (n <= 0) { clearInterval(iv); box.remove(); $r('rs-back').click(); } }, 1000); }; })();
+$r('rs-verify').onclick = async () => { const { ok, s, d } = await post({ action: 'verify', username: uname, token: $r('rs-otp').value.trim() }); if (!s) return msg('No connection. Try again'); if (s === 429) return msg('Too many wrong codes. Try again in 10 minutes'); if (!ok || !d.access_token) return msg('Wrong or expired code. Check your email or request a new code'); rsc = supabase.createClient(SB_URL, SB_ANON, { auth: { persistSession: false, autoRefreshToken: false } }); const { error: se } = await rsc.auth.setSession({ access_token: d.access_token, refresh_token: d.refresh_token }); if (se) { rsc = null; return msg('Could not verify the code. Request a new code and try again'); } msg(''); okFlash($r('rs-otpBox'), 'Code verified', () => show('rs-newBox', true)); }; $r('rs-save').onclick = async () => { const p1 = $r('rs-pw').value; if (p1.length < 8 || !/[A-Z]/.test(p1) || !/[^A-Za-z0-9]/.test(p1)) return msg('Password needs 8+ characters, one capital letter and one special symbol'); if (p1 !== $r('rs-pw2').value) return msg('Passwords do not match'); if (!rsc) return msg('Enter the code from your email first'); const { error } = await rsc.auth.updateUser({ password: p1 }); if (error) return msg(/same|different/i.test(error.message || '') ? 'New password must be different from your old password' : 'Could not change the password. Try again'); await rotateBackupCode(rsc); await rsc.auth.signOut(); rsc = null; msg(''); const old = $r('rs-done'); if (old) old.remove(); const box = document.createElement('div'); box.id = 'rs-done'; box.innerHTML = '<div class="rs-tick"></div><div class="rs-dt">Password reset successfully</div><div class="rs-dc">Redirecting to login page in <span id="rs-cnt">4</span> seconds</div>'; $r('rs-save').after(box); let n = 4; const iv = setInterval(() => { n--; const c = $r('rs-cnt'); if (c) c.textContent = String(Math.max(n, 0)); if (n <= 0) { clearInterval(iv); box.remove(); $r('rs-back').click(); } }, 1000); }; })();
 (() => { const $r = (id) => document.getElementById(id); const css = document.createElement('style'); css.textContent = '#rs-done{margin-top:16px;padding:18px;border-radius:26px;background:linear-gradient(145deg,#e6fbf0,#c4f3da);color:#0b4d3a;text-align:center;box-shadow:10px 10px 22px rgba(5,150,105,.2),-10px -10px 20px rgba(255,255,255,.95),inset 4px 4px 10px rgba(255,255,255,.8),inset -4px -4px 10px rgba(5,150,105,.12)}#rs-done .rs-tick{position:relative;width:64px;height:64px;margin:0 auto 10px;border-radius:50%;background:linear-gradient(145deg,#4ade80,#16a34a);box-shadow:6px 6px 14px rgba(22,163,74,.35),-4px -4px 10px rgba(255,255,255,.9),inset 3px 3px 6px rgba(255,255,255,.5)}#rs-done .rs-tick:after{content:"";position:absolute;left:23px;top:16px;width:14px;height:25px;border:solid #fff;border-width:0 6px 6px 0;transform:rotate(45deg)}#rs-done .rs-dt{font-size:18px;font-weight:700;margin-bottom:6px}#rs-done .rs-dc{font-size:14px;font-weight:500;opacity:.85}@keyframes rsIn{from{opacity:0;transform:translateY(12px) rotateX(-6deg)}to{opacity:1;transform:none}} #hc-reset .rs-anim{animation:rsIn .45s cubic-bezier(.2,.8,.2,1) both;transform-style:preserve-3d} #hc-reset .rs-h{font-size:20px;font-weight:700;margin:4px 0 14px;color:#111} #hc-reset .rs-hide{display:none!important}'; document.head.appendChild(css); const reset = $r('hc-reset'); const h = document.createElement('div'); h.className = 'rs-h'; reset.insertBefore(h, reset.firstChild); const send = $r('rs-send'), otpBox = $r('rs-otpBox'), newBox = $r('rs-newBox'), verify = $r('rs-verify'), save = $r('rs-save'), otp = $r('rs-otp'); const pre = [...reset.children].filter(c => c !== h && (c.compareDocumentPosition(send) & Node.DOCUMENT_POSITION_FOLLOWING)); const titles = ['Reset password', 'Enter the 6-digit code', 'Set a new password']; send.textContent = 'Send code'; save.textContent = 'Set new password'; verify.classList.add('rs-hide'); const step = (n) => { pre.forEach(el => el.classList.toggle('rs-hide', n !== 1)); send.classList.toggle('rs-hide', n !== 1); otpBox.classList.toggle('rs-hide', n !== 2); newBox.classList.toggle('rs-hide', n !== 3); h.textContent = titles[n - 1]; const cur = n === 1 ? pre.concat([send]) : n === 2 ? [otpBox] : [newBox]; cur.forEach(el => { el.classList.remove('rs-anim'); void el.offsetWidth; el.classList.add('rs-anim'); }); }; const mo = new MutationObserver(() => { const t = !newBox.classList.contains('hc-hide') ? 3 : !otpBox.classList.contains('hc-hide') ? 2 : 1; if (t !== mo.at) { mo.at = t; step(t); } }); mo.observe(otpBox, { attributes: true, attributeFilter: ['class'] }); mo.observe(newBox, { attributes: true, attributeFilter: ['class'] }); $r('hc-forgot').addEventListener('click', () => setTimeout(() => step(otpBox.classList.contains('hc-hide') ? 1 : 2), 0)); otp.addEventListener('input', () => { if (otp.value.trim().length === 6) verify.click(); }); step(1); })();
 $('hc-loginForm').onsubmit = async (e) => {
 e.preventDefault();
@@ -267,7 +278,7 @@ const er = $('hc-loginErr'), btn = $('hc-loginBtn');
 if ((lfFor(typedUser()).until || 0) > Date.now()) { lfTick(); return; }
 er.textContent = '';
 const uname = $('hc-email').value.trim().toLowerCase(), pw = $('hc-pass').value;
-if (!/^[a-z0-9_]{3,20}$/.test(uname)) { er.textContent = 'Enter a valid username'; return; }
+if (!/^[a-z0-9_]{3,20}$/.test(uname)) { er.textContent = 'Username must be 3-20 characters: letters, numbers or underscore'; return; }
 if (!pw || pw.length > 128) { er.textContent = pw ? 'Password is too long' : 'Enter your password'; return; }
 if (!navigator.onLine) { er.textContent = 'No internet connection'; return; }
 btn.classList.add('hc-busy'); btn.disabled = true;
@@ -294,7 +305,7 @@ d = await waitApproval(uname, pw, d.approval_id, er, btn);
 if (!d) return;
 }
 const { error: se } = await sb.auth.setSession({ access_token: d.access_token, refresh_token: d.refresh_token });
-if (se) { fail('Could not log in. Try again'); return; }
+if (se) { fail('Could not log in. Check your internet and try again'); return; }
 const { data: isPrimary } = await sb.rpc('my_is_primary');
 if (r.status !== 202 && !isPrimary) {
   apvStat(btn, 'Request sent to your primary device and email. Check your inbox or spam folder.', 'Waiting for approval...'); localStorage.setItem('hc-apv-pending', '1'); const approved = await waitForApproval(); localStorage.removeItem('hc-apv-pending'); apvStat(btn, approved ? 'Approved' : '');
@@ -302,9 +313,9 @@ if (r.status !== 202 && !isPrimary) {
 }
 } else {
 // Login function unreachable or rejected the request: no direct password fallback (it would skip device approval and mislabel server errors as wrong password).
-btn.disabled = false; er.textContent = r && r.status >= 500 ? 'Server error. Try again in a minute' : 'Could not log in. Try again'; return;
+btn.disabled = false; er.textContent = r && r.status >= 500 ? 'Server error. Try again in a minute' : 'Could not log in. Check your internet and try again'; return;
 }
-} catch (x) { btn.disabled = false; er.textContent = 'Could not log in. Try again'; return; }
+} catch (x) { btn.disabled = false; er.textContent = 'Could not log in. Check your internet and try again'; return; }
 lfSet(null); $('hc-pass').value = ''; btn.disabled = false;
 await start();
 };
@@ -583,7 +594,7 @@ renderList(); HC_DLV(rows);
 async function loadMoreConvs() {
 if (!convsMore || !convsCursor) return;
 const { data: rows, error } = await sb.rpc('get_chat_list', { p_limit: CONV_PAGE, p_before: convsCursor });
-if (error || !Array.isArray(rows)) { toast('Could not load more chats'); return; }
+if (error || !Array.isArray(rows)) { toast('Could not load more chats. Check your internet'); return; }
 const seen = new Set(convs.map((c) => c.id));
 const add = rows.filter((r) => !seen.has(r.conversation_id)).map(rowToConv);
 convs = convs.concat(add);
@@ -704,7 +715,7 @@ const u = (await sb.auth.getUser()).data.user;
 const { error } = await sb.auth.signInWithPassword({ email: u.email, password: pw });
 if (error) { const L = window.__pinLock || (window.__pinLock = { n: 0, until: 0 }); L.n++; if (L.n >= 3) { L.until = Date.now() + 60000 * Math.min(L.n - 2, 5); } toast('Wrong password'); continue; }
 window.__pinLock = null;
-} catch (e) { toast('Could not verify'); continue; }
+} catch (e) { toast('Could not verify your identity. Try again'); continue; }
 setFlag(key, null); toast('PIN reset. Set a new one');
 return askPin(title, key);
 }
@@ -811,7 +822,7 @@ if (opening) return; opening = true; ob.disabled = true; ob.textContent = 'Openi
 const { data: cap, error: oe } = await sb.rpc('open_once', { p_mid: mid });
 if (oe) {
 closeV();
-if (/already|not allowed/i.test(oe.message || '')) { await put('messages', { ...m, viewed_at: m.viewed_at || new Date().toISOString() }); toast('This message was already opened'); } else toast('Could not open: ' + oe.message);
+if (/already|not allowed/i.test(oe.message || '')) { await put('messages', { ...m, viewed_at: m.viewed_at || new Date().toISOString() }); toast('This message was already opened'); } else toast('Could not open this message. ' + why(oe));
 if (openCid) renderMessages(openCid); return;
 }
 await put('messages', { ...m, viewed_at: new Date().toISOString() });
@@ -840,7 +851,7 @@ return;
 const ck = e.target.closest('.hc-ck[data-mid]');
 if (ck) {
 const { data: b, error } = await sb.rpc('toggle_checklist', { p_mid: ck.dataset.mid, p_idx: Number(ck.dataset.i) });
-if (error) { toast('Checklist not updated'); return; }
+if (error) { toast('Could not update the checklist. ' + why(error)); return; }
 const m = await getOne('messages', ck.dataset.mid);
 if (m) await put('messages', { ...m, body: JSON.stringify(b) });
 if (openCid) renderMessages(openCid);
@@ -858,7 +869,7 @@ return `<div class="hc-msgrow ${mine ? 'me' : ''}"><div class="hc-b ${mine ? 'me
 }
 function sendLocation() {
 if (!openCid) return;
-if (!navigator.geolocation) { toast('Location is not supported'); return; }
+if (!navigator.geolocation) { toast('This device does not support location'); return; }
 if (document.getElementById('hc-locsheet')) return;
 const o = document.createElement('div');
 o.id = 'hc-locsheet';
@@ -916,7 +927,7 @@ o.remove();
 queue({ id: crypto.randomUUID(), conversation_id: cid, body: '📍 My location: https://maps.google.com/?q=' + pos.coords.latitude.toFixed(6) + ',' + pos.coords.longitude.toFixed(6) });
 sendComment(cid, txt);
 };
-q('#hc-lsend').onclick = async () => { if (!pos) { toast('Location not found yet'); return; } const txt = cms[0].value.trim(), cid = openCid; o.remove(); await startLiveShare(mins); sendComment(cid, txt); };
+q('#hc-lsend').onclick = async () => { if (!pos) { toast('Your location is not found yet. Turn on GPS and try again'); return; } const txt = cms[0].value.trim(), cid = openCid; o.remove(); await startLiveShare(mins); sendComment(cid, txt); };
 }
 async function startLiveShare(mins) {
 if (!openCid) return;
@@ -931,7 +942,7 @@ if (!native) { toast('Allow location permission, then send'); return; }
 }
 } catch (e) {}
 const ins = await sb.from('messages').insert({ id, conversation_id: cid, sender_id: me.id, kind: 'live', body: JSON.stringify({ live: true, until }) });
-if (ins.error) { toast('Live location not sent'); return; }
+if (ins.error) { toast('Live location was not sent. Check your internet and location permission'); return; }
 if (native) { toast('Live location started (even when app is closed)'); return; }
 let last = 0;
 const wid = navigator.geolocation.watchPosition((pos) => {
@@ -940,7 +951,7 @@ if (now - last < 10000) return;
 last = now;
 const body = JSON.stringify({ live: true, until, lat: +pos.coords.latitude.toFixed(6), lng: +pos.coords.longitude.toFixed(6) });
 sb.from('messages').update({ body }).eq('id', id).then(() => {});
-}, () => toast('Check location permission'), { enableHighAccuracy: true });
+}, () => toast('Allow location permission in Settings, then try again'), { enableHighAccuracy: true });
 liveWatch[id] = wid;
 setTimeout(() => {
 navigator.geolocation.clearWatch(wid);
@@ -1331,7 +1342,7 @@ if (m) {
 items.push(item('Show in chat', () => {
 o.remove();
 const el = document.querySelector('#hc-msgs [data-mid="' + mid + '"]');
-if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); else toast('Message not found in chat');
+if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); else toast('This message is no longer in the chat');
 }));
 items.push(item(isStarred(mid) ? 'Unstar' : 'Star', () => toggleStar(mid)));
 items.push(item(pinnedId(openCid) === mid ? 'Unpin' : 'Pin', () => togglePin(mid)));
@@ -1354,11 +1365,11 @@ const blob = await (await fetch(src)).blob();
 const file = new File([blob], 'photo.jpg', { type: blob.type || 'image/jpeg' });
 if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }
 toast('Share is not supported here');
-} catch (e) { toast('Share failed'); }
+} catch (e) { toast('Could not share. Try again'); }
 };
 const ttlEl = () => { const c = convs.find((x) => x.id === openCid); const d = document.createElement('div'); d.style.cssText = 'flex:1;min-width:0;display:flex;flex-direction:column;color:#fff;line-height:1.2;'; const nm = document.createElement('b'); nm.textContent = c && c.other ? (c.other.display_name || c.other.username || '') : ''; nm.style.cssText = 'font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'; const tm = document.createElement('small'); tm.textContent = m && m.created_at ? timeStr(m.created_at) : ''; tm.style.cssText = 'font-size:12px;opacity:.85;'; d.append(nm, tm); return d; };
 bar.append(btn('<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>', () => history.back()), ttlEl(),
-btn('<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>', async () => { try { const b = await (await fetch(src)).blob(); saveBlob(b, 'photo-' + Date.now() + '.jpg'); } catch (e) { toast('Download failed'); } }),
+btn('<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>', async () => { try { const b = await (await fetch(src)).blob(); saveBlob(b, 'photo-' + Date.now() + '.jpg'); } catch (e) { toast('Download failed. Check your internet and try again'); } }),
 btn('<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5l7 7-7 7"/><path d="M21 12H9a6 6 0 0 0-6 6v1"/></svg>', () => pickForward(m)),
 btn('<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1.6" fill="#fff"/><circle cx="12" cy="12" r="1.6" fill="#fff"/><circle cx="12" cy="19" r="1.6" fill="#fff"/></svg>', () => { menu.style.display = menu.style.display === 'none' ? 'block' : 'none'; })
 );
@@ -1402,7 +1413,7 @@ const cs = document.createElement('button');
 cs.innerHTML = HCI('send', 22);
 cs.setAttribute('aria-label', 'Send');
 cs.style.cssText = 'width:46px;height:46px;border-radius:50%;border:0;background:#38bdf8!important;color:#fff!important;box-shadow:none!important;margin:0!important;font-size:20px;cursor:pointer;flex:0 0 auto;padding:0;';
-cs.onclick = async (e) => { e.stopPropagation(); cs.disabled = true; try { const tx = ci.value.trim(); if (!tx || !openCid) { cs.disabled = false; return; } await queue({ id: crypto.randomUUID(), conversation_id: openCid, body: tx, reply_to: mid || null }); toast('Reply sent'); o.remove(); } catch (err) { toast('Send failed'); cs.disabled = false; } };
+cs.onclick = async (e) => { e.stopPropagation(); cs.disabled = true; try { const tx = ci.value.trim(); if (!tx || !openCid) { cs.disabled = false; return; } await queue({ id: crypto.randomUUID(), conversation_id: openCid, body: tx, reply_to: mid || null }); toast('Reply sent'); o.remove(); } catch (err) { toast('Message was not sent. ' + why(err)); cs.disabled = false; } };
 cb.onpointerdown = cb.onpointerup = (e) => e.stopPropagation();
 const rx = (e) => { const b = document.createElement('button'); b.textContent = e; b.style.cssText = 'width:40px;height:40px;border:0;background:transparent!important;box-shadow:none!important;border-radius:50%!important;margin:0!important;font-size:24px;cursor:pointer;padding:0;flex:0 0 auto'; b.onclick = (ev) => { ev.stopPropagation(); ci.setRangeText(e, ci.selectionStart == null ? ci.value.length : ci.selectionStart, ci.selectionEnd == null ? ci.value.length : ci.selectionEnd, 'end'); ci.dispatchEvent(new Event('input')); ci.focus(); }; return b; }; cs.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>'; cs.style.cssText += ';display:none;align-items:center!important;justify-content:center!important;padding:0!important;line-height:0!important'; ci.oninput = () => { cs.style.display = ci.value.trim() ? 'flex' : 'none'; }; cb.append(ci, rx('\u2764\uFE0F'), rx('\uD83D\uDE4F'), rx('\uD83D\uDE0A'), cs);
 o.append(im, bar, menu, cb);
@@ -1480,7 +1491,7 @@ const mi = (txt, fn) => { const it = mk('display:block;width:100%;text-align:lef
 const RATES = [1, 1.5, 2]; let ri = 0, drag = false;
 const toggle = () => { if (vd.paused) vd.play().catch(() => {}); else vd.pause(); };
 const setRate = () => { ri = (ri + 1) % RATES.length; vd.playbackRate = RATES[ri]; speed.textContent = RATES[ri].toFixed(1) + 'x'; };
-const save = () => { try { saveBlob(blob, fname); toast('Saved'); } catch (e) { toast('Save failed'); } };
+const save = () => { try { saveBlob(blob, fname); toast('Saved'); } catch (e) { toast('Could not save. Try again'); } };
 const share = async () => {
 try {
 const file = new File([blob], fname, { type: blob.type || 'video/mp4' });
@@ -1503,7 +1514,7 @@ pick.style.cssText = 'position:absolute;right:10px;bottom:70px;background:#23313
 ['\uD83D\uDC4D', '\uD83D\uDE02', '\uD83D\uDE2E', '\uD83D\uDE22', '\uD83D\uDD25', '\uD83C\uDF89'].forEach((em) => { const b = mk(EB, em, 'React ' + em); b.onclick = () => { pick.style.display = 'none'; react(em); }; pick.appendChild(b); });
 eb.onclick = (ev) => { ev.stopPropagation(); pick.style.display = pick.style.display === 'none' ? 'flex' : 'none'; };
 const snd = mk('width:44px;height:44px;border-radius:50%;border:0;background:#1ca7e8;color:#fff;font-size:18px;cursor:pointer;display:none;align-items:center;justify-content:center;padding:0', 'send', 'Send');
-const doSend = async () => { const t = rin.value.trim(); if (!t || !openCid) return; snd.disabled = true; try { await queue({ id: crypto.randomUUID(), conversation_id: openCid, body: t, reply_to: meta.mid || null }); toast('Reply sent'); close(); } catch (e) { toast('Send failed'); snd.disabled = false; } };
+const doSend = async () => { const t = rin.value.trim(); if (!t || !openCid) return; snd.disabled = true; try { await queue({ id: crypto.randomUUID(), conversation_id: openCid, body: t, reply_to: meta.mid || null }); toast('Reply sent'); close(); } catch (e) { toast('Message was not sent. ' + why(e)); snd.disabled = false; } };
 snd.onclick = doSend;
 rin.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); doSend(); } };
 rin.oninput = () => { const has = !!rin.value.trim(); snd.style.display = has ? 'flex' : 'none'; hb.style.display = pb.style.display = eb.style.display = has ? 'none' : 'flex'; };
@@ -1574,7 +1585,7 @@ const nb = new Blob(parts, { type: r.headers.get('content-type') || 'video/mp4' 
 try { await put('blobs', nb, mid); } catch (e) {}
 setReady(nb);
 } catch (e) {
-toast('Download failed');
+toast('Download failed. Check your internet and try again');
 btn.textContent = '\u2193'; btn.style.fontSize = '22px';
 }
 busy = false;
@@ -1587,7 +1598,7 @@ const qd = e.target && e.target.closest ? e.target.closest('#hc-msgs .hc-q[data-
 if (!qd) return;
 const id = qd.dataset.qid;
 const el = [...document.querySelectorAll('#hc-msgs .hc-b[data-mid]')].find((x) => x.dataset.mid === id);
-if (!el) { toast('Original message not found'); return; }
+if (!el) { toast('The original message was deleted or is not loaded yet'); return; }
 const row = el.closest('.hc-msgrow') || el;
 row.scrollIntoView({ behavior: 'smooth', block: 'center' });
 try { row.animate([{ background: 'rgba(56,189,248,.38)', backdropFilter: 'blur(6px) saturate(170%)', webkitBackdropFilter: 'blur(6px) saturate(170%)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.55)' }, { background: 'rgba(56,189,248,.38)', backdropFilter: 'blur(6px) saturate(170%)', webkitBackdropFilter: 'blur(6px) saturate(170%)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.55)', offset: 0.65 }, { background: 'rgba(56,189,248,0)', backdropFilter: 'blur(0px) saturate(100%)', webkitBackdropFilter: 'blur(0px) saturate(100%)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0)' }], { duration: 2200 }); } catch (er) {}
@@ -2196,9 +2207,9 @@ function vLockUi() {
 }
 function vStop(cancel) { vcancel = !!cancel; if (vrec) { try { vrec.stop(); } catch (e) {} } }
 async function vStart() {
-  if (!openCid) { toast('Open a chat first'); return; }
+  if (!openCid) { toast('Open a chat first, then try again'); return; }
   if (vrec || vstarting) return;
-  if (!navigator.mediaDevices || !window.MediaRecorder) { toast('Recording is not supported here'); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { toast('Voice recording is not supported on this device'); return; }
   vstarting = true;
   let vs = null;
   try {
@@ -2217,7 +2228,7 @@ async function vStart() {
       vrec = null; vlock = false; vUiOff();
       if (vcancel) { vcancel = false; return; }
       const ab = new Blob(vchunks, { type: vtype });
-      if (dur < 800 || ab.size < 200) { toast('Recording too short'); return; }
+      if (dur < 800 || ab.size < 200) { toast('Recording is too short. Hold the button longer'); return; }
       await queue({ id: crypto.randomUUID(), conversation_id: openCid, body: null, blob: ab, file_name: 'voice-' + Date.now() + (/mp4/.test(vtype) ? '.m4a' : /ogg/.test(vtype) ? '.ogg' : '.webm'), file_type: String(vtype).split(';')[0], file_size: ab.size });
     };
     vrec.start(); vUiOn();
@@ -2323,7 +2334,7 @@ renderReplyBar();
 const prev = await getOne('messages', id);
 if (prev && prev.body) await sb.from('messages').update({ edit_history: [...(prev.edit_history || []), { body: prev.body, at: new Date().toISOString() }] }).eq('id', id);
 const { error } = await sb.rpc('edit_message', { p_id: id, p_body: body });
-if (error) { toast('Edit failed'); return; }
+if (error) { toast('Could not edit the message. ' + why(error)); return; }
 const m = await getOne('messages', id);
 if (m) await put('messages', { ...m, body, edited_at: new Date().toISOString() });
 if (openCid) renderMessages(openCid);
@@ -2416,7 +2427,7 @@ function __mediaAll(cid, msgs) {
         const m = media[i];
         if (isVid(m)) {
           const t = mkd('aspect-ratio:1;background:#0b141a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;cursor:pointer;border-radius:4px', '\u25B6');
-          t.onclick = async () => { toast('Loading video...'); try { const b = await getFile(m); openVideoViewer(b, { mid: m.id, name: m.file_name || 'video.mp4', mine: mineOf(m), ts: m.created_at }); } catch (e) { toast('Could not load video'); } };
+          t.onclick = async () => { toast('Loading video...'); try { const b = await getFile(m); openVideoViewer(b, { mid: m.id, name: m.file_name || 'video.mp4', mine: mineOf(m), ts: m.created_at }); } catch (e) { toast('Could not load the video. Check your internet and try again'); } };
           grid.appendChild(t);
         } else {
           const t = document.createElement('img'); t.alt = '';
@@ -2440,7 +2451,7 @@ function __mediaAll(cid, msgs) {
       const tx = mkd('flex:1;min-width:0');
       tx.append(mkd('font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', m.file_name || 'Document'), mkd('font-size:12px;color:#7a8791', sz + ' \u00B7 ' + fdate(m.created_at)));
       r.append(mkd('font-size:24px', '\uD83D\uDCC4'), tx);
-      r.onclick = async () => { try { const b = await getFile(m); saveBlob(b, m.file_name || 'document'); toast('Saved'); } catch (e) { toast('Could not download'); } };
+      r.onclick = async () => { try { const b = await getFile(m); saveBlob(b, m.file_name || 'document'); toast('Saved'); } catch (e) { toast('Could not download. ' + why(e)); } };
       body.appendChild(r);
     });
   };
@@ -2499,7 +2510,7 @@ const av = mk('div', 'width:96px;height:96px;border-radius:50%;background:#d9f0f
 if (typeof p.avatar_data === 'string' && /^(data:image\/|https:)/.test(p.avatar_data)) { const im = document.createElement('img'); im.src = p.avatar_data; im.style.cssText = 'width:100%;height:100%;object-fit:cover;'; av.appendChild(im); } else av.textContent = nm.charAt(0).toUpperCase();
 sh.append(av, mk('div', 'font-weight:700;font-size:18px;margin-top:10px;color:#12202b;', nm));
 const bar = mk('div', 'display:flex;gap:12px;margin:14px 0 6px;', '');
-const goDm = async (view) => { document.getElementById('hc-ginfo')?.remove(); const ex = convs.find((c) => !c.is_group && c.other && c.other.id === uid); let dc = ex && ex.id; if (!dc) { const r = await sb.rpc('get_or_create_dm', { other_user_id: uid }); if (r.error || !r.data) { toast('Could not open chat'); return; } dc = r.data; } window.__hcLastFocus = true; await openChat(dc, p); if (view) showProfile(); };
+const goDm = async (view) => { document.getElementById('hc-ginfo')?.remove(); const ex = convs.find((c) => !c.is_group && c.other && c.other.id === uid); let dc = ex && ex.id; if (!dc) { const r = await sb.rpc('get_or_create_dm', { other_user_id: uid }); if (r.error || !r.data) { toast('Could not open this chat. Try again'); return; } dc = r.data; } window.__hcLastFocus = true; await openChat(dc, p); if (view) showProfile(); };
 const CH = 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.8A8 8 0 1 1 21 12z', PH = 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z', VD = ['M3 7h11v10H3z', 'M14 11l7-4v10l-7-4'];
 const act = (paths, label, fn) => { const b = mk('button', 'border:none;background:#eaf6fd;border-radius:16px;width:84px;padding:10px 0;display:flex;flex-direction:column;align-items:center;gap:4px;color:#1ca7e8;font:600 12px Poppins,system-ui,sans-serif;cursor:pointer;', ''); b.append(ico(paths, '#1ca7e8'), mk('span', '', label)); b.onclick = async () => { so.remove(); await fn(); }; bar.appendChild(b); };
 act([CH], 'Message', () => goDm(false));
@@ -2593,20 +2604,20 @@ const ni = mk('input', 'width:100%;box-sizing:border-box;padding:11px 12px;borde
 const di = mk('textarea', 'width:100%;box-sizing:border-box;padding:11px 12px;border:none;border-radius:12px;font-size:14px;font-family:inherit;box-shadow:inset 0 2px 5px rgba(0,50,90,.15);outline:none;min-height:80px;resize:vertical;margin-bottom:8px;'); di.value = G.description || ''; di.maxLength = 2048; di.placeholder = 'Group description';
 const sv = btn('Save', '#1ca7e8', '#fff'), cx = btn('Cancel', '#eef3f6', '#334'); cx.style.marginLeft = '8px';
 cx.onclick = draw;
-sv.onclick = async () => { const nm = ni.value.trim(); if (!nm) { toast('Name is required'); return; } if (await run(sb.rpc('update_group_info', { p_cid: cid, p_name: nm, p_description: di.value.trim(), p_icon_path: G.icon_path }))) { openOther.display_name = nm; $('hc-peer').textContent = nm; loadConvs(); draw(); } };
+sv.onclick = async () => { const nm = ni.value.trim(); if (!nm) { toast('Enter a name to continue'); return; } if (await run(sb.rpc('update_group_info', { p_cid: cid, p_name: nm, p_description: di.value.trim(), p_icon_path: G.icon_path }))) { openOther.display_name = nm; $('hc-peer').textContent = nm; loadConvs(); draw(); } };
 top.append(ni, di, sv, cx);
 };
 const ib = btn('Change group icon', '#e3f4fd', '#1ca7e8'); ib.style.cssText += 'margin:10px 0 0 8px;';
 const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.style.display = 'none';
 const setHdr = (u) => { try { openOther.group_icon = u || null; const hv = $('hc-peer-av'); hv.textContent = ''; if (u) { const hi = document.createElement('img'); hi.src = u; hi.style.cssText = 'width:100%;height:100%;object-fit:cover;'; hv.appendChild(hi); } else hv.textContent = (openOther.display_name || '?')[0].toUpperCase(); } catch (e) {} };
 const setIcon = (u) => run(sb.rpc('update_group_info', { p_cid: cid, p_name: G.name, p_description: G.description || '', p_icon_path: u }));
-fi.onchange = async () => { const f = fi.files && fi.files[0]; if (!f || !/^image\//.test(f.type)) return; let u = ''; try { u = await avatarDataUrl(f); } catch (e) {} if (!/^data:image\//.test(u) || u.length > 60000) { toast('Could not use this photo'); return; } if (await setIcon(u)) { setHdr(u); loadConvs(); draw(); } };
+fi.onchange = async () => { const f = fi.files && fi.files[0]; if (!f || !/^image\//.test(f.type)) return; let u = ''; try { u = await avatarDataUrl(f); } catch (e) {} if (!/^data:image\//.test(u) || u.length > 60000) { toast('Could not use this photo. Choose a different photo'); return; } if (await setIcon(u)) { setHdr(u); loadConvs(); draw(); } };
 ib.onclick = () => fi.click();
 top.append(ib, fi);
 if (gi) { const rb = btn('Remove icon', '#fdeaea', '#E5484D'); rb.style.cssText += 'margin:10px 0 0 8px;'; rb.onclick = async () => { if (await setIcon('')) { setHdr(''); loadConvs(); draw(); } }; top.append(rb); }
 }
 const ov = (title) => { const w = mk('div', 'position:fixed;inset:0;z-index:100008;background:#e9f6fd;overflow:auto;font-family:Poppins,system-ui,sans-serif;color:#1d2330;'); const h = mk('div', 'display:flex;align-items:center;gap:10px;background:#1ca7e8;color:#fff;padding:12px 16px;font-weight:700;font-size:17px;box-shadow:0 4px 12px rgba(0,60,100,.25);position:sticky;top:0;z-index:2;'); const b = mk('button', 'background:rgba(255,255,255,.22);border:none;width:36px;height:36px;border-radius:50%;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;'); b.innerHTML = BACK; b.onclick = () => w.remove(); h.append(b, mk('span', '', title)); const body = mk('div', 'padding:12px;'); w.append(h, body); document.body.appendChild(w); return { w, body }; };
-const editOv = (title, val, max, multi, key) => { const { w, body } = ov(title); const inp = mk(multi ? 'textarea' : 'input', 'width:100%;box-sizing:border-box;padding:12px;border:none;border-radius:12px;font-size:15px;font-family:inherit;box-shadow:inset 0 2px 5px rgba(0,50,90,.15);outline:none;' + (multi ? 'min-height:110px;resize:vertical;' : '')); inp.value = val || ''; inp.maxLength = max; const sv = btn('Save', '#1ca7e8', '#fff'); sv.style.cssText += 'margin-top:12px;width:100%;padding:13px;font-size:15px;'; sv.onclick = async () => { const v = inp.value.trim(); if (key === 'name' && !v) { toast('Name is required'); return; } if (await run(sb.rpc('update_group_info', { p_cid: cid, p_name: key === 'name' ? v : null, p_description: key === 'desc' ? v : null, p_icon_path: null }))) { if (key === 'name') { openOther.display_name = v; $('hc-peer').textContent = v; } loadConvs(); w.remove(); draw(); } }; body.append(inp, sv); inp.focus(); };
+const editOv = (title, val, max, multi, key) => { const { w, body } = ov(title); const inp = mk(multi ? 'textarea' : 'input', 'width:100%;box-sizing:border-box;padding:12px;border:none;border-radius:12px;font-size:15px;font-family:inherit;box-shadow:inset 0 2px 5px rgba(0,50,90,.15);outline:none;' + (multi ? 'min-height:110px;resize:vertical;' : '')); inp.value = val || ''; inp.maxLength = max; const sv = btn('Save', '#1ca7e8', '#fff'); sv.style.cssText += 'margin-top:12px;width:100%;padding:13px;font-size:15px;'; sv.onclick = async () => { const v = inp.value.trim(); if (key === 'name' && !v) { toast('Enter a name to continue'); return; } if (await run(sb.rpc('update_group_info', { p_cid: cid, p_name: key === 'name' ? v : null, p_description: key === 'desc' ? v : null, p_icon_path: null }))) { if (key === 'name') { openOther.display_name = v; $('hc-peer').textContent = v; } loadConvs(); w.remove(); draw(); } }; body.append(inp, sv); inp.focus(); };
 const permsScreen = () => { const { body } = ov('Group permissions'); const S = { edit_info_admins_only: !!G.edit_info_admins_only, send_admins_only: !!G.send_admins_only, add_members_admins_only: !!G.add_members_admins_only };
 const mkRow = (title, sub, fn, dis) => { const r = mk('div', 'padding:12px 6px;border-top:1px solid #eef3f6;' + (dis ? 'opacity:.55;' : 'cursor:pointer;')); r.append(mk('div', 'font-size:15px;font-weight:600;', title), mk('div', 'font-size:13px;color:#5a6b78;margin-top:2px;', sub)); if (!dis && fn) r.onclick = fn; return r; };
 const choose = (title, key) => { const d = mk('div', 'position:fixed;inset:0;z-index:100010;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Poppins,system-ui,sans-serif;'); const bx = mk('div', 'background:#fff;border-radius:18px;padding:16px;width:100%;max-width:320px;'); bx.append(mk('div', 'font-weight:700;margin-bottom:8px;', title)); for (const [lab, val] of [['Everyone', false], ['Only admins', true]]) { const q = mk('div', 'display:flex;align-items:center;gap:10px;padding:10px 4px;cursor:pointer;font-size:15px;'); const dot = mk('div', 'width:20px;height:20px;border-radius:50%;border:2px solid #1ca7e8;display:flex;align-items:center;justify-content:center;'); if (S[key] === val) dot.append(mk('div', 'width:10px;height:10px;border-radius:50%;background:#1ca7e8;')); q.append(dot, mk('span', '', lab)); q.onclick = async () => { d.remove(); if (S[key] === val) return; const n = Object.assign({}, S, { [key]: val }); if (await run(sb.rpc('set_group_settings', { p_cid: cid, p_edit_info_admins_only: n.edit_info_admins_only, p_send_admins_only: n.send_admins_only, p_add_members_admins_only: n.add_members_admins_only }))) { S[key] = val; G[key] = val; render(); } }; bx.append(q); } d.onclick = (e) => { if (e.target === d) d.remove(); }; d.append(bx); document.body.appendChild(d); };
@@ -2617,7 +2628,7 @@ body.append(sec('Joining the group', [mkRow('Add new members', who(S.add_members
 render(); };
 const similar = () => { const { w, body } = ov('New group'); const picked = new Set(members.map((x) => x.user_id).filter((id) => id !== me.id)); const ni = mk('input', 'width:100%;box-sizing:border-box;padding:12px;border:none;border-radius:12px;font-size:15px;font-family:inherit;box-shadow:inset 0 2px 5px rgba(0,50,90,.15);outline:none;'); ni.placeholder = 'Group name'; ni.maxLength = 100; const list = mk('div', card + 'margin-top:12px;'); const cnt = mk('div', 'font-weight:700;margin-bottom:6px;'); const upd = () => { cnt.textContent = 'Members: ' + picked.size; }; upd(); list.append(cnt);
 for (const x of members) { if (x.user_id === me.id) continue; const r = mk('div', 'display:flex;align-items:center;gap:12px;padding:9px 4px;border-top:1px solid #eef3f6;cursor:pointer;'); const dot = mk('div', 'width:22px;height:22px;border-radius:50%;border:2px solid #1ca7e8;background:#1ca7e8;color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;', '✓'); r.append(dot, mk('span', 'font-size:14px;font-weight:600;', pn[x.user_id] || 'User')); r.onclick = () => { if (picked.has(x.user_id)) picked.delete(x.user_id); else picked.add(x.user_id); const on = picked.has(x.user_id); dot.style.background = on ? '#1ca7e8' : '#fff'; dot.textContent = on ? '✓' : ''; upd(); }; list.append(r); }
-const go = btn('Create', '#1ca7e8', '#fff'); go.style.cssText += 'margin-top:4px;width:100%;padding:13px;font-size:15px;'; go.onclick = async () => { const nm = ni.value.trim(); if (!nm) { toast('Name is required'); return; } if (!picked.size) { toast('Add at least one member'); return; } if (picked.size > 199) { toast('Maximum 200 members'); return; } if (await run(sb.rpc('create_group', { p_name: nm, p_member_ids: [...picked] }))) { toast('Group created'); w.remove(); loadConvs(); } }; body.append(ni, list, go); ni.focus(); };
+const go = btn('Create', '#1ca7e8', '#fff'); go.style.cssText += 'margin-top:4px;width:100%;padding:13px;font-size:15px;'; go.onclick = async () => { const nm = ni.value.trim(); if (!nm) { toast('Enter a name to continue'); return; } if (!picked.size) { toast('Select at least one member for the group'); return; } if (picked.size > 199) { toast('Maximum 200 members'); return; } if (await run(sb.rpc('create_group', { p_name: nm, p_member_ids: [...picked] }))) { toast('Group created'); w.remove(); loadConvs(); } }; body.append(ni, list, go); ni.focus(); };
 head.querySelectorAll('[data-gm]').forEach((e) => e.remove());
 const kb = mk('button', 'margin-left:auto;background:rgba(255,255,255,.22);border:none;width:36px;height:36px;border-radius:50%;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;'); kb.setAttribute('data-gm', '1'); kb.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
 kb.onclick = () => { const bg = mk('div', 'position:fixed;inset:0;z-index:100009;'); const mn = mk('div', 'position:fixed;top:56px;right:12px;background:#fff;border-radius:14px;box-shadow:0 8px 24px rgba(0,60,100,.3);padding:6px 0;min-width:210px;font-family:Poppins,system-ui,sans-serif;'); const it = (tx, fn) => { const e = mk('div', 'padding:12px 18px;font-size:14px;font-weight:600;cursor:pointer;color:#12202b;', tx); e.onclick = () => { bg.remove(); fn(); }; mn.append(e); };
@@ -2948,7 +2959,7 @@ pinBar.style.display = 'flex';
 pinBar.onclick = (e) => {
 if (e.target.closest('button')) { if (openCid && pinnedId(openCid)) togglePin(pinnedId(openCid)); return; }
 const el = $('hc-msgs').querySelector('.hc-b[data-mid="' + pinShownId + '"]');
-if (!el) { toast('Pinned message not visible'); return; }
+if (!el) { toast('The pinned message is not loaded yet. Scroll up to load older messages'); return; }
 const box = $('hc-msgs');
 box.scrollTop = Math.max(0, box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top - 80);
 el.classList.remove('hc-flash'); void el.offsetWidth; el.classList.add('hc-flash');
@@ -3027,7 +3038,7 @@ localStorage.setItem('hc-wallimg:' + cid, url);
 if (cid === '__g') { setSet('wall', 'img'); toast('Wallpaper changed'); return; }
 setFlag('hc-wall:' + cid, 'img');
 applyWall(cid); toast('Wallpaper changed');
-} catch (e) { toast('Could not set picture (too large?)'); }
+} catch (e) { toast('Could not set the picture. Choose a smaller photo'); }
 };
 inp.click();
 }
@@ -3418,7 +3429,7 @@ const data = fmt === 'html' ? chatHtml(name, rows, c.other) : fmt === 'json' ? J
 files.push({ name: base + '.' + fmt, data });
 }
 pb.style.width = '100%'; pi.textContent = 'Packing zip...'; await new Promise((r) => setTimeout(r, 200));
-} catch (e) { window.__bkBusy = false; pg.remove(); toast('Backup failed'); return; }
+} catch (e) { window.__bkBusy = false; pg.remove(); toast('Backup failed. Check your internet and try again'); return; }
 window.__bkBusy = false; pg.remove();
 if (!files.length) { toast(skipped ? 'Chat export is turned off for these chats' : 'No chats to back up'); return; }
 if (skipped) toast(skipped + ' chat(s) skipped: export is turned off');
@@ -3460,7 +3471,7 @@ cb.onchange = async () => { const ok = await onChange(cb.checked); if (ok === fa
 row.append(field('span', { textContent: label }), cb);
 return row;
 };
-async function hcCheckUpdate() { try { if (window.AndroidApp && AndroidApp.appVersion && Number(AndroidApp.appVersion()) < LATEST_APP) { window.location.href = APK_URL; return; } } catch (e) {} if (window.AndroidApp && AndroidApp.refreshApp) { if (!navigator.onLine) { toast('No internet'); return; } try { AndroidApp.refreshApp(); } catch (e) { toast('Update failed. Check internet.'); return; } const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:100050;background:#111;color:#fff;padding:12px 18px;border-radius:14px;font:600 14px Poppins,system-ui,sans-serif;min-width:230px;text-align:center'; box.textContent = 'Downloading update... 0/0'; document.body.appendChild(box); let tries = 0; const iv = setInterval(() => { let pr = '0/0'; try { pr = AndroidApp.refreshProgress(); } catch (e) {} const [d, t] = pr.split('/').map(Number); box.textContent = 'Downloading update... ' + d + '/' + t; if (t && d >= t) { clearInterval(iv); box.textContent = 'Update downloaded. Reloading...'; setTimeout(() => location.reload(), 800); } else if (++tries > 60) { clearInterval(iv); box.remove(); toast('Update is taking long. Try again.'); } }, 500); return; } if (!window.__hcUpdRun) { toast('Update not available here'); return; } toast('Checking update...'); try { const st = await window.__hcUpdRun(); if (st === 'none') toast('App is up to date'); else if (st === 'offline') toast('No internet'); } catch (e) { toast('Update failed. Check internet.'); } }
+async function hcCheckUpdate() { try { if (window.AndroidApp && AndroidApp.appVersion && Number(AndroidApp.appVersion()) < LATEST_APP) { window.location.href = APK_URL; return; } } catch (e) {} if (window.AndroidApp && AndroidApp.refreshApp) { if (!navigator.onLine) { toast('No internet connection. Check your network and try again'); return; } try { AndroidApp.refreshApp(); } catch (e) { toast('Update failed. Check your internet and try again'); return; } const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:100050;background:#111;color:#fff;padding:12px 18px;border-radius:14px;font:600 14px Poppins,system-ui,sans-serif;min-width:230px;text-align:center'; box.textContent = 'Downloading update... 0/0'; document.body.appendChild(box); let tries = 0; const iv = setInterval(() => { let pr = '0/0'; try { pr = AndroidApp.refreshProgress(); } catch (e) {} const [d, t] = pr.split('/').map(Number); box.textContent = 'Downloading update... ' + d + '/' + t; if (t && d >= t) { clearInterval(iv); box.textContent = 'Update downloaded. Reloading...'; setTimeout(() => location.reload(), 800); } else if (++tries > 60) { clearInterval(iv); box.remove(); toast('Update is taking too long. Check your internet and try again'); } }, 500); return; } if (!window.__hcUpdRun) { toast('Updates are only available in the Hallo Android app'); return; } toast('Checking update...'); try { const st = await window.__hcUpdRun(); if (st === 'none') toast('App is up to date'); else if (st === 'offline') toast('No internet connection. Check your network and try again'); } catch (e) { toast('Update failed. Check your internet and try again'); } }
   function shareInvite() {
 const text = 'Join me on Hallo Chat! Download here: ' + INVITE_URL;
 try { if (window.AndroidApp && AndroidApp.shareText) { AndroidApp.shareText(text); return; } } catch (e) {}
@@ -3544,7 +3555,7 @@ b.style.cssText = 'padding:9px 16px;border-radius:999px;border:0;font-weight:600
 b.onclick = async () => {
 const { error } = await sb.rpc('decide_device_approval', { p_id: ap.id, p_approve: ok });
 ov.remove();
-if (error) showPop('Could not update: ' + error.message, false);
+if (error) showPop('Could not update. Check your internet and try again', false);
 };
 return b;
 };
@@ -3564,7 +3575,7 @@ async function waitForApproval() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return false;
   const { data, error } = await sb.functions.invoke('secondary_login_approve', { body: { action: 'create', device: navigator.userAgent.slice(0, 200), details: { platform: navigator.platform, screen: screen.width + 'x' + screen.height, language: navigator.language, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } } });
-  if (error || !data || !data.id) { toast('Approval request failed, please try again'); return false; }
+  if (error || !data || !data.id) { toast('Could not send the approval request. Check your internet and try again'); return false; }
   toast('Request sent to your primary device and email. Check your inbox or spam folder.');
   const deadline = new Date(data.expires_at).getTime();
   const cd = setInterval(function () { const w = document.querySelector('#hc-apv .hc-apv-w'); if (!w) { clearInterval(cd); return; } const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000)); w.lastChild.textContent = ' Waiting for approval... ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'); }, 1000);
@@ -3852,7 +3863,7 @@ bd.append(pfield('Your name', ni, true), pnote('People will see this name when y
 const name = ni.value.trim();
 if (!name) { showPop('Name cannot be empty.', false); return; }
 const { error } = await sb.rpc('update_profile', { p_display: name, p_about: null, p_avatar: null, p_show_seen: null, p_receipts: null });
-if (error) { showPop('Name not saved: ' + error.message, false); return; }
+if (error) { showPop('Could not save your name. ' + why(error), false); return; }
 meProfile.display_name = name;
 _pBack();
 showPop('Name saved.', true);
@@ -3864,7 +3875,7 @@ const bd = pageOf('Links');
 let links = meLinks().slice();
 const save = async (arr) => {
 const { data, error } = await sb.auth.updateUser({ data: { links: arr } });
-if (error) { showPop('Link not saved: ' + error.message, false); return false; }
+if (error) { showPop('Could not save the link. Check your internet and try again', false); return false; }
 if (data && data.user) me = data.user;
 return true;
 };
@@ -3904,7 +3915,7 @@ sg.appendChild(r);
 }
 bd.append(pfield('About', ai, true), btn('Save', async () => {
 const { error } = await sb.rpc('update_profile', { p_display: null, p_about: ai.value.trim(), p_avatar: null, p_show_seen: null, p_receipts: null });
-if (error) { showPop('About not saved: ' + error.message, false); return; }
+if (error) { showPop('Could not save your About. ' + why(error), false); return; }
 meProfile.about = ai.value.trim();
 _pBack();
 showPop('About saved.', true);
@@ -3927,7 +3938,7 @@ sg.appendChild(r);
 }
 const save = async (txt, m) => {
 const { error } = await sb.rpc('set_mood', { p_mood: txt, p_minutes: m });
-if (error) { showPop('Mood not saved: ' + error.message, false); return; }
+if (error) { showPop('Could not save your mood. ' + why(error), false); return; }
 meProfile.mood = txt || null; meProfile.mood_until = txt ? new Date(Date.now() + m * 60000).toISOString() : null;
 try { drawMyMood(); } catch (e) {}
 _pBack();
@@ -4060,7 +4071,7 @@ const tk = codeIn.value.trim();
 if (!/^\d{6,8}$/.test(tk)) { showPop('Enter the code from your email (check inbox and spam folder).', false); return; }
 let r = await sb.auth.verifyOtp({ email: newEmail, token: tk, type: 'email_change' });
 if (r.error && oldEmail) r = await sb.auth.verifyOtp({ email: oldEmail, token: tk, type: 'email_change' });
-if (r.error) { showPop('Code not accepted: ' + r.error.message, false); return; }
+if (r.error) { showPop('Wrong or expired code. Check your email or request a new code', false); return; }
 let cur = '';
 try { cur = (await sb.auth.getUser()).data.user.email || ''; } catch (e) {}
 if (cur && cur.toLowerCase() === newEmail.toLowerCase()) {
@@ -4088,7 +4099,7 @@ let curEm = '';
 try { curEm = (await sb.auth.getUser()).data.user.email || ''; } catch (e) {}
 if (curEm && curEm.toLowerCase() === ne.toLowerCase()) { showPop('This is already your email address.', false); return; }
 const { error } = await sb.auth.updateUser({ email: ne });
-if (error) { showPop('Email not changed: ' + error.message, false); return; }
+if (error) { showPop('Could not change your email. Check your internet and try again', false); return; }
 newEmail = ne;
 try { oldEmail = (await sb.auth.getUser()).data.user.email || ''; } catch (e) {}
 codeWrap.style.display = 'block';
@@ -4111,7 +4122,7 @@ const step2 = field('div', { style: card + 'display:none;' });
 let sendBtn;
 sendBtn = slim(btn('Send verification code', async () => {
 const { error } = await sb.auth.reauthenticate();
-if (error) { showPop('Code not sent: ' + error.message, false); return; }
+if (error) { showPop('Could not send the code. Wait a minute and try again', false); return; }
 step2.style.display = 'block';
 info.textContent = 'Code sent. Enter it below with your new password. Check your spam folder too.';
 showPop('Verification code sent to your email.', true);
@@ -4144,7 +4155,7 @@ prog.textContent = 'Verifying code and saving your new password...';
 const curPw_ = await verifyMyPassword(); if (!curPw_) return;
 const { error } = await sb.auth.updateUser({ password: p1, nonce: code, current_password: curPw_ });
 if (error) {
-prog.textContent = 'Not changed: ' + error.message;
+prog.textContent = 'Could not change it. Check your internet and try again';
 prog.style.color = 'var(--text-danger)';
 updateBtn.disabled = false;
 cancelBtn.disabled = false;
@@ -4187,14 +4198,14 @@ const f = fileIn.files[0];
 if (!f) return;
 const url = await avatarDataUrl(f);
 const { error } = await sb.rpc('update_profile', { p_display: null, p_about: null, p_avatar: url, p_show_seen: null, p_receipts: null });
-if (error) { showPop('Photo not saved: ' + error.message, false); return; }
+if (error) { showPop('Could not save your photo. ' + why(error), false); return; }
 meProfile.avatar_data = url;
 settingsProfile();
 showPop('Profile photo saved.', true);
 };
 const removePhoto = async () => {
 const { error } = await sb.rpc('update_profile', { p_display: null, p_about: null, p_avatar: '', p_show_seen: null, p_receipts: null });
-if (error) { showPop('Photo remove failed: ' + error.message, false); return; }
+if (error) { showPop('Could not remove your photo. Check your internet and try again', false); return; }
 meProfile.avatar_data = null;
 settingsProfile();
 showPop('Profile photo removed.', true);
@@ -4282,7 +4293,7 @@ if (m === 'email') {
 q('#g-send').onclick = async () => {
 err('');
 const { error } = await sb.auth.signInWithOtp({ email: ctx.email, options: { shouldCreateUser: false } });
-if (error) { err('Code not sent: ' + error.message); return; }
+if (error) { err('Could not send the code. Wait a minute and try again'); return; }
 q('#g-send').textContent = 'Resend code'; q('#g-codewrap').style.display = 'block'; q('#g-ok').style.display = 'block';
 toast('Code sent to your email. Check your spam folder too.');
 };
@@ -4359,7 +4370,7 @@ try {
 const qa = [];
 for (const x of list) qa.push({ q: x.q, h: await hashAns(u.id, x.q, x.a) });
 const err = await saveTS(Object.assign({}, ts, { qa, on: true }));
-if (err) { q('#qa-e').textContent = 'Not saved: ' + err.message; return; }
+if (err) { q('#qa-e').textContent = 'Could not save. Check your internet and try again'; return; }
 } catch (e) { q('#qa-e').textContent = 'Not supported on this device.'; return; }
 o.remove(); showPop('Security questions saved.', true); res(true);
 };
@@ -4377,7 +4388,7 @@ body.innerHTML = '';
 const onNow = ts.on === undefined ? !!fac : !!ts.on;
 const master = toggleRow('Ask for verification at login', onNow, async (v) => {
 const err = await saveTS(Object.assign({}, ts, { on: v }));
-if (err) { showPop('Not saved: ' + err.message, false); master.querySelector('input').checked = !v; return; }
+if (err) { showPop('Could not save. Check your internet and try again', false); master.querySelector('input').checked = !v; return; }
 ts.on = v; toast(v ? 'Two-step is on' : 'Two-step is off');
 });
 body.appendChild(master);
@@ -4393,7 +4404,7 @@ body.appendChild(opt('\ud83d\udd10', 'Authenticator app', fac ? 'On' : 'Not set 
 if (fac) {
 if (!(await askConfirm('Remove authenticator app?', 'Remove', true))) return;
 const { error } = await sb.auth.mfa.unenroll({ factorId: fac.id });
-if (error) { showPop('Could not remove: ' + error.message, false); return; }
+if (error) { showPop('Could not remove it. Check your internet and try again', false); return; }
 settingsTwoStep(); return;
 }
 if (await mfaEnroll()) { await saveTS(Object.assign({}, ts, { on: true })); }
@@ -4409,7 +4420,7 @@ const { data: l } = await sb.auth.mfa.listFactors();
 for (const f of ((l && l.all) || [])) if (f.status !== 'verified') await sb.auth.mfa.unenroll({ factorId: f.id });
 } catch (e) {}
 const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Hallo ' + Date.now() });
-if (error) { showPop('Two-step could not start: ' + error.message, false); return false; }
+if (error) { showPop('Could not start two-step verification. Try again', false); return false; }
 return new Promise((res) => {
 const o = mfaOverlay('hc-mfaset', '<div style="font-weight:700;font-size:19px;margin-bottom:6px">Set up two-step verification</div><div style="font-size:13px;color:#58647a;margin-bottom:10px">Scan this QR in Google Authenticator (or any authenticator app), then enter the 6-digit code.</div><img id="mf-qr" alt="QR" style="width:190px;height:190px;border-radius:14px;background:#fff"><div style="font-size:12px;color:#58647a;margin-top:8px;word-break:break-all">Or enter key: <b id="mf-key"></b></div><div id="mf-help" style="margin-top:10px"></div><input id="mf-c" inputmode="numeric" maxlength="6" placeholder="000000" style="' + mfaInputCss + '"><div id="mf-e" style="color:#e53935;font-size:13px;min-height:18px"></div><button type="button" id="mf-ok" class="hc-pbtn" style="width:100%">Turn on</button><button type="button" id="mf-x" style="background:none !important;border:0;color:#58647a !important;margin-top:10px;padding:8px !important;box-shadow:none !important">Cancel</button>');
 const q = (i) => o.querySelector(i);
@@ -4438,12 +4449,12 @@ const body = sBody();
 exportToggleRows(settingsPrivacy).forEach((x) => body.appendChild(x));
 body.appendChild(toggleRow('Show last seen', meProfile.show_last_seen, async (v) => {
 const { error } = await sb.rpc('update_profile', { p_display: null, p_about: null, p_avatar: null, p_show_seen: v, p_receipts: null });
-if (error) { toast('Not saved'); return; }
+if (error) { toast('Could not save. Check your internet and try again'); return; }
 meProfile.show_last_seen = v;
 }));
 body.appendChild(toggleRow('Read receipts (blue tick)', meProfile.read_receipts !== false, async (v) => {
 const { error } = await sb.rpc('update_profile', { p_display: null, p_about: null, p_avatar: null, p_show_seen: null, p_receipts: v });
-if (error) { toast('Not saved'); return; }
+if (error) { toast('Could not save. Check your internet and try again'); return; }
 meProfile.read_receipts = v;
 }));
 body.appendChild(toggleRow('Allow nudges (double tap)', meProfile.allow_nudge !== false, async (v) => {
@@ -4526,7 +4537,7 @@ const y2 = document.createElement('button'); y2.type = 'button'; y2.textContent 
 c2.onclick = () => o2.remove(); o2.onclick = (e) => { if (e.target === o2) o2.remove(); }; y2.onclick = () => { o2.remove(); run(); };
 r2.append(c2, y2); b2.append(t2, m2, d2, w2, r2); o2.appendChild(b2); document.body.appendChild(o2); };
 bt.append(cn, ok); bx.append(ttl, sub, pr.r, gr.r, tg, bt); o.appendChild(bx); document.body.appendChild(o); paint();
-(async () => { try { const hs = hiddenSet(); for (const c of convs.filter((x) => !goneSet().has(x.id))) { const ms = (await getByCid(c.id)).filter((m) => !hs.has(m.id)); if (c.is_group) { gc++; gm += ms.length; } else { pc++; pm += ms.length; } } pr.y.textContent = pc + ' chats, ' + pm + ' messages'; gr.y.textContent = gc + ' groups, ' + gm + ' messages'; ready = true; paint(); } catch (e) { pr.y.textContent = 'Failed'; gr.y.textContent = 'Failed'; } })();
+(async () => { try { const hs = hiddenSet(); for (const c of convs.filter((x) => !goneSet().has(x.id))) { const ms = (await getByCid(c.id)).filter((m) => !hs.has(m.id)); if (c.is_group) { gc++; gm += ms.length; } else { pc++; pm += ms.length; } } pr.y.textContent = pc + ' chats, ' + pm + ' messages'; gr.y.textContent = gc + ' groups, ' + gm + ' messages'; ready = true; paint(); } catch (e) { pr.y.textContent = 'Failed. Try again'; gr.y.textContent = 'Failed. Try again'; } })();
 }
 function settingsAppearance() {
 sPanel.innerHTML = '';
@@ -4636,9 +4647,9 @@ card.appendChild(field('p', { textContent: 'Tell us what you like, what is broke
 const ta = field('textarea', { rows: 5, maxLength: 2000, placeholder: 'Write your app feedback' });
 card.append(ta, btn('Send', async () => {
 const msg = ta.value.trim();
-if (!msg) { toast('Type something first'); return; }
+if (!msg) { toast('Type a message first'); return; }
 const { error } = await sb.from('feedback').insert({ user_id: me.id, message: msg });
-if (error) { toast('Feedback not sent'); return; }
+if (error) { toast('Feedback was not sent. Check your internet and try again'); return; }
 ta.value = '';
 toast('Thanks! Feedback sent');
 }));
@@ -4877,7 +4888,7 @@ if (!name || !picked.size || go.dataset.busy) return;
 go.dataset.busy = '1'; go.style.opacity = '.5';
 const { data, error } = await sb.rpc('create_group', { p_name: name, p_member_ids: [...picked] });
 delete go.dataset.busy;
-if (error) { toast('Could not create group'); upd(); return; }
+if (error) { toast('Could not create the group. ' + why(error)); upd(); return; }
 o.remove(); toast('Group created');
 try { await loadConvs(); } catch (e) {}
 };
@@ -4985,7 +4996,7 @@ else await queue(base);
 }
 toast('Forwarded');
 o.remove();
-} catch (e) { toast('Forward failed, please try again'); busy = false; go.style.opacity = '1'; }
+} catch (e) { toast('Could not forward. ' + why(e)); busy = false; go.style.opacity = '1'; }
 };
 o.append(head, q, box, foot);
 document.body.appendChild(o);
@@ -5033,15 +5044,15 @@ o.querySelector('#ck-x').onclick = () => o.remove();
 o.querySelector('#ck-send').onclick = () => {
 const title = o.querySelector('#ck-title').value.trim();
 const items = [...list.querySelectorAll('input')].map((x) => x.value.trim()).filter(Boolean).slice(0, MAXI);
-if (!title) return toast('Enter checklist title');
-if (!items.length) return toast('Add at least one point');
+if (!title) return toast('Enter a title for the checklist');
+if (!items.length) return toast('Add at least one item to the checklist');
 queue({ id: crypto.randomUUID(), conversation_id: openCid, kind: 'checklist', body: JSON.stringify({ title: title.slice(0, 60), items: items.map((t) => ({ t, done: false })) }) });
 o.remove();
 };
 setTimeout(() => o.querySelector('#ck-title').focus(), 50);
 };
 for (const id of ['hc-cam', 'hc-gal', 'hc-doc']) {
-$(id).onchange = async (e) => { try { if (window.__statusPick) { window.__statusPick = false; $('hc-at-doc').style.display = ''; $('hc-at-loc').style.display = ''; const sf = [...e.target.files]; e.target.value = ''; if (sf.length) openMulti(sf); return; } const fs = [...e.target.files]; e.target.value = ''; if (fs.length > 1) showMultiPreview(fs); else if (fs[0]) await handleFile(fs[0]); } catch (err) { toast('Select failed: ' + ((err && err.message) || err)); } };
+$(id).onchange = async (e) => { try { if (window.__statusPick) { window.__statusPick = false; $('hc-at-doc').style.display = ''; $('hc-at-loc').style.display = ''; const sf = [...e.target.files]; e.target.value = ''; if (sf.length) openMulti(sf); return; } const fs = [...e.target.files]; e.target.value = ''; if (fs.length > 1) showMultiPreview(fs); else if (fs[0]) await handleFile(fs[0]); } catch (err) { toast('Could not select the file. Try again'); } };
 if (id !== 'hc-doc') $(id).multiple = true;
 }
 async function handleFile(f) {
@@ -5178,7 +5189,7 @@ const id = crypto.randomUUID();
 close();
 if (isImg) {
 const blob = await compress(f);
-if (!blob) { toast('Photo could not be processed'); return; }
+if (!blob) { toast('Could not read this photo. Choose a different photo'); return; }
 maybePhotoNotice();
 await queue({ id, conversation_id: cid, body: cap || null, blob, view_once: once });
 } else {
@@ -5215,7 +5226,7 @@ if (it.kind === "album") {
 const m = [];
 let okA = true;
 const nA = it.album.length;
-for (let k = 0; k < nA; k++) { const a = it.album[k]; if (a.raw) { const b = await compress(a.blob); if (!b) { toast("Photo could not be processed"); a.t = "x"; delete a.raw; continue; } a.blob = b; delete a.raw; } hcProg(it.id, (k + 1) / (2 * nA)); }
+for (let k = 0; k < nA; k++) { const a = it.album[k]; if (a.raw) { const b = await compress(a.blob); if (!b) { toast("Could not read this photo. Choose a different photo"); a.t = "x"; delete a.raw; continue; } a.blob = b; delete a.raw; } hcProg(it.id, (k + 1) / (2 * nA)); }
 it.album = it.album.filter((a) => a.t !== "x");
 if (!it.album.length) { await put("outbox", { ...it, failed: true }); continue; }
 await put("outbox", it);
@@ -5224,7 +5235,7 @@ for (let k = 0; k < it.album.length; k++) {
 const a = it.album[k];
 const p = a.t === "i" ? me.id + "/" + it.id + "_" + k + ".jpg" : it.conversation_id + "/" + me.id + "/" + it.id + "_" + k + "-" + (a.file_name || "file").replace(/[^\w.\-]+/g, "_");
 const up = await __upr(a.t === "i" ? "chat-images" : "chat-files", p, a.blob, { contentType: a.t === "i" ? "image/jpeg" : a.file_type });
-if (up.error && !/exist|duplicate/i.test(up.error.message || "")) { await put("outbox", { ...it, failed: true }); toast("Album not sent. Tap Retry in chat."); okA = false; break; }
+if (up.error && !/exist|duplicate/i.test(up.error.message || "")) { await put("outbox", { ...it, failed: true }); toast("Album was not sent. Tap Retry in the chat to send it again"); okA = false; break; }
 m.push(a.t === "i" ? "i" : a.t + "|" + (a.file_name || "file"));
 hcProg(it.id, (nA + k + 1) / (2 * nA));
 }
@@ -5236,16 +5247,16 @@ let imagePath = null, filePath = null;
 if (it.blob && !it.file_name) {
 imagePath = `${me.id}/${it.id}.jpg`;
 const up = await __upr('chat-images', imagePath, it.blob, { contentType: 'image/jpeg' });
-if (up.error && !/exist|duplicate/i.test(up.error.message || '')) { toast('Photo not uploaded: ' + up.error.message); break; }
+if (up.error && !/exist|duplicate/i.test(up.error.message || '')) { toast('Photo could not be uploaded. ' + why(up.error)); break; }
 }
 if (it.file_name) {
 filePath = `${it.conversation_id}/${me.id}/${it.id}-${it.file_name.replace(/[^\w.\-]+/g, '_')}`;
 const up = await __upr('chat-files', filePath, it.blob, { contentType: it.file_type });
-if (up.error && !/exist|duplicate/i.test(up.error.message || '')) { toast('File not uploaded: ' + up.error.message); break; }
+if (up.error && !/exist|duplicate/i.test(up.error.message || '')) { toast('File could not be uploaded. ' + why(up.error)); break; }
 }
 const row = { id: it.id, conversation_id: it.conversation_id, sender_id: me.id, kind: it.kind || 'text', view_once: !!it.view_once, expires_at: it.expires_at || null, body: it.view_once ? null : (it.body || null), image_path: imagePath, reply_to: it.reply_to || null, file_path: filePath, file_name: it.file_name || null, file_type: it.file_type || null, file_size: it.file_size || null };
 const { error } = await __tmo(sb.from('messages').insert(row));
-if (error && error.code !== '23505' && !/duplicate/i.test(error.message || '')) { if (it.kind === 'album') await put('outbox', { ...it, failed: true }); toast('Message not sent: ' + error.message); break; }
+if (error && error.code !== '23505' && !/duplicate/i.test(error.message || '')) { if (it.kind === 'album') await put('outbox', { ...it, failed: true }); toast('Message was not sent. ' + why(error)); break; }
 if (it.view_once && it.body) await sb.from('once_bodies').insert({ message_id: it.id, body: it.body });
 await put('messages', { ...row, created_at: it.created_at, image_expired: false, deleted_at: null });
 await del('outbox', it.id);
@@ -5496,11 +5507,11 @@ async function hczStart(kind) {
   if (hczC) return; const peer = openOther;
   if (!me || !peer || peer.is_group || !peer.id) return;
   // Calls ignore presence (WhatsApp-like): ring; no answer times out.
-  if (!navigator.mediaDevices || !window.RTCPeerConnection) { toast('Calls are not supported on this device'); return; }
+  if (!navigator.mediaDevices || !window.RTCPeerConnection) { toast('This device does not support calls'); return; }
   let stream; try { stream = await hczMedia(kind, 'user'); } catch (e) { toast(hczMediaErr(e)); return; }
   if (hczC) { stream.getTracks().forEach((t) => t.stop()); return; }
   const { data, error } = await sb.from('calls').insert({ callee_id: peer.id, kind }).select('id').single();
-  if (error || !data) { stream.getTracks().forEach((t) => t.stop()); toast('Could not start the call'); return; }
+  if (error || !data) { stream.getTracks().forEach((t) => t.stop()); toast('Could not start the call. ' + why(error)); return; }
   const c = hczNew(data.id, peer.id, peer.display_name || peer.username || 'Hallo user', kind, 'caller'); c.local = stream; c.cid = openCid;
   hczShow(c); hczStatus('Calling...'); hczTn(true);
   c.ringT = setTimeout(() => { if (hczC === c && !c.connected) hczFinish(c, 'missed', true, 'No answer'); }, HCZ_RING);
@@ -5538,7 +5549,7 @@ async function hczFlip(c) {
     const sender = c.pc.getSenders().find((x) => x.track && x.track.kind === 'video'); if (sender) await sender.replaceTrack(nt);
     c.local.getVideoTracks().forEach((t) => { c.local.removeTrack(t); t.stop(); }); c.local.addTrack(nt);
     s.getAudioTracks().forEach((t) => t.stop()); c.front = !c.front; hczU.lv.classList.toggle('front', c.front); hczU.lv.srcObject = c.local;
-  } catch (e) { toast('Could not switch the camera'); }
+  } catch (e) { toast('Could not switch the camera. Try again'); }
 }
 function hczFinish(c, status, notify, msg) {
   if (!c || c.done) return; c.done = true;
@@ -5694,7 +5705,7 @@ if (!pe && pr && pr.allow_nudge === false) { showPop((openOther.display_name || 
 } catch (e) {}
 lastNudge = Date.now();
 const { error } = await sb.from('messages').insert({ id: crypto.randomUUID(), conversation_id: openCid, sender_id: me.id, kind: 'nudge', body: null });
-if (error) toast('Nudge not sent');
+if (error) toast('Nudge was not sent. ' + why(error));
 }
 mw.addEventListener('dblclick', (e) => { if (e.target.closest('a')) return; if (e.target.closest('.hc-b[data-mid]')) sendNudge(); });
 mw.addEventListener('click', (e) => { const c = e.target.closest('.hc-rx'); if (!c) return; const bb = c.closest('.hc-b[data-mid]'); if (!bb) return; const mine = (rxn[bb.dataset.mid] || []).find((r) => r.user_id === me.id); if (mine) { e.stopPropagation(); toggleRx(bb.dataset.mid, mine.emoji); } }, true);
@@ -5911,7 +5922,7 @@ const f = new File([data], m.file_name || 'photo.jpg', { type: m.file_type || da
 if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; }
 } else if (m.body && navigator.share) { await navigator.share({ text: fxPlain(m.body) }); return; }
 toast('Share is not supported here');
-} catch (e) { if (!e || e.name !== 'AbortError') toast('Share failed'); }
+} catch (e) { if (!e || e.name !== 'AbortError') toast('Could not share. Try again'); }
 }
 function __msgMenu(m) {
 const old = document.getElementById('hc-dd'); if (old) old.remove();
@@ -6319,7 +6330,7 @@ m.textContent = a === 'login_notme' ? 'Every device signed in to this account ha
 t.textContent = 'Link expired';
 m.textContent = 'This link is no longer valid. If you did not request an email change, log in and change your password.';
 }
-}).catch(() => { b.style.display = 'block'; t.textContent = 'Something went wrong'; m.textContent = 'Please check your internet and open the link again.'; });
+}).catch(() => { b.style.display = 'block'; t.textContent = 'Something went wrong. Try again'; m.textContent = 'Please check your internet and open the link again.'; });
 })();
 // When the app is opened (or comes back to the front), check this login is still valid; if it was logged out from another device, log out here too.
 let sessChecking = false;
@@ -6718,7 +6729,7 @@ function openTextEditor() {
     b.style.cssText = 'border:0;background:' + (n === 'Text' ? 'rgba(255,255,255,.2)' : 'none') + ';color:#fff;font:600 16px sans-serif;padding:10px 16px;border-radius:999px;cursor:pointer;';
     b.onclick = () => {
       if (n === 'Video' || n === 'Photo') { wrap.remove(); document.getElementById('hc-gal').click(); }
-      else if (n === 'Voice') toast('Voice status is not available yet');
+      else if (n === 'Voice') toast('Voice status is coming soon');
     };
     return b;
   });
@@ -7072,7 +7083,7 @@ let text = ((pendingFile ? $('hc-cap').value : $('hc-sc-text').value) || '').tri
   if (window.hcPickTags && window.hcPickTags.length) text = [String(text || ''), ...window.hcPickTags.map((u) => '@' + u)].join(' ').trim();
   window.hcPickTags = [];
 if (!pendingFile && !text) { toast('Type something or choose a photo/video'); return; }
-if (!navigator.onLine) { toast('No internet'); return; }
+if (!navigator.onLine) { toast('No internet connection. Check your network and try again'); return; }
 const btn = $('hc-sc-post');
 btn.disabled = true; btn.textContent = 'Posting…'; if ($('hc-msend')) $('hc-msend').disabled = true;
 try {
@@ -7104,13 +7115,13 @@ if (cv) await queue({ id: crypto.randomUUID(), conversation_id: cv.id, body: '\u
 toast('Status posted'); if (window.hcQ) window.hcAdvanceQ();
 renderStatusList();
 } catch (e) {
-toast('Status not posted: ' + (e.message || 'error'));
+toast('Status could not be posted. ' + why(e));
 btn.disabled = false; btn.textContent = 'Post'; if ($('hc-msend')) $('hc-msend').disabled = false;
 }
 }
-async function openMiniProfile(uid) { if (uid === me.id) return; const { data } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle(); if (!data) return toast('Profile not found'); const c = convs.find((x) => x.other && x.other.id === uid); closeViewer(); openCid = (c && c.id) || ('p_' + uid); openOther = { ...data, id: uid, is_group: false }; showProfile(); }
+async function openMiniProfile(uid) { if (uid === me.id) return; const { data } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle(); if (!data) return toast('This profile was not found. It may have been deleted'); const c = convs.find((x) => x.other && x.other.id === uid); closeViewer(); openCid = (c && c.id) || ('p_' + uid); openOther = { ...data, id: uid, is_group: false }; showProfile(); }
 async function reshareStatus(s) {
-if (!navigator.onLine) { toast('No internet'); return; }
+if (!navigator.onLine) { toast('No internet connection. Check your network and try again'); return; }
 const cap = (s.body || '').replace(/@[A-Za-z0-9_.]+/g, '').replace(/\s+/g, ' ').trim();
 try {
 let f = null;
@@ -7125,7 +7136,7 @@ closeViewer();
 openComposer(f);
 if (f) { $('hc-cap').value = cap; }
 else { $('hc-sc-text').value = cap; const b = [...document.querySelectorAll('#hc-scomp .hc-sbgb')].find((x) => x.dataset.c === s.bg); if (b) b.click(); }
-} catch (e) { toast('Reshare failed'); }
+} catch (e) { toast('Could not reshare. ' + why(e)); }
 }
 async function openViewer(ownerId, startId) {
   { const sc = document.getElementById('hc-scomp'); if (sc) sc.style.display = 'none'; }
