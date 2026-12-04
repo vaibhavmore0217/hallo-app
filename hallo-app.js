@@ -5368,7 +5368,7 @@ function hczCss() {
   st.textContent = '#hcz-call{position:fixed;inset:0;z-index:2147483000;display:none;flex-direction:column;align-items:center;background:radial-gradient(circle at 50% 36%,#1e3a5f 0%,#0d1626 55%,#070b14 100%);color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}'
   + '#hcz-call.on{display:flex}.hcz-top{position:relative;z-index:2;margin-top:max(44px,env(safe-area-inset-top));text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.5);padding:0 16px}'
   + '.hcz-name{font-size:30px;font-weight:600;letter-spacing:.2px;max-width:80vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hcz-st{margin-top:8px;font-size:15px;opacity:.75;letter-spacing:.3px}'
-  + '.hcz-av{margin:auto;position:relative;z-index:1;width:168px;height:168px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#1CA7E8);display:flex;align-items:center;justify-content:center;font-size:72px;font-weight:600;border:4px solid rgba(255,255,255,.18);box-shadow:0 12px 40px rgba(37,99,235,.45);animation:hczp 2.2s infinite}'
+  + '.hcz-av{margin:auto;position:relative;z-index:1;width:168px;height:168px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#1CA7E8);display:flex;align-items:center;justify-content:center;font-size:72px;font-weight:600;overflow:hidden;border:4px solid rgba(255,255,255,.18);box-shadow:0 12px 40px rgba(37,99,235,.45);animation:hczp 2.2s infinite}'
   + '#hcz-call.conn .hcz-av{animation:none}#hcz-call.vid.conn .hcz-av{display:none}'
   + '@keyframes hczp{0%{box-shadow:0 12px 40px rgba(37,99,235,.45),0 0 0 0 rgba(59,130,246,.5)}70%{box-shadow:0 12px 40px rgba(37,99,235,.45),0 0 0 42px rgba(59,130,246,0)}100%{box-shadow:0 12px 40px rgba(37,99,235,.45),0 0 0 0 rgba(59,130,246,0)}}'
   + '#hcz-rv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;display:none}#hcz-call.vid.conn #hcz-rv{display:block}'
@@ -5451,6 +5451,7 @@ function hczBar(c, mode) {
 function hczShow(c) {
   hczC = c; const u = hczU;
   u.name.textContent = c.name; u.av.textContent = (c.name.trim().charAt(0) || '?').toUpperCase();
+  sb.from('profiles').select('avatar_data').eq('id', c.peerId).maybeSingle().then(({ data }) => { const a = data && data.avatar_data; if (hczC !== c || typeof a !== 'string' || !/^(data:image\/|https:)/.test(a)) return; const im = document.createElement('img'); im.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:50%'; im.onload = () => { u.av.textContent = ''; u.av.appendChild(im); }; im.src = a; }).catch(() => {}); // DP if set; the initial stays if it is missing or fails to load
   u.root.classList.toggle('vid', c.kind === 'video'); u.root.classList.remove('conn'); u.root.classList.add('on');
   u.lv.classList.toggle('front', c.front); u.lv.srcObject = c.local || null;
   hczBar(c, c.role === 'caller' ? 'act' : 'in');
