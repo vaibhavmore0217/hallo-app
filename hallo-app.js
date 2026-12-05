@@ -6686,7 +6686,9 @@ async function loadCalls() {
   cv.append(hd, sr, list, fab);
   const note = (t) => list.append(field('div', { className: 'hc-pnote', textContent: t }));
   if (!navigator.onLine) return note('No internet connection');
-  const { data, error } = await sb.from('calls').select('id,caller_id,callee_id,kind,status,created_at,answered_at').or('caller_id.eq.' + me.id + ',callee_id.eq.' + me.id).gt('created_at', localStorage.getItem('hc-calls-cleared') || '1970-01-01T00:00:00Z').order('created_at', { ascending: false }).limit(50);
+  const { data: cl } = await sb.from('call_log_clears').select('cleared_at').eq('user_id', me.id).maybeSingle();
+  const since = (cl && cl.cleared_at) || '1970-01-01T00:00:00Z';
+  const { data, error } = await sb.from('calls').select('id,caller_id,callee_id,kind,status,created_at,answered_at').or('caller_id.eq.' + me.id + ',callee_id.eq.' + me.id).gt('created_at', since).order('created_at', { ascending: false }).limit(50);
   if (error || !data) return note("Couldn't load calls. Check your internet and open this tab again.");
   if (!data.length) return note('No calls yet. Tap the call button to start one.');
   const ids = [...new Set(data.flatMap((c) => [c.caller_id, c.callee_id]))].filter((x) => x !== me.id);
@@ -6708,8 +6710,10 @@ async function loadCalls() {
   });
 }
 async function clearCallLog() {
-if (!(await askConfirm('Clear call log? Calls will be removed from this device.', 'Clear', true))) return;
-localStorage.setItem('hc-calls-cleared', new Date().toISOString());
+if (!(await askConfirm('Clear call log? This removes calls from your call log only.', 'Clear', true))) return;
+if (!navigator.onLine) { toast('No internet connection'); return; }
+const { error } = await sb.from('call_log_clears').upsert({ user_id: me.id, cleared_at: new Date().toISOString() });
+if (error) { toast("Couldn't clear. Try again"); return; }
 loadCalls();
 }
 window.clearCallLog = clearCallLog;
