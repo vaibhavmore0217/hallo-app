@@ -6740,8 +6740,8 @@ await loadStatusAud();
 const modeRow = field('div', { className: 'hc-tg' });
 const setMode = async (m) => { if (await saveStatusAud({ mode: m, ids: statusAud.ids })) settingsStatusPrivacy(); };
 modeRow.append(
-btn((statusAud.mode === 'except' ? '\u2714 ' : '') + 'Hide status from', () => setMode('except')),
-btn((statusAud.mode === 'only' ? '\u2714 ' : '') + 'Only share with', () => setMode('only')));
+(() => { const b = btn('Hide status from', () => setMode('except')); if (statusAud.mode === 'except') { b.textContent = '\u2714 Hide status from'; b.style.color = '#e53935'; } return b; })(),
+(() => { const b = btn('Only share with', () => setMode('only')); if (statusAud.mode === 'only') { b.textContent = '\u2714 Only share with'; b.style.color = '#2e7d32'; } return b; })());
 body.appendChild(modeRow);
 const list = (convs || []).filter((c) => !c.is_group && c.other && c.other.id && c.other.id !== me.id);
 if (!list.length) body.appendChild(field('div', { textContent: 'No contacts yet' }));
