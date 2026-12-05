@@ -4900,7 +4900,7 @@ draw(); upd();
 }
 const menuItems = [
 ['New group', openNewGroup], ['Starred messages', openStarred],
-['My notes', openMyNotes], ['Linked devices', settingsLinked], ['Settings', settingsMain]
+['My notes', openMyNotes], ['Linked devices', settingsLinked], ['Status privacy', () => { openSettings(); settingsStatusPrivacy(); }], ['Settings', settingsMain]
 ];
 menuEl.innerHTML = '';
 for (const [t, fn] of menuItems) {
@@ -6766,7 +6766,6 @@ let html = '<div class="hc-stories">';
 html += mine.length
 ? row('mine', 'My status', `${mine.length} update${mine.length > 1 ? 's' : ''} \u00b7 for 24 hours`, null, 'M', meProfile && meProfile.avatar_data, mine.length > 0)
 : row('add', 'Add status', 'Text, photo or video', null, '+', meProfile && meProfile.avatar_data, false);
-html += row('priv', 'Status privacy', 'Hide status from or only share with', null, 'P', null, false);
 
 const ids = Object.keys(groups);
 html += ids.length ? ids.map((id) => row('u:' + id, nameOf(id), `${groups[id].length} update`, null, (nameOf(id) || '?')[0].toUpperCase(), (profCache[id] || {}).avatar_data, true)).join('') : '<div class="hc-sempty">No updates yet</div>';
@@ -6779,7 +6778,6 @@ $('hc-statusview').querySelectorAll('.hc-srow').forEach((el) => {
 el.onclick = () => {
 const k = el.dataset.k;
 if (k === 'add') return openStatusPicker();
-if (k === 'priv') { openSettings(); settingsStatusPrivacy(); return; }
 if (k === 'mine') return openViewer(me.id);
 openViewer(k.slice(2));
 };
