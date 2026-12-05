@@ -4465,9 +4465,6 @@ const { error } = await sb.from('profiles').update({ allow_nudge: v }).eq('id', 
 if (error) { if (error.message !== 'offline') toast("Couldn't save. Try again"); return false; }
 meProfile.allow_nudge = v; setFlag('hc-nudge', v ? null : '0');
 }));
-const srow = field('div', { className: 'hc-tg' });
-srow.append(field('span', { textContent: 'Status privacy' }), btn('Edit', settingsStatusPrivacy));
-body.appendChild(srow);
 body.appendChild(field('div', { textContent: 'Blocked contacts', style: 'font-weight:600;margin-top:8px;color:#e53935 !important' }));
 const blocked = Object.keys(localStorage).filter((k) => k.startsWith('hc-block:'));
 if (!blocked.length) body.appendChild(field('div', { textContent: 'No blocked contacts' }));
@@ -6769,6 +6766,7 @@ let html = '<div class="hc-stories">';
 html += mine.length
 ? row('mine', 'My status', `${mine.length} update${mine.length > 1 ? 's' : ''} \u00b7 for 24 hours`, null, 'M', meProfile && meProfile.avatar_data, mine.length > 0)
 : row('add', 'Add status', 'Text, photo or video', null, '+', meProfile && meProfile.avatar_data, false);
+html += row('priv', 'Status privacy', 'Hide status from or only share with', null, 'P', null, false);
 
 const ids = Object.keys(groups);
 html += ids.length ? ids.map((id) => row('u:' + id, nameOf(id), `${groups[id].length} update`, null, (nameOf(id) || '?')[0].toUpperCase(), (profCache[id] || {}).avatar_data, true)).join('') : '<div class="hc-sempty">No updates yet</div>';
@@ -6781,6 +6779,7 @@ $('hc-statusview').querySelectorAll('.hc-srow').forEach((el) => {
 el.onclick = () => {
 const k = el.dataset.k;
 if (k === 'add') return openStatusPicker();
+if (k === 'priv') { openSettings(); settingsStatusPrivacy(); return; }
 if (k === 'mine') return openViewer(me.id);
 openViewer(k.slice(2));
 };
