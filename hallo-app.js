@@ -4900,14 +4900,14 @@ draw(); upd();
 }
 const menuItems = [
 ['New group', openNewGroup], ['Starred messages', openStarred],
-['My notes', openMyNotes], ['Linked devices', settingsLinked], ['Status privacy', () => { openSettings(); settingsStatusPrivacy(); }], ['Settings', settingsMain]
+['My notes', openMyNotes], ['Linked devices', settingsLinked], ['Status privacy', () => { openSettings(); settingsStatusPrivacy(); }], ['Clear call log', () => window.clearCallLog()], ['Settings', settingsMain]
 ];
 menuEl.innerHTML = '';
 for (const [t, fn] of menuItems) {
 const it = document.createElement('div');
 it.className = 'hc-mi';
 it.textContent = t;
-it.onclick = (e) => { e.stopPropagation(); if (t === 'New group' || t === 'Invite a friend' || t === 'Logout' || t === 'My notes') { menuEl.classList.add('hc-hide'); fn(); } else openFrom(fn)(); };
+it.onclick = (e) => { e.stopPropagation(); if (t === 'New group' || t === 'Invite a friend' || t === 'Logout' || t === 'My notes' || t === 'Clear call log') { menuEl.classList.add('hc-hide'); fn(); } else openFrom(fn)(); };
 menuEl.appendChild(it);
 }
 $('hc-menu-btn').onclick = (e) => {
@@ -4915,7 +4915,12 @@ e.stopPropagation();
 menuEl.classList.toggle('hc-hide');
 const sv = $('hc-statusview');
 const onStatus = !!(sv && sv.getClientRects().length > 0);
-menuEl.querySelectorAll('.hc-mi').forEach((x) => { if (x.textContent === 'Status privacy') x.style.display = onStatus ? '' : 'none'; });
+const fab = document.querySelector('.hc-cfab');
+const onCalls = !!(fab && fab.getClientRects().length > 0);
+menuEl.querySelectorAll('.hc-mi').forEach((x) => {
+if (x.textContent === 'Status privacy') x.style.display = onStatus ? '' : 'none';
+if (x.textContent === 'Clear call log') x.style.display = onCalls ? '' : 'none';
+});
 };
 document.addEventListener('click', (e) => { if (!menuEl.contains(e.target)) menuEl.classList.add('hc-hide'); });
 const st4 = document.createElement('style');
@@ -6663,7 +6668,7 @@ async function loadCalls() {
   cv.append(hd, sr, list, fab);
   const note = (t) => list.append(field('div', { className: 'hc-pnote', textContent: t }));
   if (!navigator.onLine) return note('No internet connection');
-  const { data, error } = await sb.from('calls').select('id,caller_id,callee_id,kind,status,created_at,answered_at').or('caller_id.eq.' + me.id + ',callee_id.eq.' + me.id).order('created_at', { ascending: false }).limit(50);
+  const { data, error } = await sb.from('calls').select('id,caller_id,callee_id,kind,status,created_at,answered_at').or('caller_id.eq.' + me.id + ',callee_id.eq.' + me.id).gt('created_at', localStorage.getItem('hc-calls-cleared') || '1970-01-01T00:00:00Z').order('created_at', { ascending: false }).limit(50);
   if (error || !data) return note("Couldn't load calls. Check your internet and open this tab again.");
   if (!data.length) return note('No calls yet. Tap the call button to start one.');
   const ids = [...new Set(data.flatMap((c) => [c.caller_id, c.callee_id]))].filter((x) => x !== me.id);
@@ -6684,6 +6689,12 @@ async function loadCalls() {
     list.appendChild(row);
   });
 }
+async function clearCallLog() {
+if (!(await askConfirm('Clear call log? Calls will be removed from this device.', 'Clear', true))) return;
+localStorage.setItem('hc-calls-cleared', new Date().toISOString());
+loadCalls();
+}
+window.clearCallLog = clearCallLog;
 })();
 // ---------- Status ----------
 { const st = document.createElement('style'); st.textContent = '.hc-fabs{position:fixed;right:18px;bottom:92px;display:flex;flex-direction:column;align-items:center;gap:14px;z-index:5}.hc-fab{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;border:0;padding:0;background:#eef3f6;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer}.hc-fab-main{width:58px;height:58px;background:#1ca7e8}'; document.head.appendChild(st); }
