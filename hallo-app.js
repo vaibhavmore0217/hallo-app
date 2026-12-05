@@ -4910,7 +4910,13 @@ it.textContent = t;
 it.onclick = (e) => { e.stopPropagation(); if (t === 'New group' || t === 'Invite a friend' || t === 'Logout' || t === 'My notes') { menuEl.classList.add('hc-hide'); fn(); } else openFrom(fn)(); };
 menuEl.appendChild(it);
 }
-$('hc-menu-btn').onclick = (e) => { e.stopPropagation(); menuEl.classList.toggle('hc-hide'); };
+$('hc-menu-btn').onclick = (e) => {
+e.stopPropagation();
+menuEl.classList.toggle('hc-hide');
+const sv = $('hc-statusview');
+const onStatus = !!(sv && sv.offsetParent !== null);
+menuEl.querySelectorAll('.hc-mi').forEach((x) => { if (x.textContent === 'Status privacy') x.style.display = onStatus ? '' : 'none'; });
+};
 document.addEventListener('click', (e) => { if (!menuEl.contains(e.target)) menuEl.classList.add('hc-hide'); });
 const st4 = document.createElement('style');
 st4.textContent = '#hc #hc-menu{position:fixed;top:56px;right:8px;z-index:99995;background:#fff;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.18);min-width:190px;padding:6px 0;overflow:hidden}#hc #hc-menu.hc-hide{display:none}.hc-mi{padding:12px 18px;font-size:15px;color:#1d2330;cursor:pointer}.hc-mi:hover{background:#f0f6fb}';
