@@ -4914,7 +4914,7 @@ $('hc-menu-btn').onclick = (e) => {
 e.stopPropagation();
 menuEl.classList.toggle('hc-hide');
 const sv = $('hc-statusview');
-const onStatus = !!(sv && sv.offsetParent !== null);
+const onStatus = !!(sv && sv.getClientRects().length > 0);
 menuEl.querySelectorAll('.hc-mi').forEach((x) => { if (x.textContent === 'Status privacy') x.style.display = onStatus ? '' : 'none'; });
 };
 document.addEventListener('click', (e) => { if (!menuEl.contains(e.target)) menuEl.classList.add('hc-hide'); });
