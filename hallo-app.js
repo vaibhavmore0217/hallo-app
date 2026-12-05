@@ -4900,14 +4900,14 @@ draw(); upd();
 }
 const menuItems = [
 ['New group', openNewGroup], ['Starred messages', openStarred],
-['My notes', openMyNotes], ['Linked devices', settingsLinked], ['Status privacy', () => { openSettings(); settingsStatusPrivacy(); }], ['Clear call log', () => window.clearCallLog()], ['Settings', settingsMain]
+['My notes', openMyNotes], ['Linked devices', settingsLinked], ['Status privacy', () => { openSettings(); settingsStatusPrivacy(); }], ['Settings', settingsMain]
 ];
 menuEl.innerHTML = '';
 for (const [t, fn] of menuItems) {
 const it = document.createElement('div');
 it.className = 'hc-mi';
 it.textContent = t;
-it.onclick = (e) => { e.stopPropagation(); if (t === 'New group' || t === 'Invite a friend' || t === 'Logout' || t === 'My notes' || t === 'Clear call log') { menuEl.classList.add('hc-hide'); fn(); } else openFrom(fn)(); };
+it.onclick = (e) => { e.stopPropagation(); if (t === 'New group' || t === 'Invite a friend' || t === 'Logout' || t === 'My notes') { menuEl.classList.add('hc-hide'); fn(); } else openFrom(fn)(); };
 menuEl.appendChild(it);
 }
 $('hc-menu-btn').onclick = (e) => {
@@ -4915,11 +4915,8 @@ e.stopPropagation();
 menuEl.classList.toggle('hc-hide');
 const sv = $('hc-statusview');
 const onStatus = !!(sv && sv.getClientRects().length > 0);
-const fab = document.querySelector('.hc-cfab');
-const onCalls = !!(fab && fab.getClientRects().length > 0);
 menuEl.querySelectorAll('.hc-mi').forEach((x) => {
 if (x.textContent === 'Status privacy') x.style.display = onStatus ? '' : 'none';
-if (x.textContent === 'Clear call log') x.style.display = onCalls ? '' : 'none';
 });
 };
 document.addEventListener('click', (e) => { if (!menuEl.contains(e.target)) menuEl.classList.add('hc-hide'); });
@@ -6657,6 +6654,26 @@ function openPicker() {
   };
   q.oninput = draw; draw();
 }
+function callMoreBtn() {
+const pop = field('div');
+pop.className = 'hc-hide';
+pop.style.cssText = 'position:fixed;background:#fff;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;z-index:9999;min-width:170px';
+const item = field('button', { type: 'button', textContent: 'Clear call log' });
+item.style.cssText = 'display:block;width:100%;text-align:left;background:none;border:0;padding:12px 14px;font:inherit;color:#111;cursor:pointer';
+item.onclick = (ev) => { ev.stopPropagation(); pop.classList.add('hc-hide'); clearCallLog(); };
+pop.append(item);
+document.body.appendChild(pop);
+const btnEl = iconBtn('<path d="M12 5h.01M12 12h.01M12 19h.01"/>', 'More', (ev) => {
+if (ev) ev.stopPropagation();
+if (!pop.classList.contains('hc-hide')) { pop.classList.add('hc-hide'); return; }
+const r = btnEl.getBoundingClientRect();
+pop.style.top = (r.bottom + 6) + 'px';
+pop.style.right = (window.innerWidth - r.right) + 'px';
+pop.classList.remove('hc-hide');
+setTimeout(() => document.addEventListener('click', () => pop.classList.add('hc-hide'), { once: true }), 0);
+});
+return btnEl;
+}
 async function loadCalls() {
   cv.replaceChildren();
   const hd = field('div', { className: 'hc-chd' }), sr = field('input', { className: 'hc-csr', placeholder: 'Search calls', maxLength: 40, type: 'text' }), list = field('div');
@@ -6665,6 +6682,7 @@ async function loadCalls() {
   sr.oninput = filt;
   hd.append(field('b', { textContent: 'Calls' }), iconBtn('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', 'Search calls', () => { const on = sr.style.display === 'none'; sr.style.display = on ? '' : 'none'; if (on) sr.focus(); else { sr.value = ''; filt(); } }));
   const fab = field('button', { type: 'button', className: 'hc-cfab' }); fab.setAttribute('aria-label', 'New call'); fab.innerHTML = svg2('<path d="' + ICO.call + '"/><path d="M19 3v6M16 6h6"/>', 26); fab.onclick = openPicker;
+  hd.append(callMoreBtn());
   cv.append(hd, sr, list, fab);
   const note = (t) => list.append(field('div', { className: 'hc-pnote', textContent: t }));
   if (!navigator.onLine) return note('No internet connection');
