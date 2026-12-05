@@ -4465,6 +4465,9 @@ const { error } = await sb.from('profiles').update({ allow_nudge: v }).eq('id', 
 if (error) { if (error.message !== 'offline') toast("Couldn't save. Try again"); return false; }
 meProfile.allow_nudge = v; setFlag('hc-nudge', v ? null : '0');
 }));
+const srow = field('div', { className: 'hc-tg' });
+srow.append(field('span', { textContent: 'Status privacy' }), btn('Edit', settingsStatusPrivacy));
+body.appendChild(srow);
 body.appendChild(field('div', { textContent: 'Blocked contacts', style: 'font-weight:600;margin-top:8px;color:#e53935 !important' }));
 const blocked = Object.keys(localStorage).filter((k) => k.startsWith('hc-block:'));
 if (!blocked.length) body.appendChild(field('div', { textContent: 'No blocked contacts' }));
@@ -6701,12 +6704,60 @@ if (ids.length) {
 const { data: ps } = await sb.from('profiles').select('id,display_name,username,avatar_data').in('id', ids);
 (ps || []).forEach((p) => { profCache[p.id] = p; });
 }
+const { data: au } = ids.length ? await sb.from('status_audience').select('owner_id,mode,viewer_ids').in('owner_id', ids) : { data: [] };
+const am = {};
+(au || []).forEach((a) => { am[a.owner_id] = { mode: a.mode, ids: a.viewer_ids || [] }; });
+allStatuses = allStatuses.filter((s) => s.user_id === me.id || !am[s.user_id] || canSeeStatus(am[s.user_id]));
 }
 const profCache = {};
 function nameOf(id) {
 if (id === me.id) return 'You';
 const p = profCache[id] || (convs.find((c) => c.other.id === id) || {}).other || {};
 return p.display_name || p.username || 'User';
+}
+// Status privacy: mode 'except' = hide status from ids (default: all contacts), 'only' = share only with ids.
+// Real enforcement is the statuses RLS policy (see sql/status_audience.sql); this is the UI filter.
+let statusAud = { mode: 'except', ids: [] };
+async function loadStatusAud() {
+if (!navigator.onLine) return;
+const { data } = await sb.from('status_audience').select('mode,viewer_ids').eq('owner_id', me.id).maybeSingle();
+if (data) statusAud = { mode: data.mode, ids: data.viewer_ids || [] };
+}
+async function saveStatusAud(next) {
+const { error } = await sb.from('status_audience').upsert({ owner_id: me.id, mode: next.mode, viewer_ids: next.ids });
+if (error) { toast("Couldn't save. Try again"); return false; }
+statusAud = next; return true;
+}
+function canSeeStatus(aud) {
+const listed = aud.ids.includes(me.id);
+return aud.mode === 'only' ? listed : !listed;
+}
+async function settingsStatusPrivacy() {
+sPanel.innerHTML = '';
+sPanel.appendChild(sHead('Status privacy', settingsPrivacy));
+const body = sBody();
+await loadStatusAud();
+const modeRow = field('div', { className: 'hc-tg' });
+const setMode = async (m) => { if (await saveStatusAud({ mode: m, ids: statusAud.ids })) settingsStatusPrivacy(); };
+modeRow.append(
+btn((statusAud.mode === 'except' ? '\u2714 ' : '') + 'Hide status from', () => setMode('except')),
+btn((statusAud.mode === 'only' ? '\u2714 ' : '') + 'Only share with', () => setMode('only')));
+body.appendChild(modeRow);
+const list = (convs || []).filter((c) => !c.is_group && c.other && c.other.id && c.other.id !== me.id);
+if (!list.length) body.appendChild(field('div', { textContent: 'No contacts yet' }));
+list.forEach((c) => {
+const row = field('label', { className: 'hc-tg' });
+const cb = document.createElement('input');
+cb.type = 'checkbox';
+cb.checked = statusAud.ids.includes(c.other.id);
+cb.onchange = async () => {
+const ids = cb.checked ? [...statusAud.ids, c.other.id] : statusAud.ids.filter((x) => x !== c.other.id);
+if (!(await saveStatusAud({ mode: statusAud.mode, ids }))) cb.checked = !cb.checked;
+};
+row.append(cb, field('span', { textContent: c.other.display_name || c.other.username || 'User' }));
+body.appendChild(row);
+});
+sPanel.appendChild(body);
 }
 async function renderStatusList() {
 await loadStatuses();
