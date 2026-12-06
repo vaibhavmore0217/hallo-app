@@ -1,6 +1,8 @@
 // App version shown in UI. Keep equal to versionName in build.gradle.kts.
 const APP_VERSION_NAME = '1.1';
 const PHI = {
+'star': '<path d="M243,96a20.33,20.33,0,0,0-17.74-14l-56.59-4.57L146.83,24.62a20.36,20.36,0,0,0-37.66,0L87.35,77.44,30.76,82A20.45,20.45,0,0,0,19.1,117.88l43.18,37.24-13.2,55.7A20.37,20.37,0,0,0,79.57,233L128,203.19,176.43,233a20.39,20.39,0,0,0,30.49-22.15l-13.2-55.7,43.18-37.24A20.43,20.43,0,0,0,243,96ZM172.53,141.7a12,12,0,0,0-3.84,11.86L181.58,208l-47.29-29.08a12,12,0,0,0-12.58,0L74.42,208l12.89-54.4a12,12,0,0,0-3.84-11.86L41.2,105.24l55.4-4.47a12,12,0,0,0,10.13-7.38L128,41.89l21.27,51.5a12,12,0,0,0,10.13,7.38l55.4,4.47Z"/>',
+'arrow-bend-up-left': '<path d="M236,200a12,12,0,0,1-24,0,84.09,84.09,0,0,0-84-84H61l27.52,27.51a12,12,0,0,1-17,17l-48-48a12,12,0,0,1,0-17l48-48a12,12,0,0,1,17,17L61,92h67A108.12,108.12,0,0,1,236,200Z"/>',
 'archive': '<path d="M224,44H32A20,20,0,0,0,12,64V88a20,20,0,0,0,16,19.6V192a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V107.6A20,20,0,0,0,244,88V64A20,20,0,0,0,224,44ZM36,68H220V84H36ZM52,188V108H204v80Zm112-52a12,12,0,0,1-12,12H104a12,12,0,0,1,0-24h48A12,12,0,0,1,164,136Z"/>',
 'at': '<path d="M128,20a108,108,0,0,0,0,216c22.27,0,45.69-6.73,62.64-18a12,12,0,1,0-13.29-20c-13,8.63-31.89,14-49.35,14a84,84,0,1,1,84-84c0,9.29-1.67,17.08-4.69,21.95-2.64,4.24-6,6.05-11.31,6.05s-8.67-1.81-11.31-6.05c-3-4.87-4.69-12.66-4.69-21.95V88a12,12,0,0,0-23.49-3.46,52,52,0,1,0,8.86,79.57C172.3,174.3,182.81,180,196,180c24.67,0,40-19.92,40-52A108.12,108.12,0,0,0,128,20Zm0,136a28,28,0,1,1,28-28A28,28,0,0,1,128,156Z"/>',
 'link': '<path d="M117.18,188.74a12,12,0,0,1,0,17l-5.12,5.12A58.26,58.26,0,0,1,70.6,228h0A58.62,58.62,0,0,1,29.14,127.92L63.89,93.17a58.64,58.64,0,0,1,98.56,28.11,12,12,0,1,1-23.37,5.44,34.65,34.65,0,0,0-58.22-16.58L46.11,144.89A34.62,34.62,0,0,0,70.57,204h0a34.41,34.41,0,0,0,24.49-10.14l5.11-5.12A12,12,0,0,1,117.18,188.74ZM226.83,45.17a58.65,58.65,0,0,0-82.93,0l-5.11,5.11a12,12,0,0,0,17,17l5.12-5.12a34.63,34.63,0,1,1,49,49L175.1,145.86A34.39,34.39,0,0,1,150.61,156h0a34.63,34.63,0,0,1-33.69-26.72,12,12,0,0,0-23.38,5.44A58.64,58.64,0,0,0,150.56,180h.05a58.28,58.28,0,0,0,41.47-17.17l34.75-34.75a58.62,58.62,0,0,0,0-82.91Z"/>',
@@ -1228,7 +1230,7 @@ function drawChips() {
   nc.innerHTML = phIc('chat-circle-text', 26);
   nc.onclick = () => {
     const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:100600;background:#e9edfb;display:flex;flex-direction:column;font-family:Poppins,system-ui,sans-serif;color:#111';
-    const hd = document.createElement('div'); hd.className = 'hc-top'; hd.style.cssText = 'display:flex;align-items:center;gap:12px;padding:0 14px;color:#fff;font-size:18px;font-weight:700;flex:0 0 auto';
+    const hd = document.createElement('div'); hd.className = 'hc-top'; hd.style.cssText = 'display:flex;align-items:center;gap:12px;padding:0 14px;min-height:56px;background:var(--hc-ac,#1ca7e8);color:#fff;font-size:18px;font-weight:700;flex:0 0 auto';
     const bk = document.createElement('button'); bk.type = 'button'; bk.innerHTML = phIc('caret-left', 22, '#fff'); bk.setAttribute('aria-label', 'Back'); bk.style.cssText = 'background:rgba(255,255,255,.22);border:none;width:36px;height:36px;border-radius:50%;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:none'; bk.onclick = () => o.remove();
     const ti = document.createElement('span'); ti.textContent = 'New chat'; hd.append(bk, ti);
     const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 40; inp.placeholder = 'Search username'; inp.autocomplete = 'off'; inp.style.cssText = 'margin:14px;border:0;border-radius:999px;padding:12px 18px;font-size:15px;background:#f4f6fd;color:#111;outline:0;box-shadow:inset 4px 4px 9px rgba(120,134,175,.3),inset -4px -4px 9px rgba(255,255,255,.9);flex:0 0 auto';
@@ -1306,7 +1308,7 @@ const chats = convs.filter((c) => c.other && c.other.id !== me.id && !isBlocked(
 const have = new Set(chats.map((c) => c.other.id));
 const ppl = (data || []).filter((p) => !have.has(p.id));
 let h = '';
-if (chats.length) h += hd('Chats') + chats.map((c) => `<div class="hc-conv" data-cid="${esc(c.id)}"><div class="hc-av">${ini(nm(c))}</div><div><div class="hc-cname">${hl(nm(c))}</div><div class="hc-cprev">@${esc(c.other.username || '')}</div></div></div>`).join('');
+if (chats.length) h += hd('Chats') + chats.map((c) => `<div class="hc-conv" data-cid="${esc(c.id)}"><div class="hc-av">${ini(nm(c))}</div><div><div class="hc-cname">${hl(nm(c))}</div><div class="hc-cprev">${c.is_group ? 'Group' : '@' + esc(c.other.username || '')}</div></div></div>`).join('');
 if (ppl.length) h += hd('People') + ppl.map((p) => `<div class="hc-conv" data-uid="${p.id}" data-un="${esc(p.username)}"><div class="hc-av">${ini(p.display_name || p.username)}</div><div><div class="hc-cname">${esc(p.display_name || p.username)}</div><div class="hc-cprev">@${esc(p.username)}</div></div></div>`).join('');
 box.innerHTML = h;
 let mh = '';
@@ -2553,14 +2555,14 @@ bar.id = 'hc-replybar';
 $('hc-compose').before(bar);
 }
 bar.innerHTML = '';
-const t = replyTo ? '\u{21a9} ' + (replyTo.body && replyTo.body.charAt(0) === '{' ? 'Photos' : (replyTo.body || 'Photo')) : editing ? '\u{270e} Editing message' : '';
+const t = replyTo ? (replyTo.body && replyTo.body.charAt(0) === '{' ? 'Photos' : (replyTo.body || 'Photo')) : editing ? 'Editing message' : '';
 if (!t) { bar.style.display = 'none'; return; }
 bar.style.display = 'flex';
 const s = document.createElement('span');
 s.className = 'hc-rbt';
-s.textContent = t;
-const x = document.createElement('button');
-x.textContent = '\u{2715}';
+s.innerHTML = phIc(replyTo ? 'arrow-bend-up-left' : 'pencil-simple', 16, null, 'style="vertical-align:-3px;margin-right:6px"'); s.append(document.createTextNode(t));
+const x = document.createElement('button'); x.setAttribute('aria-label', 'Cancel');
+x.innerHTML = phIc('x', 18);
 x.onclick = () => { replyTo = null; if (editing) { editing = null; $('hc-input').value = ''; } renderReplyBar(); };
 bar.append(s, x);
 }
@@ -2817,7 +2819,7 @@ const dot = mk('div', 'width:22px;height:22px;border-radius:50%;border:2px solid
 r.append(dot, mk('span', 'font-weight:600;font-size:14px;', c.other.display_name || c.other.username || 'User'));
 const done = inGroup.has(c.other.id);
 if (done) { r.style.opacity = '.65'; r.style.cursor = 'default'; dot.style.background = '#bfe6f8'; dot.innerHTML = phIc('check', 14); r.append(mk('span', 'margin-left:auto;font-size:12px;color:#5a6b78;font-weight:600;', 'Already added')); }
-r.onclick = () => { if (done) return; if (sel.has(c.other.id)) sel.delete(c.other.id); else { if (inGroup.size + sel.size >= 200) { toast('Maximum 200 members'); return; } sel.add(c.other.id); } const on = sel.has(c.other.id); dot.style.background = on ? '#1ca7e8' : '#fff'; dot.textContent = on ? '\u2713' : ''; go.style.opacity = sel.size ? '1' : '.5'; };
+r.onclick = () => { if (done) return; if (sel.has(c.other.id)) sel.delete(c.other.id); else { if (inGroup.size + sel.size >= 200) { toast('Maximum 200 members'); return; } sel.add(c.other.id); } const on = sel.has(c.other.id); dot.style.background = on ? '#1ca7e8' : '#fff'; dot.innerHTML = on ? phIc('check', 14, '#fff') : ''; go.style.opacity = sel.size ? '1' : '.5'; };
 pl.append(r);
 }
 go.onclick = async () => { if (!sel.size) return; if (await run(sb.rpc('add_group_members', { p_cid: cid, p_ids: [...sel] }))) { po.remove(); toast('Members added'); redraw(); } };
@@ -3390,7 +3392,7 @@ st.textContent = ':root{--hc-ac:' + A + '}#hc .hc-top,#hc .hc-chathead,#hc-selba
 '#hc input[type=checkbox]:checked,#hc-settings input[type=checkbox]:checked,#hc-act input[type=checkbox]:checked,#hc-prof input[type=checkbox]:checked{background:' + A + ' !important}' +
 '#hc .hc-b.me{background:' + '#dcf8c6' + ' !important' + (dk ? ';color:#e9edef' : '') + '}';
 }
-function openWallPicker() { const L = [['img', 'Gallery']].concat(Object.keys(SVGW).map((k) => [k, SVGW[k].n])); let i = L.findIndex((x) => x[0] === getSet().wall); if (i < 0) i = 0; const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:100030;background:#fff;display:flex;flex-direction:column;font-family:Poppins,system-ui,sans-serif'; const head = document.createElement('div'); head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:12px 14px;color:#fff;font-weight:700;background:#1ca7e8'; const ttl = document.createElement('span'); ttl.textContent = 'Wallpaper'; const x = document.createElement('button'); x.textContent = 'X'; x.style.cssText = 'background:none;border:0;color:#fff;font-weight:700;font-size:16px'; x.onclick = () => ov.remove(); head.append(ttl, x); const stage = document.createElement('div'); stage.style.cssText = 'flex:1;position:relative;overflow:hidden'; const bIn = document.createElement('div'); bIn.textContent = 'Hey! How are you?'; bIn.style.cssText = 'position:absolute;top:30%;left:16px;background:#fff;padding:10px 14px;border-radius:14px;box-shadow:0 3px 8px rgba(0,0,0,.15)'; const bOut = document.createElement('div'); bOut.textContent = 'Tap Apply to use it everywhere'; bOut.style.cssText = 'position:absolute;top:50%;right:16px;background:#1ca7e8;color:#fff;padding:10px 14px;border-radius:14px;box-shadow:0 3px 8px rgba(0,0,0,.15)'; stage.append(bIn, bOut); const bar = document.createElement('div'); bar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:10px 14px'; const mk = (t) => { const b = document.createElement('button'); b.textContent = t; b.style.cssText = 'width:44px;height:44px;border:0;border-radius:50%;background:#1ca7e8;color:#fff;font-size:20px;font-weight:700'; return b; }; const prev = mk('<'); const next = mk('>'); const lbl = document.createElement('span'); lbl.style.cssText = 'font-weight:700;color:#333'; bar.append(prev, lbl, next); const apply = document.createElement('button'); apply.textContent = 'Apply'; apply.style.cssText = 'margin:0 14px 14px;height:48px;border:0;border-radius:14px;background:#1ca7e8;color:#fff;font-weight:700;font-size:16px'; const show = () => { const k = L[i][0]; stage.style.background = k === 'img' ? '#e5ddd5' : (SVGW[k] ? svgBg(k) : k); lbl.textContent = L[i][1] + ' ' + (i + 1) + '/' + L.length; }; prev.onclick = () => { i = (i - 1 + L.length) % L.length; show(); }; next.onclick = () => { i = (i + 1) % L.length; show(); }; apply.onclick = () => { const k = L[i][0]; ov.remove(); if (k === 'img') { pickWallImage('__g'); return; } setSet('wall', k); toast('Wallpaper changed'); settingsChats(); }; apply.style.margin = '0'; apply.style.flex = '1'; const gal = document.createElement('button'); gal.textContent = 'Choose from gallery'; gal.style.cssText = 'flex:1;height:48px;border:0;border-radius:14px;background:#0b1d33;color:#fff;font-weight:700;font-size:14px'; gal.onclick = () => { ov.remove(); pickWallImage('__g'); }; const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:10px;margin:0 14px 14px'; row.append(gal, apply); ov.append(head, stage, bar, row); show(); document.body.appendChild(ov); } function openThemePreview() {
+function openWallPicker() { const L = [['img', 'Gallery']].concat(Object.keys(SVGW).map((k) => [k, SVGW[k].n])); let i = L.findIndex((x) => x[0] === getSet().wall); if (i < 0) i = 0; const ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:100030;background:#fff;display:flex;flex-direction:column;font-family:Poppins,system-ui,sans-serif'; const head = document.createElement('div'); head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:12px 14px;color:#fff;font-weight:700;background:#1ca7e8'; const ttl = document.createElement('span'); ttl.textContent = 'Wallpaper'; const x = document.createElement('button'); x.setAttribute('aria-label', 'Close'); x.innerHTML = phIc('x', 22); x.style.cssText = 'background:none;border:0;color:#fff;font-weight:700;font-size:16px'; x.onclick = () => ov.remove(); head.append(ttl, x); const stage = document.createElement('div'); stage.style.cssText = 'flex:1;position:relative;overflow:hidden'; const bIn = document.createElement('div'); bIn.textContent = 'Hey! How are you?'; bIn.style.cssText = 'position:absolute;top:30%;left:16px;background:#fff;padding:10px 14px;border-radius:14px;box-shadow:0 3px 8px rgba(0,0,0,.15)'; const bOut = document.createElement('div'); bOut.textContent = 'Tap Apply to use it everywhere'; bOut.style.cssText = 'position:absolute;top:50%;right:16px;background:#1ca7e8;color:#fff;padding:10px 14px;border-radius:14px;box-shadow:0 3px 8px rgba(0,0,0,.15)'; stage.append(bIn, bOut); const bar = document.createElement('div'); bar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:10px 14px'; const mk = (t) => { const b = document.createElement('button'); b.textContent = t; b.style.cssText = 'width:44px;height:44px;border:0;border-radius:50%;background:#1ca7e8;color:#fff;font-size:20px;font-weight:700'; return b; }; const prev = mk('<'); const next = mk('>'); const lbl = document.createElement('span'); lbl.style.cssText = 'font-weight:700;color:#333'; bar.append(prev, lbl, next); const apply = document.createElement('button'); apply.textContent = 'Apply'; apply.style.cssText = 'margin:0 14px 14px;height:48px;border:0;border-radius:14px;background:#1ca7e8;color:#fff;font-weight:700;font-size:16px'; const show = () => { const k = L[i][0]; stage.style.background = k === 'img' ? '#e5ddd5' : (SVGW[k] ? svgBg(k) : k); lbl.textContent = L[i][1] + ' ' + (i + 1) + '/' + L.length; }; prev.onclick = () => { i = (i - 1 + L.length) % L.length; show(); }; next.onclick = () => { i = (i + 1) % L.length; show(); }; apply.onclick = () => { const k = L[i][0]; ov.remove(); if (k === 'img') { pickWallImage('__g'); return; } setSet('wall', k); toast('Wallpaper changed'); settingsChats(); }; apply.style.margin = '0'; apply.style.flex = '1'; const gal = document.createElement('button'); gal.textContent = 'Choose from gallery'; gal.style.cssText = 'flex:1;height:48px;border:0;border-radius:14px;background:#0b1d33;color:#fff;font-weight:700;font-size:14px'; gal.onclick = () => { ov.remove(); pickWallImage('__g'); }; const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:10px;margin:0 14px 14px'; row.append(gal, apply); ov.append(head, stage, bar, row); show(); document.body.appendChild(ov); } function openThemePreview() {
 if (document.getElementById('hc-themeprev')) return;
 let bk = Number(flag('hc-bstyle') || 2);
 const o = document.createElement('div');
@@ -3747,7 +3749,7 @@ const ICONS = {key:'key',lock:'lock',chat:'chat-circle-text',palette:'palette',b
 const svgIc = (n) => { const t = document.createElement('span'); t.innerHTML = phIc(n, 22, '#1ca7e8'); return t.firstChild; };
 const ic = field('span', { className: 'hc-ic3d' }); const ICON_T = { 'Password': 'key', 'Email address': 'mail', 'Security notifications': 'bell', 'Logged in devices': 'phone', 'Change phone number': 'phone', 'Log out': 'logout', 'Saved media': 'folder', 'Messages on this device': 'chat', 'Send feedback': 'info', 'App info': 'info', 'Notification tone': 'music', 'Two-step verification': 'shield', 'Database': 'db', 'Name': 'user', 'Links': 'link', 'About': 'info', 'Username': 'at', 'Mood': 'smiley' };
 const ICONX = {phone:'phone',logout:'sign-out',folder:'folder',music:'music-notes',info:'info'};
-const ik = ICON_T[title]; if (ik && !ICONS[ik]) ICONS[ik] = ICONX[ik]; const ik2 = ik || icon; if (ICONS[ik2]) ic.appendChild(svgIc(ICONS[ik2])); else ic.textContent = icon;
+const ik = ICON_T[title]; if (ik && !ICONS[ik]) ICONS[ik] = ICONX[ik]; const ik2 = ik || icon; if (ICONS[ik2]) ic.appendChild(svgIc(ICONS[ik2])); else if (PHI[icon]) ic.appendChild(svgIc(icon)); else ic.textContent = icon;
 const tx = field('div', { textContent: title });
 if (sub) tx.appendChild(field('small', { textContent: sub }));
 r.append(ic, tx);
@@ -3906,7 +3908,7 @@ if (!data.length) { body.appendChild(pnote('No security alerts yet.')); return; 
 body.appendChild(pnote('Alerts are also sent to your email. If something looks wrong, open Logged in devices and log that device out, then change your password.'));
 for (const e of data) {
 const warn = e.type === 'new_device' || e.type === 'blocked';
-body.appendChild(srow(warn ? '\u26a0\ufe0f' : '\u2705', ALERT_TITLE[e.type] || e.type, whenText(e.created_at) + (e.label ? ' \u00b7 ' + e.label : '') + (e.ip ? ' \u00b7 ' + String(e.ip).replace(/\/\d+$/, '') : ''), null));
+body.appendChild(srow(warn ? 'info' : 'check', ALERT_TITLE[e.type] || e.type, whenText(e.created_at) + (e.label ? ' \u00b7 ' + e.label : '') + (e.ip ? ' \u00b7 ' + String(e.ip).replace(/\/\d+$/, '') : ''), null));
 }
 body.appendChild(btn('Open Logged in devices', () => { _pBack = settingsAccount; settingsDevices(); }));
 sb.rpc('mark_alerts_seen').then(() => {});
@@ -3995,7 +3997,7 @@ const seen = {}, dupIds = {};
 const curDev = cur && cur.device_id;
 for (const d of data) { if (d.is_current || (curDev && d.device_id === curDev)) continue; const k = d.device_id || d.id; (dupIds[k] = dupIds[k] || []).push(d.id); if (!seen[k] || new Date(d.last_seen) > new Date(seen[k].last_seen)) seen[k] = d; }
 const others = Object.values(seen).sort((a, b) => new Date(b.last_seen) - new Date(a.last_seen));
-const dsec = (t, ic, col, n) => { const h = field('div', { className: 'hc-dsec' }); h.style.setProperty('--c', col); h.append(field('span', { textContent: ic }), field('b', { textContent: t })); if (typeof n === 'number') h.appendChild(field('em', { textContent: String(n) })); body.appendChild(h); };
+const dsec = (t, ic, col, n) => { const h = field('div', { className: 'hc-dsec' }); h.style.setProperty('--c', col); const hi = field('span', {}); hi.innerHTML = phIc(ic, 18, col); h.append(hi, field('b', { textContent: t })); if (typeof n === 'number') h.appendChild(field('em', { textContent: String(n) })); body.appendChild(h); };
 const isWeb = (d) => /^(Hallo Web|Web - )/.test(lbOf(d));
 const all = (cur ? [cur] : []).concat(others);
 const renderList = (title, ic, col, list, emptyMsg) => {
@@ -4042,12 +4044,12 @@ const sum = field('div', { className: 'hc-dsum' });
 const sl = field('div', { className: 'hc-dsl' });
 sl.append(field('strong', { textContent: 'Total logged in devices' }), field('small', { textContent: 'This account is logged in on ' + all.length + (all.length === 1 ? ' device' : ' devices') }));
 const sc = field('div', { className: 'hc-dsc' });
-sc.append(field('span', { textContent: '\ud83d\udc51 Primary: ' + cP }), field('span', { textContent: '\ud83d\udcf1 Secondary: ' + cS }), field('span', { textContent: '\ud83c\udf10 Hallo Web: ' + cW }));
+sc.append(field('span', { textContent: 'Primary: ' + cP }), field('span', { textContent: 'Secondary: ' + cS }), field('span', { textContent: 'Hallo Web: ' + cW }));
 sum.append(field('b', { textContent: String(all.length) }), sl, sc);
 body.appendChild(sum);
-renderList('Primary device', '\ud83d\udc51', '#22c55e', all.filter((d) => !isWeb(d) && d.is_primary), 'No primary device logged in.');
-renderList('Secondary devices', '\ud83d\udcf1', '#ca8a04', all.filter((d) => !isWeb(d) && !d.is_primary), 'No secondary device logged in.');
-renderList('Hallo Web devices', '\ud83c\udf10', '#3b82f6', all.filter(isWeb), 'No Hallo Web device logged in.');
+renderList('Primary device', 'phone', '#22c55e', all.filter((d) => !isWeb(d) && d.is_primary), 'No primary device logged in.');
+renderList('Secondary devices', 'phone-plus', '#ca8a04', all.filter((d) => !isWeb(d) && !d.is_primary), 'No secondary device logged in.');
+renderList('Hallo Web devices', 'link', '#3b82f6', all.filter(isWeb), 'No Hallo Web device logged in.');
 if (isPrimary && others.length) {
 const ab = field('button', { type: 'button', className: 'hc-devbtn', textContent: 'Log out all other devices' });
 ab.onclick = async () => {
@@ -4088,7 +4090,6 @@ const body = sBody();
 const media = srow('\ud83d\udcc1', 'Saved media', 'Calculating...', null);
 const msgs = srow('\ud83d\udcac', 'Messages on this device', 'Calculating...', null);
 body.append(ssec('On this device'), media, msgs, srow('\ud83d\uddc4\ufe0f', 'Database', nativeOK ? 'SQLite (on this phone)' : 'IndexedDB (browser storage)', null));
-body.append(field('div', { textContent: 'Chat history' }));
 sPanel.appendChild(body);
 try {
 const bl = await getAll('blobs'); let sz = 0; for (const x of bl) sz += (x && x.size) || 0;
@@ -4656,12 +4657,12 @@ body.appendChild(master);
 const opt = (icon, title, sub, label, fn) => {
 const r = field('div', { className: 'hc-tg' });
 const l = field('div', {});
-l.append(field('div', { textContent: icon + '  ' + title, style: 'font-weight:600' }), field('small', { textContent: sub, style: 'display:block;opacity:.7;font-size:12px;margin-top:2px' }));
+const tl = field('div', { style: 'font-weight:600;display:flex;align-items:center;gap:8px' }); tl.innerHTML = phIc(icon, 18, '#1ca7e8'); tl.append(title); l.append(tl, field('small', { textContent: sub, style: 'display:block;opacity:.7;font-size:12px;margin-top:2px' }));
 r.appendChild(l);
 if (label) r.appendChild(btn(label, fn));
 return r;
 };
-body.appendChild(opt('\ud83d\udd10', 'Authenticator app', fac ? 'On' : 'Not set up', fac ? 'Remove' : 'Set up', async () => {
+body.appendChild(opt('shield-check', 'Authenticator app', fac ? 'On' : 'Not set up', fac ? 'Remove' : 'Set up', async () => {
 if (fac) {
 if (!(await askConfirm('Remove authenticator app?', 'Remove', true))) return;
 const { error } = await sb.auth.mfa.unenroll({ factorId: fac.id });
@@ -4671,8 +4672,8 @@ settingsTwoStep(); return;
 if (await mfaEnroll()) { await saveTS(Object.assign({}, ts, { on: true })); }
 settingsTwoStep();
 }));
-body.appendChild(opt('\u2709\ufe0f', 'Email code', 'Always available as backup: ' + maskEmail(u && u.email), '', null));
-body.appendChild(opt('\u2753', 'Security questions', (ts.qa || []).length ? (ts.qa.length + ' questions saved') : 'Not set up', (ts.qa || []).length ? 'Change' : 'Set up', async () => { if (await qaSetup(ts)) settingsTwoStep(); }));
+body.appendChild(opt('envelope-simple', 'Email code', 'Always available as backup: ' + maskEmail(u && u.email), '', null));
+body.appendChild(opt('question', 'Security questions', (ts.qa || []).length ? (ts.qa.length + ' questions saved') : 'Not set up', (ts.qa || []).length ? 'Change' : 'Set up', async () => { if (await qaSetup(ts)) settingsTwoStep(); }));
 body.appendChild(field('div', { textContent: 'At login you can pick any method you have set up. If your authenticator app is not working, use the email code or security questions.', style: 'font-size:13px;opacity:.7;font-weight:400' }));
 }
 async function mfaEnroll() {
@@ -4822,7 +4823,7 @@ sPanel.appendChild(sHead('Notification tone', settingsNotif));
 const bd = sBody();
 let cur = 0; try { cur = AndroidApp.getNotifTone(); } catch (e) {}
 TONE_NAMES.forEach((nm, i) => {
-bd.appendChild(srow(i === cur ? '\u2705' : '\ud83c\udfb5', nm, i === 0 ? 'Phone default' : 'Tap to hear and select', () => {
+bd.appendChild(srow(i === cur ? 'check' : 'music-notes', nm, i === 0 ? 'Phone default' : 'Tap to hear and select', () => {
 try { AndroidApp.previewTone(i); AndroidApp.setNotifTone(i); } catch (e) {}
 setSet('tone', i); openTonePicker();
 }));
@@ -4940,7 +4941,7 @@ sPanel.appendChild(sHead('Linked devices', () => { sPanel.style.display = 'none'
 if (!navigator.onLine) return hcOffline('Linked devices', () => { sPanel.style.display = 'none'; });
 const body = sBody();
 sPanel.appendChild(body);
-body.appendChild(field('div', { style: 'text-align:center;font-size:42px;margin:18px 0 6px', textContent: '\ud83d\udcbb' }));
+{ const lk = field('div', { style: 'text-align:center;margin:18px 0 6px' }); lk.innerHTML = phIc('link', 42, '#1ca7e8'); body.appendChild(lk); }
 body.appendChild(field('div', { style: 'text-align:center;font-size:16px;color:#1d2330;margin-bottom:14px', textContent: 'Use Hallo on other devices. Link a computer or browser to this account.' }));
 body.appendChild(btn('Link a device', linkEnter, 'hc-pbtn hc-psave'));
 body.appendChild(ssec('Device status'));
@@ -5135,7 +5136,7 @@ if (!rows.length) { list.append(mk('div', 'text-align:center;color:#8a8f98;paddi
 for (const c of rows) {
 const r = mk('div', 'display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px;cursor:pointer;background:#fff;margin-bottom:6px;box-shadow:0 2px 6px rgba(0,60,100,.1);');
 const dot = mk('div', 'width:22px;height:22px;border-radius:50%;border:2px solid #1ca7e8;flex:0 0 auto;display:flex;align-items:center;justify-content:center;');
-const paint = () => { const on = picked.has(c.other.id); dot.style.background = on ? '#1ca7e8' : '#fff'; dot.textContent = on ? '\u2713' : ''; dot.style.color = '#fff'; dot.style.fontSize = '14px'; };
+const paint = () => { const on = picked.has(c.other.id); dot.style.background = on ? '#1ca7e8' : '#fff'; dot.innerHTML = on ? phIc('check', 14, '#fff') : ''; dot.style.color = '#fff'; dot.style.fontSize = '14px'; };
 paint();
 r.append(dot, mk('span', 'font-weight:600;font-size:14px;color:#1d2330;', c.other.display_name || c.other.username || 'User'));
 r.onclick = () => { if (picked.has(c.other.id)) picked.delete(c.other.id); else { if (picked.size >= MAXM) { toast('Maximum ' + MAXM + ' members'); return; } picked.add(c.other.id); } paint(); upd(); };
@@ -5196,7 +5197,7 @@ async function __fwd(m) {
 if (!m || m.deleted_at || m.view_once) { toast('This message cannot be forwarded'); return; }
 closeActions();
 const old = document.getElementById('hc-fwd'); if (old) old.remove();
-const list = (convs && convs.length) ? convs : await getAll('convs');
+const seenFw = new Set(); const list = ((convs && convs.length) ? convs : await getAll('convs')).filter((c) => { const k = c.is_group ? c.id : (c.other && c.other.id) || c.id; if (seenFw.has(k) || (!c.is_group && c.other && isBlocked(c.other.id))) return false; seenFw.add(k); return true; });
 const sel = new Set();
 const nm = (c) => (c.other && (c.other.display_name || c.other.username)) || 'Chat';
 const o = document.createElement('div'); o.id = 'hc-fwd';
@@ -5933,7 +5934,7 @@ function hczInit() {
   head.insertBefore(wrap, cb);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) hczPoll(); });
   setInterval(() => {
-    const ok = !!(me && openOther && !openOther.is_group && openOther.id && openCid);
+    const ok = !!(me && openOther && !openOther.is_group && openOther.id && openOther.id !== me.id && openCid);
     wrap.style.display = ok ? 'flex' : 'none'; cb.style.marginLeft = ok ? '4px' : 'auto'; const ps = document.getElementById('hc-peer-sub'); if (ps) ps.style.marginRight = ok ? '-126px' : '0';
     if (me) { if (hczCh && hczChId !== me.id) { sb.removeChannel(hczCh); hczCh = null; if (hczAk) { sb.removeChannel(hczAk); hczAk = null; } } hczSub(); }
   }, 1000);
@@ -6182,7 +6183,7 @@ mw.addEventListener('mouseup', pressEnd);
 mw.addEventListener('mouseleave', pressEnd); mw.addEventListener('mousemove', pressMove); mw.addEventListener('dragstart', (e) => e.preventDefault());
 mw.addEventListener('contextmenu', (e) => { if (e.target.closest('.hc-b[data-mid]')) e.preventDefault(); });
 // ---------- Selection mode (long press) + back handling ----------
-const IC = { x: 'x', block: 'prohibit', del: 'trash', bell: 'bell-slash', pin: 'push-pin', hide: 'eye', arch: 'archive', arch0: 'archive', dots: 'dots-three-vertical' };
+const IC = { x: 'x', reply: 'arrow-bend-up-left', star: 'star', fwd: 'share-fat', block: 'prohibit', del: 'trash', bell: 'bell-slash', pin: 'push-pin', hide: 'eye', arch: 'archive', arch0: 'archive', dots: 'dots-three-vertical' };
 const svg = (k) => phIc(IC[k], 24, '#fff');
 IC.reply = '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v3"/>';
 IC.fwd = '<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0-6 6v3"/>';
