@@ -1046,7 +1046,7 @@ function drawChips() {
   const mk = (f, t, l) => {
     const b = document.createElement('button'); b.type = 'button'; b.dataset.f = f; b.textContent = t; b.classList.toggle('on', f === chipF);
     b.onclick = () => { if (b._lp) { b._lp = 0; return; } chipF = f; drawChips(); renderList(); };
-    if (l) { let tm; const end = () => clearTimeout(tm); b.onpointerdown = () => { b._lp = 0; tm = setTimeout(() => { b._lp = 1; listMenu(l); }, 550); }; b.onpointerup = b.onpointerleave = b.onpointercancel = end; b.oncontextmenu = (e) => e.preventDefault(); }
+    if (l) { let tm; const end = () => clearTimeout(tm); b.onpointerdown = () => { b._lp = 0; tm = setTimeout(() => { b._lp = 1; listMenu(l); }, 550); }; b.onpointerup = b.onpointerleave = b.onpointercancel = end; b.oncontextmenu = (e) => { e.preventDefault(); if (!b._lp) { b._lp = 1; end(); listMenu(l); } }; }
     bar.appendChild(b); return b;
   };
   [['all', 'All'], ['unread', 'Unread'], ['fav', 'Favourites'], ['groups', 'Groups']].forEach((x) => mk(x[0], x[1]));
@@ -1056,7 +1056,7 @@ function drawChips() {
 (function () {
   const cv = document.getElementById('hc-convs'); if (!cv || document.getElementById('hc-chips')) return;
   const st = document.createElement('style');
-  st.textContent = '#hc #hc-chips{display:flex;gap:8px;padding:8px 14px 12px;overflow-x:auto}#hc #hc-chips button{flex:0 0 auto;padding:5px 12px;min-height:30px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;border-radius:999px;background:#fff;color:#58647a;font:600 12px Poppins,system-ui,sans-serif;cursor:pointer;box-shadow:3px 3px 7px rgba(120,134,175,.35),-2px -2px 6px rgba(255,255,255,.9);height:auto;width:auto;transition:transform .15s ease}#hc #hc-chips button:active{transform:scale(.95)}#hc #hc-chips button.on{background:var(--hc-ac,#1ca7e8);color:#fff;box-shadow:inset 2px 2px 5px rgba(0,60,100,.35),inset -2px -2px 5px rgba(255,255,255,.25)}body.hc-dark #hc #hc-chips button{background:#2a3942;color:#8696a0;box-shadow:3px 3px 7px rgba(0,0,0,.45),-2px -2px 6px rgba(255,255,255,.04)}body.hc-dark #hc #hc-chips button.on{background:var(--hc-ac,#1ca7e8);color:#fff;box-shadow:inset 2px 2px 5px rgba(0,60,100,.4),inset -2px -2px 5px rgba(255,255,255,.2)}';
+  st.textContent = '#hc #hc-chips{display:flex;gap:8px;padding:8px 14px 12px;overflow-x:auto}#hc #hc-chips button{flex:0 0 auto;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;padding:5px 12px;min-height:30px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;border-radius:999px;background:#fff;color:#58647a;font:600 12px Poppins,system-ui,sans-serif;cursor:pointer;box-shadow:3px 3px 7px rgba(120,134,175,.35),-2px -2px 6px rgba(255,255,255,.9);height:auto;width:auto;transition:transform .15s ease}#hc #hc-chips button:active{transform:scale(.95)}#hc #hc-chips button.on{background:var(--hc-ac,#1ca7e8);color:#fff;box-shadow:inset 2px 2px 5px rgba(0,60,100,.35),inset -2px -2px 5px rgba(255,255,255,.25)}body.hc-dark #hc #hc-chips button{background:#2a3942;color:#8696a0;box-shadow:3px 3px 7px rgba(0,0,0,.45),-2px -2px 6px rgba(255,255,255,.04)}body.hc-dark #hc #hc-chips button.on{background:var(--hc-ac,#1ca7e8);color:#fff;box-shadow:inset 2px 2px 5px rgba(0,60,100,.4),inset -2px -2px 5px rgba(255,255,255,.2)}';
   document.head.appendChild(st);
   const bar = document.createElement('div'); bar.id = 'hc-chips';
   cv.parentNode.insertBefore(bar, cv); drawChips();
