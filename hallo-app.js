@@ -1326,7 +1326,7 @@ if (!(await askPin('Chat lock', 'hc-lock:' + cid))) return;
 unlockedSet.add(cid);
 }
 openCid = cid; $('hc-input').value = drafts.get(cid) || ''; if (drafts.get(cid)) $('hc-input').dispatchEvent(new Event('input'));
-openOther = other;
+openOther = other; hcBlkUi();
 if (other.is_group) giLoad(cid).catch(() => {});
 lastFull = ''; lastFullCid = null; focusPending = cid; if (window.__updDisap) setTimeout(window.__updDisap, 0); seenBefore = new Date(flag('hc-seen:' + cid) || 0).getTime();
 loadSeen(other.id);
@@ -3008,7 +3008,7 @@ if (!(await askConfirm((bl ? 'Unblock ' : 'Block ') + (other.display_name || oth
 if (!(await hcBlockSet(other.id, !bl))) return;
 o.remove();
 setFlag('hc-block:' + other.id, bl ? null : '1');
-toast(bl ? 'Unblocked' : 'Blocked');
+toast(bl ? 'Unblocked' : 'Blocked'); hcBlkUi();
 }, true, HCI('block', 20))
 ); return dr; })()
 );
@@ -3041,11 +3041,27 @@ const hcNoNet = () => { toast('No internet connection'); return false; };
 const hcPrefSet = async (cid, patch) => { if (!navigator.onLine) return hcNoNet(); const { error } = await sb.from('chat_prefs').upsert({ user_id: me.id, conversation_id: cid, ...patch, updated_at: new Date().toISOString() }, { onConflict: 'user_id,conversation_id' }); if (error) { toast("Couldn't save. Try again"); return false; } return true; };
 const hcBlockSet = async (uid, block) => { if (!navigator.onLine) return hcNoNet(); const q = block ? sb.from('user_blocks').insert({ blocker_id: me.id, blocked_id: uid }) : sb.from('user_blocks').delete().eq('blocker_id', me.id).eq('blocked_id', uid); const { error } = await q; if (error) { toast("Couldn't save. Try again"); return false; } return true; };
 // pull server state into the local cache (other devices' blocks / disappearing / archive show up here)
-async function hcPullPrefs() { if (!me || !navigator.onLine) return; try { sb.rpc('blocked_me').then(({ data }) => { if (Array.isArray(data)) hcBlkMe = new Set(data); }, () => {}); const [b, c] = await Promise.all([sb.from('user_blocks').select('blocked_id').eq('blocker_id', me.id), sb.from('chat_prefs').select('conversation_id,archived,pinned,disappear_secs,pinned_message_id').eq('user_id', me.id)]); if (!b.error && b.data) { const ids = new Set(b.data.map((r) => r.blocked_id)); Object.keys(localStorage).filter((k) => k.startsWith('hc-block:')).forEach((k) => { if (!ids.has(k.slice(9))) localStorage.removeItem(k); }); ids.forEach((id) => setFlag('hc-block:' + id, '1')); } if (!c.error && c.data) { const seen = new Set(c.data.map((r) => r.conversation_id)); c.data.forEach((r) => { try { if (r.pinned_message_id) localStorage.setItem('hc-pin:' + r.conversation_id, r.pinned_message_id); else localStorage.removeItem('hc-pin:' + r.conversation_id); } catch (e) {} setFlag('hc-cpin:' + r.conversation_id, r.pinned ? '1' : null); setFlag('hc-arch:' + r.conversation_id, r.archived ? '1' : null); setFlag('hc-disap:' + r.conversation_id, r.disappear_secs ? String(r.disappear_secs) : null); }); Object.keys(localStorage).filter((k) => k.startsWith('hc-arch:') || k.startsWith('hc-disap:') || k.startsWith('hc-cpin:')).forEach((k) => { if (!seen.has(k.split(':')[1])) localStorage.removeItem(k); }); } if (window.renderList) renderList(); } catch (e) {} }
+async function hcPullPrefs() { if (!me || !navigator.onLine) return; try { sb.rpc('blocked_me').then(({ data }) => { if (Array.isArray(data)) hcBlkMe = new Set(data); }, () => {}); const [b, c] = await Promise.all([sb.from('user_blocks').select('blocked_id').eq('blocker_id', me.id), sb.from('chat_prefs').select('conversation_id,archived,pinned,disappear_secs,pinned_message_id').eq('user_id', me.id)]); if (!b.error && b.data) { const ids = new Set(b.data.map((r) => r.blocked_id)); Object.keys(localStorage).filter((k) => k.startsWith('hc-block:')).forEach((k) => { if (!ids.has(k.slice(9))) localStorage.removeItem(k); }); ids.forEach((id) => setFlag('hc-block:' + id, '1')); hcBlkUi(); } if (!c.error && c.data) { const seen = new Set(c.data.map((r) => r.conversation_id)); c.data.forEach((r) => { try { if (r.pinned_message_id) localStorage.setItem('hc-pin:' + r.conversation_id, r.pinned_message_id); else localStorage.removeItem('hc-pin:' + r.conversation_id); } catch (e) {} setFlag('hc-cpin:' + r.conversation_id, r.pinned ? '1' : null); setFlag('hc-arch:' + r.conversation_id, r.archived ? '1' : null); setFlag('hc-disap:' + r.conversation_id, r.disappear_secs ? String(r.disappear_secs) : null); }); Object.keys(localStorage).filter((k) => k.startsWith('hc-arch:') || k.startsWith('hc-disap:') || k.startsWith('hc-cpin:')).forEach((k) => { if (!seen.has(k.split(':')[1])) localStorage.removeItem(k); }); } if (window.renderList) renderList(); } catch (e) {} }
 window.addEventListener('online', hcPullPrefs);
 setTimeout(hcPullPrefs, 3000);
 let hcBlkMe = new Set(); // users who blocked me: their profile photo stays hidden (WhatsApp)
 const isBlocked = (id) => { try { return !!localStorage.getItem('hc-block:' + id); } catch (e) { return false; } };
+// WhatsApp: in a chat with someone you blocked, the message box is replaced by "Delete chat | Unblock" and a note
+function hcBlkUi() {
+  const comp = $('hc-compose'); if (!comp) return; let bar = $('hc-blkbar');
+  const on = !!(openCid && openOther && !openOther.is_group && isBlocked(openOther.id));
+  if (!on) { if (bar) bar.remove(); comp.style.removeProperty('display'); return; }
+  comp.style.setProperty('display', 'none', 'important');
+  if (bar) return;
+  bar = document.createElement('div'); bar.id = 'hc-blkbar'; bar.style.cssText = 'flex:0 0 auto;background:#e9edfb;box-shadow:0 -4px 14px rgba(29,79,191,.14),inset 0 1px 0 #fff;padding:8px 12px 12px;';
+  const note = document.createElement('div'); note.textContent = 'You blocked this person. Tap to unblock.'; note.style.cssText = 'text-align:center;font-size:13px;color:#4a566b;padding:6px 0 10px;cursor:pointer;';
+  const row = document.createElement('div'); row.style.cssText = 'display:flex;justify-content:space-around;';
+  const btn = (ic, txt, col, fn) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = ic; b.append(document.createTextNode(' ' + txt)); b.style.cssText = 'display:flex;align-items:center;gap:8px;border:0;background:none;font-size:16px;font-weight:600;padding:8px 14px;cursor:pointer;color:' + col; b.onclick = fn; return b; };
+  const unblock = async () => { if (!openOther || !(await hcBlockSet(openOther.id, false))) return; setFlag('hc-block:' + openOther.id, null); toast('Unblocked'); hcBlkUi(); };
+  note.onclick = unblock;
+  row.append(btn(HCI('trash', 20), 'Delete chat', '#d93025', () => { if (openCid) hcDelChats([openCid]); }), btn(HCI('block', 20), 'Unblock', '#1d4fbf', unblock));
+  bar.append(note, row); comp.before(bar);
+}
 function dayLabel(iso) {
 const d = new Date(iso), t = new Date(), y = new Date();
 y.setDate(t.getDate() - 1);
@@ -3411,7 +3427,7 @@ const bl = isBlocked(openOther.id);
 if (!(await askConfirm((bl ? 'Unblock ' : 'Block ') + (openOther.display_name || openOther.username) + '?', bl ? 'Unblock' : 'Block', !bl))) return;
 if (!(await hcBlockSet(openOther.id, !bl))) return;
 setFlag('hc-block:' + openOther.id, bl ? null : '1');
-toast(bl ? 'Unblocked' : 'Blocked');
+toast(bl ? 'Unblocked' : 'Blocked'); hcBlkUi();
 }, true],
 ['Export chat', () => exportOne(cid)],
 ];
