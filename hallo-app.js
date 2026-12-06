@@ -539,6 +539,8 @@ const lm = r.last_message_at ? { conversation_id: r.conversation_id, sender_id: 
 if (r.is_group) return { id: r.conversation_id, is_group: true, member_count: r.member_count, other: { id: r.conversation_id, username: '', display_name: r.group_name, avatar_data: null, group_icon: r.group_icon, is_group: true, member_count: r.member_count }, last: lm }; if (!r.other_id) return { id: r.conversation_id, other: { id: me.id, username: (meProfile && meProfile.username) || '', display_name: 'My notes' }, last: lm };
 return { id: r.conversation_id, other: { id: r.other_id, username: r.username, display_name: r.display_name, mood: r.mood, mood_until: r.mood_until, avatar_data: r.avatar_data }, last: lm };
 };
+// WhatsApp-style: read position is per account (chat_seen), so restore/new device keeps real unread. Independent of read-receipts setting.
+async function pullSeen() { try { const { data } = await sb.from('chat_seen').select('conversation_id,seen_at').eq('user_id', me.id); (data || []).forEach((r) => { const cur = flag('hc-seen:' + r.conversation_id); if (!cur || new Date(r.seen_at) > new Date(cur)) setFlag('hc-seen:' + r.conversation_id, r.seen_at); }); } catch (e) {} }
 async function addUnread(list) {
 for (const c of list) { const sn = new Date(flag('hc-seen:' + c.id) || 0); c.unread = (await getByCid(c.id)).filter((m) => m.sender_id !== me.id && !m.read_at && new Date(m.created_at) > sn).length; if (!c.unread && c.last && c.last.sender_id !== me.id && new Date(c.last.created_at) > sn) c.unread = 1; } // a new last message not stored locally yet still counts as 1 unread
 }
@@ -588,7 +590,7 @@ convs = rows.map(rowToConv).sort((a, b) => new Date(b.last?.created_at || 0) - n
 convsMore = rows.length === lim && !!rows[rows.length - 1].last_message_at;
 convsCursor = convsMore ? rows[rows.length - 1].last_message_at : null;
 if (rows.length < lim) { const keep = new Set(rows.map(r => r.conversation_id)); for (const c of await getAll('convs')) if (!keep.has(c.id)) await del('convs', c.id); }
-  await addUnread(convs);
+  await pullSeen(); await addUnread(convs);
 renderList(); for (const c of convs) await put('convs', c);
 renderList(); HC_DLV(rows);
 }
@@ -1137,7 +1139,7 @@ async function markSeen(cid) {
 try {
 let mx = 0;
 for (const m of await getByCid(cid)) if (m.sender_id !== me.id) mx = Math.max(mx, new Date(m.created_at).getTime());
-if (mx) setFlag('hc-seen:' + cid, new Date(mx).toISOString());
+if (mx) { setFlag('hc-seen:' + cid, new Date(mx).toISOString()); if (navigator.onLine) sb.from('chat_seen').upsert({ user_id: me.id, conversation_id: cid, seen_at: new Date(mx).toISOString() }).then(() => {}, () => {}); }
 const c = convs.find((x) => x.id === cid);
 if (c) { c.unread = 0; await put('convs', c); }
 } catch (e) {}
