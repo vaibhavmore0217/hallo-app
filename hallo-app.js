@@ -1,6 +1,9 @@
 // App version shown in UI. Keep equal to versionName in build.gradle.kts.
 const APP_VERSION_NAME = '1.1';
 const PHI = {
+'at': '<path d="M128,20a108,108,0,0,0,0,216c22.27,0,45.69-6.73,62.64-18a12,12,0,1,0-13.29-20c-13,8.63-31.89,14-49.35,14a84,84,0,1,1,84-84c0,9.29-1.67,17.08-4.69,21.95-2.64,4.24-6,6.05-11.31,6.05s-8.67-1.81-11.31-6.05c-3-4.87-4.69-12.66-4.69-21.95V88a12,12,0,0,0-23.49-3.46,52,52,0,1,0,8.86,79.57C172.3,174.3,182.81,180,196,180c24.67,0,40-19.92,40-52A108.12,108.12,0,0,0,128,20Zm0,136a28,28,0,1,1,28-28A28,28,0,0,1,128,156Z"/>',
+'link': '<path d="M117.18,188.74a12,12,0,0,1,0,17l-5.12,5.12A58.26,58.26,0,0,1,70.6,228h0A58.62,58.62,0,0,1,29.14,127.92L63.89,93.17a58.64,58.64,0,0,1,98.56,28.11,12,12,0,1,1-23.37,5.44,34.65,34.65,0,0,0-58.22-16.58L46.11,144.89A34.62,34.62,0,0,0,70.57,204h0a34.41,34.41,0,0,0,24.49-10.14l5.11-5.12A12,12,0,0,1,117.18,188.74ZM226.83,45.17a58.65,58.65,0,0,0-82.93,0l-5.11,5.11a12,12,0,0,0,17,17l5.12-5.12a34.63,34.63,0,1,1,49,49L175.1,145.86A34.39,34.39,0,0,1,150.61,156h0a34.63,34.63,0,0,1-33.69-26.72,12,12,0,0,0-23.38,5.44A58.64,58.64,0,0,0,150.56,180h.05a58.28,58.28,0,0,0,41.47-17.17l34.75-34.75a58.62,58.62,0,0,0,0-82.91Z"/>',
+'shield-check': '<path d="M208,36H48A20,20,0,0,0,28,56v56c0,54.29,26.32,87.22,48.4,105.29,23.71,19.39,47.44,26,48.44,26.29a12.1,12.1,0,0,0,6.32,0c1-.28,24.73-6.9,48.44-26.29,22.08-18.07,48.4-51,48.4-105.29V56A20,20,0,0,0,208,36Zm-4,76c0,35.71-13.09,64.69-38.91,86.15A126.28,126.28,0,0,1,128,219.38a126.14,126.14,0,0,1-37.09-21.23C65.09,176.69,52,147.71,52,112V60H204ZM79.51,144.49a12,12,0,1,1,17-17L112,143l47.51-47.52a12,12,0,0,1,17,17l-56,56a12,12,0,0,1-17,0Z"/>',
 'arrow-counter-clockwise': '<path d="M228,128a100,100,0,0,1-98.66,100H128a99.39,99.39,0,0,1-68.62-27.29,12,12,0,0,1,16.48-17.45,76,76,0,1,0-1.57-109c-.13.13-.25.25-.39.37L54.89,92H72a12,12,0,0,1,0,24H24a12,12,0,0,1-12-12V56a12,12,0,0,1,24,0V76.72L57.48,57.06A100,100,0,0,1,228,128Z"/>',
 'arrow-down': '<path d="M208.49,152.49l-72,72a12,12,0,0,1-17,0l-72-72a12,12,0,0,1,17-17L116,187V40a12,12,0,0,1,24,0V187l51.51-51.52a12,12,0,0,1,17,17Z"/>',
 'arrow-down-left': '<path d="M200.49,72.48,93,180h75a12,12,0,0,1,0,24H64a12,12,0,0,1-12-12V88a12,12,0,0,1,24,0v75L183.51,55.51a12,12,0,0,1,17,17Z"/>',
@@ -1121,7 +1124,7 @@ function drawChips() {
   };
   [['all', 'All'], ['unread', 'Unread'], ['fav', 'Favourites'], ['groups', 'Groups']].forEach((x) => mk(x[0], x[1]));
   ls.forEach((l) => mk('l:' + l.id, l.name, l));
-  const p = mk('+', '+'); p.setAttribute('aria-label', 'New list'); p.onclick = newList; bar.scrollLeft = sl;
+  const p = mk('+', '+'); p.innerHTML = phIc('plus', 14); p.setAttribute('aria-label', 'New list'); p.onclick = newList; bar.scrollLeft = sl;
 }
 (function () {
   const cv = document.getElementById('hc-convs'); if (!cv || document.getElementById('hc-chips')) return;
@@ -1670,7 +1673,7 @@ speed.onclick = setRate; dl.onclick = save; fw.onclick = () => { if (meta.mid) g
 more.onclick = (e) => { e.stopPropagation(); menu.style.display = menu.style.display === 'none' ? 'block' : 'none'; };
 vd.onplay = () => { center.style.display = 'none'; };
 vd.onpause = () => { center.innerHTML = HCI('play', 34); center.style.display = 'flex'; };
-vd.onended = () => { center.textContent = '\u21BB'; center.style.display = 'flex'; };
+vd.onended = () => { center.innerHTML = phIc('arrow-counter-clockwise', 26); center.style.display = 'flex'; };
 vd.onloadedmetadata = () => { dur.textContent = fmt(vd.duration); };
 vd.ontimeupdate = () => { const p = vd.duration ? vd.currentTime / vd.duration * 100 : 0; fill.style.width = p + '%'; dot.style.left = p + '%'; cur.textContent = fmt(vd.currentTime); };
 const onKey = (e) => { if (e.target && e.target.tagName === 'INPUT') { if (e.key === 'Escape') close(); return; } if (e.key === 'Escape') close(); else if (e.key === ' ') { e.preventDefault(); toggle(); } };
@@ -1727,7 +1730,7 @@ try { await put('blobs', nb, mid); } catch (e) {}
 setReady(nb);
 } catch (e) {
 toast('Download failed. Check your internet and try again');
-btn.textContent = '\u2193'; btn.style.fontSize = '22px';
+btn.innerHTML = phIc('download-simple', 22);
 }
 busy = false;
 };
@@ -2716,7 +2719,7 @@ const r = mk('div', 'display:flex;align-items:center;gap:12px;padding:10px;borde
 const dot = mk('div', 'width:22px;height:22px;border-radius:50%;border:2px solid #1ca7e8;flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;');
 r.append(dot, mk('span', 'font-weight:600;font-size:14px;', c.other.display_name || c.other.username || 'User'));
 const done = inGroup.has(c.other.id);
-if (done) { r.style.opacity = '.65'; r.style.cursor = 'default'; dot.style.background = '#bfe6f8'; dot.textContent = '\u2713'; r.append(mk('span', 'margin-left:auto;font-size:12px;color:#5a6b78;font-weight:600;', 'Already added')); }
+if (done) { r.style.opacity = '.65'; r.style.cursor = 'default'; dot.style.background = '#bfe6f8'; dot.innerHTML = phIc('check', 14); r.append(mk('span', 'margin-left:auto;font-size:12px;color:#5a6b78;font-weight:600;', 'Already added')); }
 r.onclick = () => { if (done) return; if (sel.has(c.other.id)) sel.delete(c.other.id); else { if (inGroup.size + sel.size >= 200) { toast('Maximum 200 members'); return; } sel.add(c.other.id); } const on = sel.has(c.other.id); dot.style.background = on ? '#1ca7e8' : '#fff'; dot.textContent = on ? '\u2713' : ''; go.style.opacity = sel.size ? '1' : '.5'; };
 pl.append(r);
 }
@@ -2768,7 +2771,7 @@ const render = () => { body.textContent = ''; const adm = members.filter((x) => 
 body.append(sec('Joining the group', [mkRow('Add new members', who(S.add_members_admins_only), () => choose('Add new members', 'add_members_admins_only')), mkRow('Share group invite', 'Coming soon', null, true), mkRow('Require admin approval', 'Coming soon', null, true)]), sec('Messaging', [mkRow('Send new messages', who(S.send_admins_only), () => choose('Send new messages', 'send_admins_only')), mkRow('Send message history', 'Coming soon', null, true)]), sec('Managing the group', [mkRow('Edit group settings', who(S.edit_info_admins_only), () => choose('Edit group settings', 'edit_info_admins_only')), mkRow('Group admins', adm || 'None', null, true)])); };
 render(); };
 const similar = () => { const { w, body } = ov('New group'); const picked = new Set(members.map((x) => x.user_id).filter((id) => id !== me.id)); const ni = mk('input', 'width:100%;box-sizing:border-box;padding:12px;border:none;border-radius:12px;font-size:15px;font-family:inherit;box-shadow:inset 0 2px 5px rgba(0,50,90,.15);outline:none;'); ni.placeholder = 'Group name'; ni.maxLength = 100; const list = mk('div', card + 'margin-top:12px;'); const cnt = mk('div', 'font-weight:700;margin-bottom:6px;'); const upd = () => { cnt.textContent = 'Members: ' + picked.size; }; upd(); list.append(cnt);
-for (const x of members) { if (x.user_id === me.id) continue; const r = mk('div', 'display:flex;align-items:center;gap:12px;padding:9px 4px;border-top:1px solid #eef3f6;cursor:pointer;'); const dot = mk('div', 'width:22px;height:22px;border-radius:50%;border:2px solid #1ca7e8;background:#1ca7e8;color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;', '✓'); r.append(dot, mk('span', 'font-size:14px;font-weight:600;', pn[x.user_id] || 'User')); r.onclick = () => { if (picked.has(x.user_id)) picked.delete(x.user_id); else picked.add(x.user_id); const on = picked.has(x.user_id); dot.style.background = on ? '#1ca7e8' : '#fff'; dot.textContent = on ? '✓' : ''; upd(); }; list.append(r); }
+for (const x of members) { if (x.user_id === me.id) continue; const r = mk('div', 'display:flex;align-items:center;gap:12px;padding:9px 4px;border-top:1px solid #eef3f6;cursor:pointer;'); const dot = mk('div', 'width:22px;height:22px;border-radius:50%;border:2px solid #1ca7e8;background:#1ca7e8;color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;'); dot.innerHTML = phIc('check', 14); r.append(dot, mk('span', 'font-size:14px;font-weight:600;', pn[x.user_id] || 'User')); r.onclick = () => { if (picked.has(x.user_id)) picked.delete(x.user_id); else picked.add(x.user_id); const on = picked.has(x.user_id); dot.style.background = on ? '#1ca7e8' : '#fff'; dot.textContent = on ? '✓' : ''; upd(); }; list.append(r); }
 const go = btn('Create', '#1ca7e8', '#fff'); go.style.cssText += 'margin-top:4px;width:100%;padding:13px;font-size:15px;'; go.onclick = async () => { const nm = ni.value.trim(); if (!nm) { toast('Enter a name to continue'); return; } if (!picked.size) { toast('Select at least one member for the group'); return; } if (picked.size > 199) { toast('Maximum 200 members'); return; } if (await run(sb.rpc('create_group', { p_name: nm, p_member_ids: [...picked] }))) { toast('Group created'); w.remove(); loadConvs(); } }; body.append(ni, list, go); ni.focus(); };
 head.querySelectorAll('[data-gm]').forEach((e) => e.remove());
 const kb = mk('button', 'margin-left:auto;background:rgba(255,255,255,.22);border:none;width:36px;height:36px;border-radius:50%;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;'); kb.setAttribute('data-gm', '1'); kb.innerHTML = phIc('dots-three-vertical', 20, '#fff');
@@ -3271,7 +3274,7 @@ let bk = Number(flag('hc-bstyle') || 2);
 const o = document.createElement('div');
 o.id = 'hc-themeprev';
 o.style.cssText = 'position:fixed;inset:0;z-index:100010;display:flex;flex-direction:column;font-family:Poppins,system-ui,sans-serif;background:#fff';
-o.innerHTML = '<div id="tp-h" style="display:flex;align-items:center;gap:10px;padding:12px 14px;color:#fff;font-weight:700;font-size:18px"><button type="button" id="tp-x" style="background:none;border:0;color:#fff;font-size:24px;line-height:1;padding:0 6px;cursor:pointer">←</button>Chat theme</div>' +
+o.innerHTML = '<div id="tp-h" style="display:flex;align-items:center;gap:10px;padding:12px 14px;color:#fff;font-weight:700;font-size:18px"><button type="button" id="tp-x" style="background:none;border:0;color:#fff;font-size:24px;line-height:1;padding:0 6px;cursor:pointer">' + phIc('arrow-left', 24) + '</button>Chat theme</div>' +
 '<div id="tp-b" style="flex:1;padding:14px;display:flex;flex-direction:column;gap:10px;justify-content:flex-start;overflow:hidden"></div>' +
 '<div id="tp-in" style="margin:0 12px 10px;padding:12px 16px;border-radius:999px;background:#fff;color:#8a949c;box-shadow:0 1px 4px rgba(0,0,0,.15);font-size:14px">Type a message</div>' +
 '<div style="padding:12px 14px 18px;background:#fff;box-shadow:0 -6px 18px rgba(0,0,0,.12)"><div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><button type="button" id="tp-p" style="width:46px;height:46px;border:0;border-radius:50%;font-size:22px;color:#fff;cursor:pointer">‹</button><div id="tp-n" style="flex:1;text-align:center;font-weight:700;font-size:16px;color:#223"></div><button type="button" id="tp-nx" style="width:46px;height:46px;border:0;border-radius:50%;font-size:22px;color:#fff;cursor:pointer">›</button></div>' +
@@ -3600,7 +3603,7 @@ const sBody = () => field('div', { className: 'hc-sbody' });
 const hcOffline = (title, back) => { sPanel.innerHTML = ''; sPanel.appendChild(sHead(title, back)); const b = sBody(); b.appendChild(pnote('No internet connection')); sPanel.appendChild(b); };
 const sHead = (title, back) => {
 const h = field('div', { className: 'hc-sh' });
-const b = field('button', { textContent: '\u2190' });
+const b = field('button', { innerHTML: phIc('arrow-left', 22) });
 b.onclick = back;
 h.append(b, field('span', { textContent: title }));
 return h;
@@ -3623,9 +3626,9 @@ function closeSettings() { sPanel.style.display = 'none'; }
 function openSettings() { sPanel.style.display = 'block'; settingsMain(); }
 const srow = (icon, title, sub, fn, danger) => {
 const r = field('div', { className: 'hc-srow hc-srow3d' + (danger ? ' hc-sdanger' : '') });
-const ICONS = {key:'key',lock:'lock',chat:'chat-circle-text',palette:'palette',bell:'bell',db:'database',help:'question',mail:'envelope-simple',refresh:'arrows-clockwise'};
+const ICONS = {key:'key',lock:'lock',chat:'chat-circle-text',palette:'palette',bell:'bell',db:'database',help:'question',mail:'envelope-simple',refresh:'arrows-clockwise',shield:'shield-check',user:'user',link:'link',at:'at',smiley:'smiley'};
 const svgIc = (n) => { const t = document.createElement('span'); t.innerHTML = phIc(n, 22, '#1ca7e8'); return t.firstChild; };
-const ic = field('span', { className: 'hc-ic3d' }); const ICON_T = { 'Password': 'key', 'Email address': 'mail', 'Security notifications': 'bell', 'Logged in devices': 'phone', 'Change phone number': 'phone', 'Log out': 'logout', 'Saved media': 'folder', 'Messages on this device': 'chat', 'Send feedback': 'info', 'App info': 'info', 'Notification tone': 'music' };
+const ic = field('span', { className: 'hc-ic3d' }); const ICON_T = { 'Password': 'key', 'Email address': 'mail', 'Security notifications': 'bell', 'Logged in devices': 'phone', 'Change phone number': 'phone', 'Log out': 'logout', 'Saved media': 'folder', 'Messages on this device': 'chat', 'Send feedback': 'info', 'App info': 'info', 'Notification tone': 'music', 'Two-step verification': 'shield', 'Database': 'db', 'Name': 'user', 'Links': 'link', 'About': 'info', 'Username': 'at', 'Mood': 'smiley' };
 const ICONX = {phone:'phone',logout:'sign-out',folder:'folder',music:'music-notes',info:'info'};
 const ik = ICON_T[title]; if (ik && !ICONS[ik]) ICONS[ik] = ICONX[ik]; const ik2 = ik || icon; if (ICONS[ik2]) ic.appendChild(svgIc(ICONS[ik2])); else ic.textContent = icon;
 const tx = field('div', { textContent: title });
@@ -3799,7 +3802,7 @@ const old = document.getElementById('hc-secban'); if (old) old.remove();
 if (!Array.isArray(data) || !data.some((d) => !d.seen && (d.type === 'new_device' || d.type === 'blocked'))) return;
 const b = field('div', { id: 'hc-secban', textContent: 'New device logged in, check now' });
 b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#e53935;color:#fff;font-weight:700;font-size:15px;text-align:center;padding:14px 44px 14px 14px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25)';
-const x = field('span', { textContent: '\u2715' });
+const x = field('span', { innerHTML: phIc('x', 16) });
 x.style.cssText = 'position:absolute;right:0;top:0;bottom:0;width:44px;display:flex;align-items:center;justify-content:center';
 x.onclick = (ev) => { ev.stopPropagation(); sb.rpc('mark_alerts_seen').then(() => {}); b.remove(); };
 b.onclick = () => { sb.rpc('mark_alerts_seen').then(() => {}); b.remove(); openSettings(); _pBack = settingsAccount; settingsDevices(); };
@@ -4412,7 +4415,7 @@ const btnCss = 'display:block;width:100%;box-sizing:border-box;margin:8px 0 0;pa
 const inCss = mfaInputCss;
 function show(m) {
 const others = methods.filter((x) => x !== m).map((x) => '<button type="button" data-m="' + x + '" style="' + btnCss + '">Use ' + names[x] + ' instead</button>').join('');
-let inner = '<div style="font-size:38px">🔐</div><div style="font-weight:700;font-size:19px;margin:8px 0 4px">Two-step verification</div>';
+let inner = '<div style="font-size:38px">' + phIc('lock', 38, '#1ca7e8') + '</div><div style="font-weight:700;font-size:19px;margin:8px 0 4px">Two-step verification</div>';
 if (m === 'totp') inner += '<div style="font-size:14px;color:#58647a">Enter the 6-digit code from your authenticator app.</div><input id="g-c" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000" style="' + inCss + '">';
 else if (m === 'email') inner += '<div style="font-size:14px;color:#58647a">We will send a code to <b>' + esc(maskEmail(ctx.email)) + '</b></div><button type="button" id="g-send" class="hc-pbtn" style="width:100%;margin-top:12px">Send code</button><div id="g-codewrap" style="display:none"><input id="g-c" inputmode="numeric" maxlength="8" autocomplete="one-time-code" placeholder="Enter code" style="' + inCss + '"></div>';
 else {
@@ -5182,7 +5185,7 @@ function sync() { o.querySelector('#ck-n').textContent = '(' + count() + '/' + M
 function addRow(v) {
 if (count() >= MAXI) return;
 const r = document.createElement('div'); r.className = 'ckrow';
-r.innerHTML = '<span class="ckbox"></span><input maxlength="120" placeholder="Point name" autocomplete="off"><button type="button" aria-label="Remove">✕</button>';
+r.innerHTML = '<span class="ckbox"></span><input maxlength="120" placeholder="Point name" autocomplete="off"><button type="button" aria-label="Remove">' + phIc('x', 12) + '</button>';
 r.querySelector('input').value = v || '';
 r.querySelector('button').onclick = () => { if (count() > 1) { r.remove(); sync(); } else r.querySelector('input').value = ''; };
 list.appendChild(r); sync();
@@ -5321,7 +5324,7 @@ wrap.innerHTML =
 '<input id="hc-mcap" placeholder="Add a caption" style="flex:1;min-width:0;border:0;background:transparent;color:#fff;padding:12px 0;font-size:16px;outline:none">' +
 '<button type="button" id="hc-monce" title="View once" style="flex:0 0 36px;width:36px;height:36px;border:0;border-radius:50%;background:transparent;padding:0;display:flex;align-items:center;justify-content:center">' + once1 + '</button>' +
 '</div>' +
-'<button type="button" id="hc-msend" style="flex:0 0 52px;width:52px;height:52px;border-radius:50%;border:0;background:#1ca7e8;color:#fff;font-size:22px">➤</button>' +
+'<button type="button" id="hc-msend" style="flex:0 0 52px;width:52px;height:52px;border-radius:50%;border:0;background:#1ca7e8;color:#fff;font-size:22px">' + phIc('paper-plane-right', 24) + '</button>' +
 '</div>';
 document.body.appendChild(wrap);
 let once = false;
@@ -6901,8 +6904,8 @@ await loadStatusAud();
 const modeRow = field('div', { className: 'hc-tg' });
 const setMode = async (m) => { if (await saveStatusAud({ mode: m, ids: statusAud.ids })) settingsStatusPrivacy(); };
 modeRow.append(
-(() => { const b = btn('Hide status from', () => setMode('except')); if (statusAud.mode === 'except') { b.textContent = '\u2714 Hide status from'; b.style.color = '#e53935'; } return b; })(),
-(() => { const b = btn('Only share with', () => setMode('only')); if (statusAud.mode === 'only') { b.textContent = '\u2714 Only share with'; b.style.color = '#2e7d32'; } return b; })());
+(() => { const b = btn('Hide status from', () => setMode('except')); if (statusAud.mode === 'except') { b.innerHTML = phIc('check', 16) + ' Hide status from'; b.style.color = '#e53935'; } return b; })(),
+(() => { const b = btn('Only share with', () => setMode('only')); if (statusAud.mode === 'only') { b.innerHTML = phIc('check', 16) + ' Only share with'; b.style.color = '#2e7d32'; } return b; })());
 body.appendChild(modeRow);
 const list = (convs || []).filter((c) => !c.is_group && c.other && c.other.id && c.other.id !== me.id);
 if (!list.length) body.appendChild(field('div', { textContent: 'No contacts yet' }));
