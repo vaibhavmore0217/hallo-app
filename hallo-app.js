@@ -370,6 +370,7 @@ localStorage.setItem('hc-sqlmig', '1');
 } catch (e) { nFail(); }
 }
 async function clearLocal() {
+try { hcSyncOn = false; clearTimeout(hcSyncT); } catch (e) {} // logout must not upload the emptied local state
 try { if (window.AndroidApp && AndroidApp.dbClear) AndroidApp.dbClear(); Object.keys(localStorage).filter((k) => k.startsWith('hc-') || k.startsWith('hallo-')).forEach((k) => localStorage.removeItem(k)); } catch (e) {}
 if (idb) idb.close();
 await new Promise((res) => { const r = indexedDB.deleteDatabase('hallo-chat'); r.onsuccess = r.onerror = r.onblocked = () => res(); });
@@ -720,7 +721,7 @@ async function HC_BK() {
         st[cid] = d.length < N ? 'done' : d[d.length - 1].created_at;
         localStorage.setItem(K, JSON.stringify(st));
       }
-      done++; if (window.hcProg) window.hcProg(100 * done / tot);
+      done++; if (window.hcLProg) window.hcLProg(100 * done / tot);
     }
   } catch (e) { window.__bkErr = String((e && e.message) || e).slice(0, 200); }
   finally { window.__bkRun = false; if (b && tx) { b.classList.remove('on'); tx.textContent = 'Loading chats'; } }
@@ -728,11 +729,11 @@ async function HC_BK() {
 window.hcBackup = HC_BK;
 // Mark delivered only for chats whose last incoming message is new since last mark (saves one call per chat on every open).
   function HC_DLV(rows) { (rows || []).forEach(function (r) { try { if (!r.last_message_at || r.last_sender_id === me.id) return; var k = 'hc-dlv:' + r.conversation_id; if (localStorage.getItem(k) === r.last_message_at) return; Promise.resolve(sb.rpc('mark_delivered', { p_cid: r.conversation_id })).then(function () { try { localStorage.setItem(k, r.last_message_at); } catch (e) {} }).catch(function () {}); } catch (e) {} }); }
-  async function loadConvs() { var b = document.getElementById('hc-lbar'); if (!b) { b = document.createElement('div'); b.id = 'hc-lbar'; b.innerHTML = '<div class="sp"></div><span class="tx">Loading chats</span><b>0%</b>'; var app = document.getElementById('hc-app'); var top = app && app.querySelector('.hc-top'); if (top) top.parentNode.insertBefore(b, top.nextSibling); else if (app) app.insertBefore(b, app.firstChild); } window.hcProg = function (p) { var x = b.querySelector('b'); if (x) x.textContent = Math.round(p) + '%'; }; var first = !window.__convsReady; var quiet = false; if (first) { try { var lc = await getAll('convs'); if (lc && lc.length) { convs = lc.sort((x, y) => new Date(y.last?.created_at || 0) - new Date(x.last?.created_at || 0)); renderList(); quiet = true; } } catch (e) {} } if (first) { window.hcProg(3); window.__hcBusy = true; if (!quiet) { b.classList.add('on'); HC_SKEL(true); } } try { const r = await loadConvsCore(); window.__convsReady = true; HC_SKEL(false); window.hcProg(40); if (first && !window.AndroidApp) await HC_BG(); if (first) { await HC_CLR_PULL(); renderList(); if (window.AndroidApp) HC_BK(); } return r; } catch (e) { window.__convsErr = String((e && e.stack) || e).slice(0, 300); throw e; } finally { window.hcProg(100); b.classList.remove('on'); window.__hcBusy = false; HC_SKEL(false); } }
-async function HC_BG() { try { var q = await sb.from('conversation_participants').select('conversation_id', { count: 'exact', head: true }).eq('user_id', me.id); var tot = Math.max(q.count || 0, convs.length, 1); var n = 0; while (convsMore && n++ < 40) { await loadMoreConvs(); window.hcProg(40 + 60 * Math.min(1, convs.length / tot)); } } catch (e) {} }
+  async function loadConvs() { var b = document.getElementById('hc-lbar'); if (!b) { b = document.createElement('div'); b.id = 'hc-lbar'; b.innerHTML = '<div class="sp"></div><span class="tx">Loading chats</span><b>0%</b>'; var app = document.getElementById('hc-app'); var top = app && app.querySelector('.hc-top'); if (top) top.parentNode.insertBefore(b, top.nextSibling); else if (app) app.insertBefore(b, app.firstChild); } window.hcLProg = function (p) { var x = b.querySelector('b'); if (x) x.textContent = Math.round(p) + '%'; }; var first = !window.__convsReady; var quiet = false; if (first) { try { var lc = await getAll('convs'); if (lc && lc.length) { convs = lc.sort((x, y) => new Date(y.last?.created_at || 0) - new Date(x.last?.created_at || 0)); renderList(); quiet = true; } } catch (e) {} } if (first) { window.hcProg(3); window.__hcBusy = true; if (!quiet) { b.classList.add('on'); HC_SKEL(true); } } try { const r = await loadConvsCore(); window.__convsReady = true; HC_SKEL(false); window.hcProg(40); if (first && !window.AndroidApp) await HC_BG(); if (first) { await HC_CLR_PULL(); renderList(); if (window.AndroidApp) HC_BK(); } return r; } catch (e) { window.__convsErr = String((e && e.stack) || e).slice(0, 300); throw e; } finally { window.hcProg(100); b.classList.remove('on'); window.__hcBusy = false; HC_SKEL(false); } }
+async function HC_BG() { try { var q = await sb.from('conversation_participants').select('conversation_id', { count: 'exact', head: true }).eq('user_id', me.id); var tot = Math.max(q.count || 0, convs.length, 1); var n = 0; while (convsMore && n++ < 40) { await loadMoreConvs(); window.hcLProg(40 + 60 * Math.min(1, convs.length / tot)); } } catch (e) {} setTimeout(HC_BK, 1500); } // WhatsApp: new device downloads full history in background
 async function loadConvsCore() { localStorage.setItem('hc-t:convs', String(Date.now()));
 if (!navigator.onLine) { convs = await getAll('convs'); renderList(); return; }
-const lim = (window.__convsReady || window.AndroidApp) ? CONV_PAGE : 10; const { data: rows, error } = await sb.rpc('get_chat_list', { p_limit: lim }); if (window.hcProg) window.hcProg(30);
+const lim = (window.__convsReady || window.AndroidApp) ? CONV_PAGE : 10; const { data: rows, error } = await sb.rpc('get_chat_list', { p_limit: lim }); if (window.hcLProg) window.hcLProg(30);
 if (error || !Array.isArray(rows)) return loadConvsOld();
 if (!rows.length) { convs = []; convsMore = false; renderList(); return; }
 convs = rows.map(rowToConv).sort((a, b) => new Date(b.last?.created_at || 0) - new Date(a.last?.created_at || 0));
@@ -1391,7 +1392,13 @@ async function syncMessages(cid) { localStorage.setItem('hc-t:msgs', String(Date
 if (!navigator.onLine) return;
 await flushDeletes();
 const lazy = !window.AndroidApp; let bq = sb.from('messages').select('*').eq('conversation_id', cid); const cl0 = HC_CLR()[cid]; if (cl0) bq = bq.gt('created_at', cl0.at); let { data } = lazy ? await bq.order('created_at', { ascending: false }).limit(50) : await bq.order('created_at', { ascending: false }).limit(100); if (lazy) { data = data || []; window.__hcLo = window.__hcLo || {}; window.__hcLo[cid] = data.length >= 50 ? data[data.length - 1].created_at : null; }
+const have = new Set((await getByCid(cid)).map((m) => m.id));
 await putMany('messages', data || []);
+for (let pg = 0, d = data || []; pg < 20 && d.length >= 50 && !d.some((m) => have.has(m.id)); pg++) { // shortcut: max 20 pages (~1000 msgs) per sync
+  let q = sb.from('messages').select('*').eq('conversation_id', cid).lt('created_at', d[d.length - 1].created_at); if (cl0) q = q.gt('created_at', cl0.at);
+  const r = await q.order('created_at', { ascending: false }).limit(50); if (r.error) break; d = r.data || []; await putMany('messages', d);
+  if (lazy) window.__hcLo[cid] = d.length >= 50 ? d[d.length - 1].created_at : null;
+}
 if ((data || []).some((m) => m.sender_id !== me.id && !m.delivered_at)) await sb.rpc('mark_delivered', { p_cid: cid });
 if (openCid === cid) { await loadRxn(cid); renderMessages(cid); }
 }
@@ -1489,11 +1496,11 @@ const counts = {};
 rs.forEach((r) => { counts[r.emoji] = (counts[r.emoji] || 0) + 1; });
 inner += `<div class="hc-rx">${Object.entries(counts).map(([e, n]) => (n > 1 ? e + n : e)).join(' ')}</div>`;
 }
-const gq = hcGq(m); const tick = !mine ? '' : gq ? gq : m.read_at ? ' <span class="hc-tk read">\u{2713}\u{2713}</span>' : m.delivered_at ? ' <span class="hc-tk">\u{2713}\u{2713}</span>' : ' <span class="hc-tk">\u{2713}</span>';
+const gq = hcGq(m); const tick = !mine ? '' : gq ? gq : m.read_at ? ' <span class="hc-tk read">' + phIc('checks', 16, null, 'style="vertical-align:-3px"') + '</span>' : m.delivered_at ? ' <span class="hc-tk">' + phIc('checks', 16, null, 'style="vertical-align:-3px"') + '</span>' : ' <span class="hc-tk">' + phIc('check', 16, null, 'style="vertical-align:-3px"') + '</span>';
 const edited = m.edited_at && !m.deleted_at ? ' \u{b7} edited' : '';
 return `<div class="hc-msgrow ${mine ? 'me' : ''}"><div class="hc-b ${mine ? 'me' : ''}" data-mid="${m.id}">${inner}<div class="hc-t">${timeStr(m.created_at)}${edited}${m._failed ? '<button type="button" class="hc-retry" data-rid="' + m.id + '">Not sent · Tap to retry</button>' : m._pending ? ' \u{b7} pending' : tick}</div></div></div>`;
 }
-const CK = String.fromCharCode(10003);
+const CK = phIc('check', 16, null, 'style="vertical-align:-3px"'), CK2 = phIc('checks', 16, null, 'style="vertical-align:-3px"');
 const hcRc = {};
 function hcGq(m) {
   const cid = m.conversation_id || openCid;
@@ -1502,8 +1509,8 @@ function hcGq(m) {
   if (!hcRc[cid]) hcRcLoad(cid);
   const s = hcRc[cid] && hcRc[cid][m.id];
   if (!s || s.t < 1) return ' <span class="hc-tk">' + CK + '</span>';
-  if (s.r >= s.t) return ' <span class="hc-tk read">' + CK + CK + '</span>';
-  if (s.d >= s.t) return ' <span class="hc-tk">' + CK + CK + '</span>';
+  if (s.r >= s.t) return ' <span class="hc-tk read">' + CK2 + '</span>';
+  if (s.d >= s.t) return ' <span class="hc-tk">' + CK2 + '</span>';
   return ' <span class="hc-tk">' + CK + '</span>';
 }
 async function hcRcLoad(cid) {
@@ -1517,7 +1524,7 @@ async function hcRcLoad(cid) {
   document.querySelectorAll('#hc-msgs .hc-b.me[data-mid]').forEach(b => {
     const s = o[b.dataset.mid], k = b.querySelector('.hc-tk');
     if (!s || !k || s.t < 1) return;
-    k.textContent = s.d >= s.t ? '' + CK + CK + '' : '' + CK + '';
+    k.innerHTML = s.d >= s.t ? CK2 : CK;
     k.classList.toggle('read', s.r >= s.t);
   });
 }
@@ -2734,8 +2741,8 @@ const goDm = async (view) => { document.getElementById('hc-ginfo')?.remove(); co
 const CH = 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.8A8 8 0 1 1 21 12z', PH = 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z', VD = ['M3 7h11v10H3z', 'M14 11l7-4v10l-7-4'];
 const act = (paths, label, fn) => { const b = mk('button', 'border:none;background:#eaf6fd;border-radius:16px;width:84px;padding:10px 0;display:flex;flex-direction:column;align-items:center;gap:4px;color:#1ca7e8;font:600 12px Poppins,system-ui,sans-serif;cursor:pointer;', ''); b.append(ico(paths, '#1ca7e8'), mk('span', '', label)); b.onclick = async () => { so.remove(); await fn(); }; bar.appendChild(b); };
 act([CH], 'Message', () => goDm(false));
-act([PH], 'Voice', () => toast('Calls coming soon'));
-act(VD, 'Video', () => toast('Calls coming soon'));
+act([PH], 'Voice', () => { document.getElementById('hc-ginfo')?.remove(); hczStart('audio', { ...p, id: uid }); });
+act(VD, 'Video', () => { document.getElementById('hc-ginfo')?.remove(); hczStart('video', { ...p, id: uid }); });
 sh.appendChild(bar);
 const rows = mk('div', 'width:100%;display:flex;flex-direction:column;border-top:1px solid #e3eef5;margin-top:8px;', '');
 const row = (paths, label, fn, red) => { const col = red ? '#E5484D' : '#12202b'; const r = mk('button', 'border:none;background:none;display:flex;align-items:center;gap:14px;padding:14px 6px;font:600 14px Poppins,system-ui,sans-serif;color:' + col + ';cursor:pointer;text-align:left;', ''); r.append(ico(paths, red ? '#E5484D' : '#1ca7e8'), mk('span', '', label)); r.onclick = async () => { so.remove(); await fn(); }; rows.appendChild(r); };
@@ -3041,10 +3048,23 @@ const hcNoNet = () => { toast('No internet connection'); return false; };
 const hcPrefSet = async (cid, patch) => { if (!navigator.onLine) return hcNoNet(); const { error } = await sb.from('chat_prefs').upsert({ user_id: me.id, conversation_id: cid, ...patch, updated_at: new Date().toISOString() }, { onConflict: 'user_id,conversation_id' }); if (error) { toast("Couldn't save. Try again"); return false; } return true; };
 const hcBlockSet = async (uid, block) => { if (!navigator.onLine) return hcNoNet(); const q = block ? sb.from('user_blocks').insert({ blocker_id: me.id, blocked_id: uid }) : sb.from('user_blocks').delete().eq('blocker_id', me.id).eq('blocked_id', uid); const { error } = await q; if (error) { toast("Couldn't save. Try again"); return false; } return true; };
 // pull server state into the local cache (other devices' blocks / disappearing / archive show up here)
-async function hcPullPrefs() { if (!me || !navigator.onLine) return; try { sb.rpc('blocked_me').then(({ data }) => { if (Array.isArray(data)) hcBlkMe = new Set(data); }, () => {}); const [b, c] = await Promise.all([sb.from('user_blocks').select('blocked_id').eq('blocker_id', me.id), sb.from('chat_prefs').select('conversation_id,archived,pinned,disappear_secs,pinned_message_id').eq('user_id', me.id)]); if (!b.error && b.data) { const ids = new Set(b.data.map((r) => r.blocked_id)); Object.keys(localStorage).filter((k) => k.startsWith('hc-block:')).forEach((k) => { if (!ids.has(k.slice(9))) localStorage.removeItem(k); }); ids.forEach((id) => setFlag('hc-block:' + id, '1')); hcBlkUi(); } if (!c.error && c.data) { const seen = new Set(c.data.map((r) => r.conversation_id)); c.data.forEach((r) => { try { if (r.pinned_message_id) localStorage.setItem('hc-pin:' + r.conversation_id, r.pinned_message_id); else localStorage.removeItem('hc-pin:' + r.conversation_id); } catch (e) {} setFlag('hc-cpin:' + r.conversation_id, r.pinned ? '1' : null); setFlag('hc-arch:' + r.conversation_id, r.archived ? '1' : null); setFlag('hc-disap:' + r.conversation_id, r.disappear_secs ? String(r.disappear_secs) : null); }); Object.keys(localStorage).filter((k) => k.startsWith('hc-arch:') || k.startsWith('hc-disap:') || k.startsWith('hc-cpin:')).forEach((k) => { if (!seen.has(k.split(':')[1])) localStorage.removeItem(k); }); } if (window.renderList) renderList(); } catch (e) {} }
+async function hcPullPrefs() { if (!me || !navigator.onLine) return; try { await hcSyncPull(); sb.rpc('blocked_me').then(({ data }) => { if (Array.isArray(data)) hcBlkMe = new Set(data); }, () => {}); const [b, c] = await Promise.all([sb.from('user_blocks').select('blocked_id').eq('blocker_id', me.id), sb.from('chat_prefs').select('conversation_id,archived,pinned,disappear_secs,pinned_message_id').eq('user_id', me.id)]); if (!b.error && b.data) { const ids = new Set(b.data.map((r) => r.blocked_id)); Object.keys(localStorage).filter((k) => k.startsWith('hc-block:')).forEach((k) => { if (!ids.has(k.slice(9))) localStorage.removeItem(k); }); ids.forEach((id) => setFlag('hc-block:' + id, '1')); hcBlkUi(); } if (!c.error && c.data) { const seen = new Set(c.data.map((r) => r.conversation_id)); c.data.forEach((r) => { try { if (r.pinned_message_id) localStorage.setItem('hc-pin:' + r.conversation_id, r.pinned_message_id); else localStorage.removeItem('hc-pin:' + r.conversation_id); } catch (e) {} setFlag('hc-cpin:' + r.conversation_id, r.pinned ? '1' : null); setFlag('hc-arch:' + r.conversation_id, r.archived ? '1' : null); setFlag('hc-disap:' + r.conversation_id, r.disappear_secs ? String(r.disappear_secs) : null); }); Object.keys(localStorage).filter((k) => k.startsWith('hc-arch:') || k.startsWith('hc-disap:') || k.startsWith('hc-cpin:')).forEach((k) => { if (!seen.has(k.split(':')[1])) localStorage.removeItem(k); }); } if (window.renderList) renderList(); } catch (e) {} }
 window.addEventListener('online', hcPullPrefs);
 setTimeout(hcPullPrefs, 3000);
 let hcBlkMe = new Set(); // users who blocked me: their profile photo stays hidden (WhatsApp)
+const HC_SYNC = { mute: () => Object.keys(localStorage).filter((k) => k.startsWith('hc-mute:')).map((k) => k.slice(8)), star: () => { try { return JSON.parse(localStorage.getItem('hc-star') || '[]'); } catch (e) { return []; } }, hidden: () => { try { return JSON.parse(localStorage.getItem('hc-hidden') || '[]'); } catch (e) { return []; } } };
+let hcSyncT = null, hcSyncOn = false;
+function hcSyncPush() { if (!hcSyncOn) return; clearTimeout(hcSyncT); hcSyncT = setTimeout(() => { if (!me || !navigator.onLine) return; const at = new Date().toISOString(); sb.from('user_sync').upsert(Object.keys(HC_SYNC).map((k) => ({ user_id: me.id, k, v: HC_SYNC[k](), updated_at: at }))).then(() => {}, () => {}); }, 1500); }
+async function hcSyncPull() { const { data, error } = await sb.from('user_sync').select('k,v').eq('user_id', me.id); if (error) return; const got = {}; (data || []).forEach((r) => { got[r.k] = Array.isArray(r.v) ? r.v : []; });
+  hcSyncOn = false; // server wins; an account with no rows yet uploads this device's state
+  if (got.mute) { Object.keys(localStorage).filter((k) => k.startsWith('hc-mute:')).forEach((k) => localStorage.removeItem(k)); got.mute.forEach((c) => localStorage.setItem('hc-mute:' + c, '1')); try { syncNative(); } catch (e) {} }
+  if (got.star) localStorage.setItem('hc-star', JSON.stringify(got.star));
+  if (got.hidden) localStorage.setItem('hc-hidden', JSON.stringify(got.hidden));
+  hcSyncOn = true; if (!got.mute || !got.star || !got.hidden) hcSyncPush(); }
+// one hook for all write sites of these keys (they are written from many places)
+(() => { const S = Storage.prototype, set = S.setItem, rm = S.removeItem; const hit = (k) => k === 'hc-star' || k === 'hc-hidden' || String(k).startsWith('hc-mute:');
+  S.setItem = function (k, v) { set.call(this, k, v); if (this === localStorage && hit(k)) hcSyncPush(); };
+  S.removeItem = function (k) { rm.call(this, k); if (this === localStorage && hit(k)) hcSyncPush(); }; })();
 const isBlocked = (id) => { try { return !!localStorage.getItem('hc-block:' + id); } catch (e) { return false; } };
 // WhatsApp: in a chat with someone you blocked, the message box is replaced by "Delete chat | Unblock" and a note
 function hcBlkUi() {
@@ -3537,8 +3557,8 @@ window.__hb = setInterval(beat, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && stale('beat', 30000)) beat(); });
 }
 async function loadSeen(uid) {
-const { data } = await sb.from('profiles').select('last_seen,show_last_seen').eq('id', uid).maybeSingle();
-openSeen = data && data.show_last_seen ? data.last_seen : null;
+const { data } = await sb.rpc('peer_last_seen', { p_uid: uid });
+openSeen = data || null;
 updatePeerSub();
 }
 async function avatarDataUrl(file) {
@@ -3971,7 +3991,7 @@ list.forEach((d) => {
 const row = field('div', { className: 'hc-devcur' });
 const rt = field('div', { className: 'hc-devtx' });
 rt.append(...(d.is_current ? [field('span', { className: 'hc-pill' + (d.is_primary ? ' hc-pg' : isWeb(d) ? '' : ' hc-py'), textContent: 'This device' })] : []), ...infoLines(d));
-row.append(field('span', { className: 'hc-devok', textContent: String.fromCharCode(10003) }), rt);
+row.append(field('span', { className: 'hc-devok', innerHTML: phIc('check', 16, null, 'style="vertical-align:-3px"') }), rt);
 if (d.is_primary) { row.style.background = '#d1fae5'; row.style.borderColor = '#34d399'; } else if (isWeb(d)) { row.style.background = '#dbeafe'; row.style.borderColor = '#60a5fa'; } else { row.style.background = '#fef08a'; row.style.borderColor = '#ca8a04'; }
 if (d.is_current) {
 const cb = field('button', { type: 'button', className: 'hc-devbtn', textContent: 'Log out' });
@@ -4696,7 +4716,7 @@ if (!blocked.length) body.appendChild(field('div', { textContent: 'No blocked co
 for (const k of blocked) {
 const row = field('div', { className: 'hc-tg' });
 const nameEl = field('span', { textContent: 'User' });
-row.append(nameEl, btn('Unblock', () => { localStorage.removeItem(k); settingsPrivacy(); }));
+row.append(nameEl, btn('Unblock', async () => { if (!(await hcBlockSet(k.slice(9), false))) return; localStorage.removeItem(k); toast('Unblocked'); settingsPrivacy(); }));
 body.appendChild(row);
 // Naam hamesha current profile se lo, taaki naam badalne par bhi sahi dikhe.
 sb.from('profiles').select('display_name,username').eq('id', k.slice('hc-block:'.length)).maybeSingle()
@@ -4855,7 +4875,7 @@ const o = document.createElement('div');
 o.style.cssText = 'position:fixed;inset:0;z-index:100020;background:rgba(0,0,0,.5);overflow:auto;padding:16px;box-sizing:border-box';
 const c = document.createElement('div');
 c.style.cssText = 'max-width:440px;margin:0 auto;background:#f0f2f5;border-radius:20px;padding:10px 14px 4px;position:relative';
-const x = document.createElement('button'); x.type = 'button'; x.textContent = '\u2715'; x.setAttribute('aria-label', 'Close');
+const x = document.createElement('button'); x.type = 'button'; x.innerHTML = phIc('x', 20); x.setAttribute('aria-label', 'Close');
 x.style.cssText = 'position:absolute;top:8px;right:8px;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:#1ca7e8 !important;color:#fff !important;font-size:16px;cursor:pointer;z-index:2';
 x.onclick = () => o.remove();
 o.onclick = (e) => { if (e.target === o) o.remove(); };
@@ -4929,7 +4949,7 @@ if (er || ok !== true) { showPop('Could not log out that device.', false); retur
 showPop('Device logged out.', true);
 settingsLinked();
 };
-r.append(field('span', { className: 'hc-devok', textContent: String.fromCharCode(10003) }), tx, bt);
+r.append(field('span', { className: 'hc-devok', innerHTML: phIc('check', 16, null, 'style="vertical-align:-3px"') }), tx, bt);
 body.appendChild(r);
 }
 }
@@ -5037,7 +5057,7 @@ o.style.cssText = 'position:fixed;inset:0;z-index:100005;background:#e9f6fd;disp
 const h = document.createElement('div');
 h.style.cssText = 'display:flex;align-items:center;gap:10px;background:#1ca7e8;color:#fff;padding:12px 16px;font-weight:700;font-size:17px;';
 const bk = document.createElement('button');
-bk.textContent = '\u2190';
+bk.innerHTML = phIc('arrow-left', 24);
 bk.style.cssText = 'background:rgba(255,255,255,.22);border:none;color:#fff;width:36px;height:36px;border-radius:50%;font-size:18px;cursor:pointer;padding:0;flex:0 0 auto;';
 bk.onclick = () => o.remove();
 const ttl = document.createElement('span');
@@ -5959,7 +5979,7 @@ updatePeerSub();
 setTimeout(() => { if (typingFor && Date.now() - typingFor >= 2900) { typingFor = null; updatePeerSub(); } }, 3000);
 })
 .on('presence', { event: 'sync' }, () => { { const ps = channel.presenceState(); onlineIds = new Set(Object.keys(ps).filter(k => (ps[k] || []).some(x => !x.hide))); peerCid = {}; for (const k of onlineIds) { const m = (ps[k] || []).map((x) => x.cid).filter(Boolean); peerCid[k] = m.length ? m[m.length - 1] : null; } } updatePeerSub(); })
-.subscribe(async (status) => { if (status === 'SUBSCRIBED') trackedCid = openCid || null; await channel.track({ at: Date.now(), cid: trackedCid, hide: meProfile?.show_last_seen === false }); });
+.subscribe(async (status) => { if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') { const ch = channel; channel = null; try { sb.removeChannel(ch); } catch (e) {} setTimeout(() => { if (!channel && me) subscribe(); }, 3000); return; } if (status === 'SUBSCRIBED') { trackedCid = openCid || null; hcPullPrefs(); loadConvs(); if (openCid) syncMessages(openCid); } if (!channel) return; await channel.track({ at: Date.now(), cid: trackedCid, hide: meProfile?.show_last_seen === false }); });
 }
 const st = document.createElement('style');
 st.textContent = '.hc-q{border-left:3px solid #7aa;padding:4px 8px;margin-bottom:4px;font-size:13px;opacity:.8;background:rgba(0,0,0,.05);border-radius:6px}' +
@@ -5996,7 +6016,7 @@ async function rxName(uid) {
   if (rxNameCache[uid]) return rxNameCache[uid];
   let n = 'User';
   try {
-    const { data } = await sb.from('profiles').select('displayname,username').eq('id', uid).maybeSingle();
+    const { data } = await sb.from('profiles').select('display_name,username').eq('id', uid).maybeSingle();
     if (data) n = data.displayname || data.username || n;
   } catch (e) {}
   return (rxNameCache[uid] = n);
@@ -6987,8 +7007,8 @@ await loadStatusAud();
 const modeRow = field('div', { className: 'hc-tg' });
 const setMode = async (m) => { if (await saveStatusAud({ mode: m, ids: statusAud.ids })) settingsStatusPrivacy(); };
 modeRow.append(
-(() => { const b = btn('Hide status from', () => setMode('except')); if (statusAud.mode === 'except') { b.innerHTML = phIc('check', 16) + ' Hide status from'; b.style.color = '#e53935'; } return b; })(),
-(() => { const b = btn('Only share with', () => setMode('only')); if (statusAud.mode === 'only') { b.innerHTML = phIc('check', 16) + ' Only share with'; b.style.color = '#2e7d32'; } return b; })());
+(() => { const b = btn('Hide status from', () => setMode('except')); if (statusAud.mode === 'except') { b.innerHTML = phIc('check', 16, null, 'style="vertical-align:-3px"') + ' Hide status from'; b.style.color = '#e53935'; } return b; })(),
+(() => { const b = btn('Only share with', () => setMode('only')); if (statusAud.mode === 'only') { b.innerHTML = phIc('check', 16, null, 'style="vertical-align:-3px"') + ' Only share with'; b.style.color = '#2e7d32'; } return b; })());
 body.appendChild(modeRow);
 const list = (convs || []).filter((c) => !c.is_group && c.other && c.other.id && c.other.id !== me.id);
 if (!list.length) body.appendChild(field('div', { textContent: 'No contacts yet' }));
@@ -7059,7 +7079,7 @@ function openTextEditor() {
   const mk = (txt, css) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.style.cssText = 'width:48px;height:48px;border:0;border-radius:50%;background:rgba(0,0,0,.35);color:#fff;font:600 18px sans-serif;cursor:pointer;' + (css || ''); return b; };
   const top = document.createElement('div');
   top.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:14px;';
-  const x = mk(String.fromCharCode(215), 'font-size:26px;');
+  const x = mk('', 'font-size:26px;'); x.innerHTML = phIc('x', 24);
   const rt = document.createElement('div');
   rt.style.cssText = 'display:flex;gap:10px;';
   const emo = mk(String.fromCodePoint(0x1F600));
@@ -7086,7 +7106,7 @@ function openTextEditor() {
   const setMode = (m) => {
     mode = m;
     const on = !!m;
-    x.textContent = on ? 'Done' : String.fromCharCode(215);
+    if (on) x.textContent = 'Done'; else x.innerHTML = phIc('x', 24);
     x.style.cssText = on ? 'height:48px;width:auto;padding:0 24px;border:0;border-radius:999px;background:#fff;color:#111;font:600 18px sans-serif;cursor:pointer;' : 'width:48px;height:48px;border:0;border-radius:50%;background:rgba(0,0,0,.35);color:#fff;font:600 18px sans-serif;cursor:pointer;font-size:26px;';
     emo.style.display = on ? 'none' : '';
     aa.style.display = m === 'color' ? 'none' : '';
@@ -7686,7 +7706,7 @@ toast('Status could not be posted. ' + why(e));
 btn.disabled = false; btn.textContent = 'Post'; if ($('hc-msend')) $('hc-msend').disabled = false;
 }
 }
-async function openMiniProfile(uid) { if (uid === me.id) return; const { data } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle(); if (!data) return toast('This profile was not found. It may have been deleted'); const c = convs.find((x) => x.other && x.other.id === uid); closeViewer(); openCid = (c && c.id) || ('p_' + uid); openOther = { ...data, id: uid, is_group: false }; showProfile(); }
+async function openMiniProfile(uid) { if (uid === me.id) return; const { data } = await sb.from('profiles').select('id,username,display_name,about,avatar_data,mood,mood_until,allow_nudge').eq('id', uid).maybeSingle(); if (!data) return toast('This profile was not found. It may have been deleted'); const c = convs.find((x) => x.other && x.other.id === uid); closeViewer(); openCid = (c && c.id) || ('p_' + uid); openOther = { ...data, id: uid, is_group: false }; showProfile(); }
 async function reshareStatus(s) {
 if (!navigator.onLine) { toast('No internet connection. Check your network and try again'); return; }
 const cap = (s.body || '').replace(/@[A-Za-z0-9_.]+/g, '').replace(/\s+/g, ' ').trim();
