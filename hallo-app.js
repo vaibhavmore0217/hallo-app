@@ -977,7 +977,7 @@ box.querySelector('.hc-hh-back').onclick = () => { hidView = false; renderList()
 box.querySelector('.hc-hh-menu').onclick = (e) => { e.stopPropagation(); hidMenu(e.currentTarget); };
 return; }
 const na = convs.filter((c) => isArch(c.id)).length;
-box.insertAdjacentHTML('beforeend', `<div class="hc-conv hc-viewrow" data-v="arch"><div class="hc-cname">${archView ? HCI('back', 16) + ' Back to chats' : 'Archived chats (' + na + ')'}</div></div>`);
+box.insertAdjacentHTML('afterbegin', `<div class="hc-conv hc-viewrow" data-v="arch"><div class="hc-cname">${archView ? HCI('back', 16) + ' Back to chats' : 'Archived chats (' + na + ')'}</div></div>`);
 box.querySelectorAll('.hc-viewrow').forEach((el) => { el.onclick = () => { archView = !archView; renderList(); }; });
 }
 function hidMenu(anchor) {
@@ -1009,7 +1009,7 @@ const selSet = new Set();
 var FAVK = 'hc-favs'; var chipF = 'all';
 function favSet() { try { return new Set(JSON.parse(localStorage.getItem(FAVK) || '[]')); } catch (e) { return new Set(); } }
 function favSave(s) { try { localStorage.setItem(FAVK, JSON.stringify([...s])); } catch (e) {} }
-function chipOk(c) { return chipF === 'unread' ? c.unread > 0 : chipF === 'fav' ? favSet().has(c.id) : true; }
+function chipOk(c) { return chipF === 'unread' ? c.unread > 0 : chipF === 'fav' ? favSet().has(c.id) : chipF === 'groups' ? !!c.is_group : true; }
 function drawChips() { const bar = document.getElementById('hc-chips'); if (!bar) return; bar.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.f === chipF)); }
 (function () {
   const cv = document.getElementById('hc-convs'); if (!cv || document.getElementById('hc-chips')) return;
@@ -1017,8 +1017,12 @@ function drawChips() { const bar = document.getElementById('hc-chips'); if (!bar
   st.textContent = '#hc #hc-chips{display:flex;gap:10px;padding:8px 14px 12px;overflow-x:auto}#hc #hc-chips button{flex:0 0 auto;padding:8px 16px;min-height:36px;border:0;border-radius:999px;background:#fff;color:#58647a;font:600 13px Poppins,system-ui,sans-serif;cursor:pointer;box-shadow:3px 3px 7px rgba(120,134,175,.35),-2px -2px 6px rgba(255,255,255,.9);height:auto;width:auto;transition:transform .15s ease}#hc #hc-chips button:active{transform:scale(.95)}#hc #hc-chips button.on{background:var(--hc-ac,#1ca7e8);color:#fff;box-shadow:inset 2px 2px 5px rgba(0,60,100,.35),inset -2px -2px 5px rgba(255,255,255,.25)}body.hc-dark #hc #hc-chips button{background:#2a3942;color:#8696a0;box-shadow:3px 3px 7px rgba(0,0,0,.45),-2px -2px 6px rgba(255,255,255,.04)}body.hc-dark #hc #hc-chips button.on{background:var(--hc-ac,#1ca7e8);color:#fff;box-shadow:inset 2px 2px 5px rgba(0,60,100,.4),inset -2px -2px 5px rgba(255,255,255,.2)}';
   document.head.appendChild(st);
   const bar = document.createElement('div'); bar.id = 'hc-chips';
-  [['all', 'All'], ['unread', 'Unread'], ['fav', 'Favourites']].forEach((x) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.f = x[0]; b.textContent = x[1]; b.onclick = () => { chipF = x[0]; drawChips(); renderList(); }; bar.appendChild(b); });
+  [['all', 'All'], ['unread', 'Unread'], ['fav', 'Favourites'], ['groups', 'Groups']].forEach((x) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.f = x[0]; b.textContent = x[1]; b.onclick = () => { chipF = x[0]; drawChips(); renderList(); }; bar.appendChild(b); });
   cv.parentNode.insertBefore(bar, cv); drawChips();
+  const nc = document.createElement('button'); nc.type = 'button'; nc.id = 'hc-newchat'; nc.className = 'hc-cfab'; nc.setAttribute('aria-label', 'New chat');
+  nc.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v6M9 10h6"/></svg>';
+  nc.onclick = () => { const q = document.getElementById('hc-search'); if (q) { q.scrollIntoView({ block: 'center' }); q.focus(); } };
+  document.getElementById('hc-list').appendChild(nc);
 })();
 function renderList() {
 renderListBase();
@@ -1039,7 +1043,7 @@ return `<div class="hc-conv${selSet.has(c.id) ? ' hc-sel' : ''}" data-cid="${c.i
 </div>
 <div class="hc-ctime${c.unread && c.id !== openCid ? ' u' : ''}"><span class="hc-tm">${c.last ? dayStr(c.last.created_at) : ''}</span><span class="hc-ci">${flag('hc-mute:' + c.id) ? RI.mute : ''}${isPinned(c.id) ? RI.pin : ''}${c.unread && c.id !== openCid ? '<span class="hc-badge">' + c.unread + '</span>' : ''}</span></div>
 </div>`;
-}).join('') || '<div class="hc-empty">' + (chipF === 'unread' ? 'No unread chats.' : chipF === 'fav' ? 'No favourite chats. Select a chat, tap the menu and choose Add to favourites.' : 'No chats yet. Type a username above to start a chat.') + '</div>';
+}).join('') || '<div class="hc-empty">' + (chipF === 'unread' ? 'No unread chats.' : chipF === 'fav' ? 'No favourite chats. Select a chat, tap the menu and choose Add to favourites.' : chipF === 'groups' ? 'No groups yet.' : 'No chats yet. Type a username above to start a chat.') + '</div>';
 }
 let lpBlock = 0;
 $('hc-convs').onclick = (e) => {
