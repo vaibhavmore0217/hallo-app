@@ -569,7 +569,6 @@ async function HC_BK() {
         st[cid] = d.length < N ? 'done' : d[d.length - 1].created_at;
         localStorage.setItem(K, JSON.stringify(st));
       }
-      if (!flag('hc-seen:' + cid)) { const all = await getByCid(cid); const mx = all.reduce((x, m) => (m.created_at > x ? m.created_at : x), ''); if (mx) setFlag('hc-seen:' + cid, new Date(mx).toISOString()); }
       done++; if (window.hcProg) window.hcProg(100 * done / tot);
     }
   } catch (e) { window.__bkErr = String((e && e.message) || e).slice(0, 200); }
