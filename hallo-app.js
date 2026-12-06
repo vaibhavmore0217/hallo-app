@@ -1009,15 +1009,56 @@ const selSet = new Set();
 var FAVK = 'hc-favs'; var chipF = 'all';
 function favSet() { try { return new Set(JSON.parse(localStorage.getItem(FAVK) || '[]')); } catch (e) { return new Set(); } }
 function favSave(s) { try { localStorage.setItem(FAVK, JSON.stringify([...s])); } catch (e) {} }
-function chipOk(c) { return chipF === 'unread' ? c.unread > 0 : chipF === 'fav' ? favSet().has(c.id) : chipF === 'groups' ? !!c.is_group : true; }
-function drawChips() { const bar = document.getElementById('hc-chips'); if (!bar) return; bar.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.f === chipF)); }
+function chipOk(c) { return chipF === 'unread' ? c.unread > 0 : chipF === 'fav' ? favSet().has(c.id) : chipF === 'groups' ? !!c.is_group : chipF.startsWith('l:') ? (listsGet().find((l) => 'l:' + l.id === chipF) || { ids: [] }).ids.includes(c.id) : true; }
+function listsGet() { try { const a = JSON.parse(localStorage.getItem('hc-lists') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function listsSave(a) { try { localStorage.setItem('hc-lists', JSON.stringify(a)); } catch (e) {} }
+function listDlg(title, name, ids, withChats) {
+  return new Promise((res) => {
+    const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100600;display:flex;align-items:center;justify-content:center;padding:20px';
+    const c = document.createElement('div'); c.style.cssText = 'background:#fff;border-radius:16px;padding:18px;max-width:340px;width:100%;max-height:80vh;display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 36px rgba(0,0,0,.25);font-family:Poppins,system-ui,sans-serif;color:#111';
+    const t = document.createElement('div'); t.textContent = title; t.style.cssText = 'font-size:17px;font-weight:700;text-align:center';
+    const inp = document.createElement('input'); inp.maxLength = 30; inp.value = name; inp.placeholder = 'List name'; inp.style.cssText = 'border:1px solid #cfd8e3;border-radius:10px;padding:10px;font-size:15px;width:100%;box-sizing:border-box;background:#fff;color:#111';
+    const box = document.createElement('div'); box.style.cssText = 'overflow:auto;flex:1;min-height:0';
+    const sel = new Set(ids);
+    if (withChats) convs.filter((x) => x.other.id !== me.id).forEach((x) => {
+      const l = document.createElement('label'); l.style.cssText = 'display:flex;gap:10px;align-items:center;padding:8px 2px;font-size:15px;cursor:pointer';
+      const k = document.createElement('input'); k.type = 'checkbox'; k.checked = sel.has(x.id); k.onchange = () => { k.checked ? sel.add(x.id) : sel.delete(x.id); };
+      const n = document.createElement('span'); n.textContent = x.other.display_name || x.other.username || '?'; n.style.cssText = 'min-width:0;word-break:break-word';
+      l.append(k, n); box.appendChild(l);
+    });
+    const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:10px';
+    const mk = (label, bg, col, f) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.style.cssText = 'flex:1;border:0;border-radius:999px;padding:12px;font-size:15px;font-weight:700;cursor:pointer;background:' + bg + ';color:' + col; b.onclick = f; return b; };
+    row.append(mk('Cancel', '#eef3f6', '#334', () => { o.remove(); res(null); }), mk('Save', '#3b82f6', '#fff', () => { const nm = inp.value.trim(); if (!nm) { inp.focus(); return; } o.remove(); res({ name: nm, ids: [...sel] }); }));
+    c.append(t, inp, box, row); o.appendChild(c); document.body.appendChild(o); inp.focus();
+  });
+}
+async function newList() { const r = await listDlg('New list', '', [], true); if (!r) return; const a = listsGet(); const l = { id: Date.now().toString(36), name: r.name, ids: r.ids }; a.push(l); listsSave(a); chipF = 'l:' + l.id; drawChips(); renderList(); }
+async function listMenu(l) {
+  const v = await askChoice(l.name, [['Rename', 'r'], ['Add or remove chats', 'e'], ['Delete list', 'd']], null); if (!v) return;
+  const a = listsGet(); const i = a.findIndex((x) => x.id === l.id); if (i < 0) return;
+  if (v === 'd') { if (!(await askConfirm('Delete list "' + l.name + '"?', 'Delete', true))) return; a.splice(i, 1); }
+  else { const r = await listDlg(v === 'r' ? 'Rename list' : 'Edit list', a[i].name, a[i].ids, v === 'e'); if (!r) return; a[i].name = r.name; if (v === 'e') a[i].ids = r.ids; }
+  listsSave(a); drawChips(); renderList();
+}
+function drawChips() {
+  const bar = document.getElementById('hc-chips'); if (!bar) return; const sl = bar.scrollLeft; bar.textContent = '';
+  const ls = listsGet(); if (chipF.startsWith('l:') && !ls.some((l) => 'l:' + l.id === chipF)) chipF = 'all';
+  const mk = (f, t, l) => {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.f = f; b.textContent = t; b.classList.toggle('on', f === chipF);
+    b.onclick = () => { if (b._lp) { b._lp = 0; return; } chipF = f; drawChips(); renderList(); };
+    if (l) { let tm; const end = () => clearTimeout(tm); b.onpointerdown = () => { b._lp = 0; tm = setTimeout(() => { b._lp = 1; listMenu(l); }, 550); }; b.onpointerup = b.onpointerleave = b.onpointercancel = end; b.oncontextmenu = (e) => e.preventDefault(); }
+    bar.appendChild(b); return b;
+  };
+  [['all', 'All'], ['unread', 'Unread'], ['fav', 'Favourites'], ['groups', 'Groups']].forEach((x) => mk(x[0], x[1]));
+  ls.forEach((l) => mk('l:' + l.id, l.name, l));
+  const p = mk('+', '+'); p.setAttribute('aria-label', 'New list'); p.onclick = newList; bar.scrollLeft = sl;
+}
 (function () {
   const cv = document.getElementById('hc-convs'); if (!cv || document.getElementById('hc-chips')) return;
   const st = document.createElement('style');
   st.textContent = '#hc #hc-chips{display:flex;gap:10px;padding:8px 14px 12px;overflow-x:auto}#hc #hc-chips button{flex:0 0 auto;padding:8px 16px;min-height:36px;border:0;border-radius:999px;background:#fff;color:#58647a;font:600 13px Poppins,system-ui,sans-serif;cursor:pointer;box-shadow:3px 3px 7px rgba(120,134,175,.35),-2px -2px 6px rgba(255,255,255,.9);height:auto;width:auto;transition:transform .15s ease}#hc #hc-chips button:active{transform:scale(.95)}#hc #hc-chips button.on{background:var(--hc-ac,#1ca7e8);color:#fff;box-shadow:inset 2px 2px 5px rgba(0,60,100,.35),inset -2px -2px 5px rgba(255,255,255,.25)}body.hc-dark #hc #hc-chips button{background:#2a3942;color:#8696a0;box-shadow:3px 3px 7px rgba(0,0,0,.45),-2px -2px 6px rgba(255,255,255,.04)}body.hc-dark #hc #hc-chips button.on{background:var(--hc-ac,#1ca7e8);color:#fff;box-shadow:inset 2px 2px 5px rgba(0,60,100,.4),inset -2px -2px 5px rgba(255,255,255,.2)}';
   document.head.appendChild(st);
   const bar = document.createElement('div'); bar.id = 'hc-chips';
-  [['all', 'All'], ['unread', 'Unread'], ['fav', 'Favourites'], ['groups', 'Groups']].forEach((x) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.f = x[0]; b.textContent = x[1]; b.onclick = () => { chipF = x[0]; drawChips(); renderList(); }; bar.appendChild(b); });
   cv.parentNode.insertBefore(bar, cv); drawChips();
   const nc = document.createElement('button'); nc.type = 'button'; nc.id = 'hc-newchat'; nc.className = 'hc-cfab'; nc.setAttribute('aria-label', 'New chat');
   nc.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v6M9 10h6"/></svg>';
