@@ -220,11 +220,13 @@ if (openCid === cid) renderMessages(cid);
 return () => { try { localStorage.setItem('hc-hidden', pH); } catch (e) {} };
 }
 function hcUndoable(msg, undo, commit) {
-let done = false;
-const fin = () => { if (done) return; done = true; clearTimeout(tm); removeEventListener('pagehide', fin); commit(); };
-const tm = setTimeout(fin, 5000);
+let done = false, n = 5;
+const stop = () => { done = true; clearTimeout(tm); clearInterval(iv); removeEventListener('pagehide', fin); };
+const fin = () => { if (done) return; stop(); commit(); };
+const tm = setTimeout(fin, 5000), iv = setInterval(() => { n--; const b = $('hc-toast').querySelector('button'); if (b && n > 0) b.textContent = 'Undo (' + n + ')'; }, 1000);
 addEventListener('pagehide', fin);
-toast(msg, async () => { if (done) return; done = true; clearTimeout(tm); removeEventListener('pagehide', fin); await undo(); await loadConvs(); renderList(); if (openCid) renderMessages(openCid); }, 5000);
+toast(msg, async () => { if (done) return; stop(); await undo(); await loadConvs(); renderList(); if (openCid) renderMessages(openCid); }, 5000);
+const b0 = $('hc-toast').querySelector('button'); if (b0) b0.textContent = 'Undo (5)';
 }
 async function hcClearChat(cid) { const u = await hcClearLocal(cid); renderList(); hcUndoable('Chat cleared', u, () => hcSrvClear([cid], false)); }
 async function hcDelChats(ids) {
