@@ -1046,7 +1046,7 @@ function drawChips() {
   const mk = (f, t, l) => {
     const b = document.createElement('button'); b.type = 'button'; b.dataset.f = f; b.textContent = t; b.classList.toggle('on', f === chipF);
     b.onclick = () => { if (b._lp) { b._lp = 0; return; } chipF = f; drawChips(); renderList(); };
-    if (l) { let tm; const end = () => clearTimeout(tm); b.onpointerdown = () => { b._lp = 0; tm = setTimeout(() => { b._lp = 1; listMenu(l); }, 550); }; b.onpointerup = b.onpointerleave = b.onpointercancel = end; b.oncontextmenu = (e) => { e.preventDefault(); if (!b._lp) { b._lp = 1; end(); listMenu(l); } }; }
+    if (l) { let tm; const end = () => clearTimeout(tm); const go = () => { b._lp = 0; end(); tm = setTimeout(() => { b._lp = 1; listMenu(l); }, 500); }; let sx = 0, sy = 0; b.onpointerdown = (e) => { if (e.pointerType !== 'touch') go(); }; b.ontouchstart = (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; go(); }; b.ontouchmove = (e) => { if (Math.abs(e.touches[0].clientX - sx) + Math.abs(e.touches[0].clientY - sy) > 12) end(); }; b.ontouchend = b.ontouchcancel = end; b.onpointerup = b.onpointerleave = end; b.oncontextmenu = (e) => { e.preventDefault(); if (!b._lp) { b._lp = 1; end(); listMenu(l); } }; }
     bar.appendChild(b); return b;
   };
   [['all', 'All'], ['unread', 'Unread'], ['fav', 'Favourites'], ['groups', 'Groups']].forEach((x) => mk(x[0], x[1]));
