@@ -199,7 +199,9 @@ if (window.__updDisap) window.__updDisap();
 function HC_CLR() { try { return JSON.parse(localStorage.getItem('hc-cleared') || '{}'); } catch (e) { return {}; } }
 async function hcSrvClear(cids, del) { try { var r = await sb.rpc('clear_chats', { p_cids: cids, p_delete: !!del }); if (r.error || !r.data) return false; var m = HC_CLR(); cids.forEach(function (id) { m[id] = { at: r.data, del: !!del }; }); localStorage.setItem('hc-cleared', JSON.stringify(m)); return true; } catch (e) { return false; } }
 async function HC_CLR_PULL() { try { var q = await sb.from('cleared_chats').select('conversation_id,cleared_at,deleted'); if (q.error || !q.data) return; var m = {}, g = goneSet(); q.data.forEach(function (x) { m[x.conversation_id] = { at: x.cleared_at, del: x.deleted }; }); localStorage.setItem('hc-cleared', JSON.stringify(m)); q.data.forEach(function (x) { if (!x.deleted) return; var c = convs.find(function (k) { return k.id === x.conversation_id; }); var newer = c && c.last && c.last.created_at && c.last.created_at > x.cleared_at; if (!newer) g.add(x.conversation_id); }); localStorage.setItem('hc-gone', JSON.stringify([...g])); } catch (e) {} }
-async function deleteChatLocal(cid) { await hcSrvClear([cid], true);
+// Local part of delete/clear: instant UI change, returns an undo fn. Server write is committed by hcUndoable after 5s.
+async function deleteChatLocal(cid) {
+const pH = JSON.stringify([...hiddenSet()]), pG = JSON.stringify([...goneSet()]);
 try {
 const hs = hiddenSet();
 for (const m of await getByCid(cid)) hs.add(m.id);
@@ -208,7 +210,23 @@ const g = goneSet(); g.add(cid);
 localStorage.setItem('hc-gone', JSON.stringify([...g]));
 } catch (e) {}
 convs = convs.filter((c) => c.id !== cid);
+return () => { try { localStorage.setItem('hc-hidden', pH); localStorage.setItem('hc-gone', pG); } catch (e) {} };
 }
+async function hcClearLocal(cid) {
+const pH = JSON.stringify([...hiddenSet()]), hs = hiddenSet();
+for (const m of await getByCid(cid)) hs.add(m.id);
+try { localStorage.setItem('hc-hidden', JSON.stringify([...hs])); } catch (e) {}
+if (openCid === cid) renderMessages(cid);
+return () => { try { localStorage.setItem('hc-hidden', pH); } catch (e) {} };
+}
+function hcUndoable(msg, undo, commit) {
+let done = false;
+const fin = () => { if (done) return; done = true; clearTimeout(tm); removeEventListener('pagehide', fin); commit(); };
+const tm = setTimeout(fin, 5000);
+addEventListener('pagehide', fin);
+toast(msg, async () => { if (done) return; done = true; clearTimeout(tm); removeEventListener('pagehide', fin); await undo(); await loadConvs(); renderList(); if (openCid) renderMessages(openCid); }, 5000);
+}
+async function hcClearChat(cid) { const u = await hcClearLocal(cid); renderList(); hcUndoable('Chat cleared', u, () => hcSrvClear([cid], false)); }
 async function hcDelChats(ids) {
 const L = ids.map((id) => convs.find((c) => c.id === id)).filter(Boolean), G = L.filter((c) => c.is_group);
 const nm = (c) => (c.other && c.other.display_name) || 'this group';
@@ -239,22 +257,18 @@ if (!(await askConfirm('Leave ' + who + ' and delete all its chats? Every messag
 if (!(await askConfirm('Final warning: you will leave ' + who + ' and its chats cannot be restored. Leave and delete?', 'Leave & delete', true))) return false;
 }
 }
+const undos = [], commits = [];
 for (const c of L) {
-if (!c.is_group) { await deleteChatLocal(c.id); continue; }
-if (leave) {
-const { error } = await sb.rpc('leave_group', { p_cid: c.id });
-if (error) { failed = true; toast(error.message); continue; }
-await deleteChatLocal(c.id);
-try { await del('convs', c.id); } catch (e) {}
-} else {
-const hs = hiddenSet();
-for (const m of await getByCid(c.id)) hs.add(m.id);
-try { localStorage.setItem('hc-hidden', JSON.stringify([...hs])); } catch (e) {}
-hcSrvClear([c.id], false);
-if (openCid === c.id) renderMessages(c.id);
+if (!c.is_group || leave) {
+const u = await deleteChatLocal(c.id); undos.push(u);
+commits.push(async () => {
+if (c.is_group) { const { error } = await sb.rpc('leave_group', { p_cid: c.id }); if (error) { toast(error.message); await u(); await loadConvs(); renderList(); return; } try { await del('convs', c.id); } catch (e) {} }
+await hcSrvClear([c.id], true);
+});
+} else { undos.push(await hcClearLocal(c.id)); commits.push(() => hcSrvClear([c.id], false)); }
 }
-}
-if (!failed) toast(G.length && !leave ? 'Chat cleared' : 'Deleted');
+renderList();
+hcUndoable(L.length > 1 ? 'Deleted ' + L.length + ' chats' : G.length ? (leave ? 'Left group and deleted chat' : 'Chat cleared') : 'Chat deleted', async () => { for (const u of undos) await u(); }, () => commits.forEach((f) => f()));
 return true;
 }
 function why(e) {
@@ -267,9 +281,12 @@ if (/\b429\b|rate limit|too many/i.test(m)) return 'Too many requests. Wait a mi
 if (/timeout|timed out|\b5\d\d\b|unavailable/i.test(m)) return 'Server is busy. Try again in a minute';
 return 'Something unexpected happened. Try again. If it keeps happening, log out and log in';
 }
-function toast(msg) {
-const t = $('hc-toast'); t.textContent = msg; t.classList.add('on');
-clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 6000);
+function toast(msg, undo, ms) {
+const t = $('hc-toast'); t.textContent = msg; t.style.pointerEvents = undo ? 'auto' : '';
+const off = () => { t.classList.remove('on'); t.style.pointerEvents = ''; };
+if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.style.cssText = 'margin-left:16px;border:0;background:transparent;color:#7dd3fc;font-weight:700;font-size:inherit;cursor:pointer;padding:0'; b.onclick = () => { clearTimeout(toast._t); off(); undo(); }; t.appendChild(b); }
+t.classList.add('on');
+clearTimeout(toast._t); toast._t = setTimeout(off, ms || 6000);
 }
 // ---------- Local storage (IndexedDB): messages, outbox, photos, convs ----------
 function openIDB() {
@@ -2967,11 +2984,7 @@ else { setFlag('hc-hid:' + cid, '1'); toast('Chat hidden. Tap "Hallo Chat" to se
 row('Clear chat', async () => {
 if (!(await askConfirm('Remove all messages in this chat?', 'Clear', true))) return;
 o.remove();
-const set = hiddenSet();
-for (const m of await getByCid(cid)) set.add(m.id);
-try { localStorage.setItem('hc-hidden', JSON.stringify([...set])); } catch (e) {}
-if (openCid === cid) renderMessages(cid);
-hcSrvClear([cid], false); toast('Chat cleared');
+await hcClearChat(cid);
 }, true, HCI('sweep', 20)),
 row('Delete chat', async () => {
 if (!(await hcDelChats([cid]))) return;
@@ -3370,11 +3383,7 @@ toast('Wallpaper changed');
 }],
 ['Clear chat', async () => {
 if (!(await askConfirm('Remove all messages in this chat?', 'Clear', true))) return;
-const set = hiddenSet();
-for (const m of await getByCid(cid)) set.add(m.id);
-try { localStorage.setItem('hc-hidden', JSON.stringify([...set])); } catch (e) {}
-renderMessages(cid);
-hcSrvClear([cid], false); toast('Chat cleared');
+await hcClearChat(cid);
 }],
 ['Delete chat', async () => {
 if (!(await hcDelChats([cid]))) return;
