@@ -6656,22 +6656,23 @@ function openPicker() {
   q.oninput = draw; draw();
 }
 function callMoreBtn() {
+const old = document.getElementById('hc-callpop'); if (old) old.remove();
 const pop = field('div');
-pop.className = 'hc-hide';
-pop.style.cssText = 'position:fixed;background:#fff;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;z-index:9999;min-width:170px';
+pop.id = 'hc-callpop';
+pop.style.cssText = 'display:none;position:fixed;background:#fff;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;z-index:100100;min-width:170px';
 const item = field('button', { type: 'button', textContent: 'Clear call log' });
 item.style.cssText = 'display:block;width:100%;text-align:left;background:none;border:0;padding:12px 14px;font:inherit;color:#111;cursor:pointer';
-item.onclick = (ev) => { ev.stopPropagation(); pop.classList.add('hc-hide'); clearCallLog(); };
+item.onclick = (ev) => { ev.stopPropagation(); pop.style.display = 'none'; clearCallLog(); };
 pop.append(item);
 document.body.appendChild(pop);
 const btnEl = iconBtn('<path d="M12 5h.01M12 12h.01M12 19h.01"/>', 'More', (ev) => {
 if (ev) ev.stopPropagation();
-if (!pop.classList.contains('hc-hide')) { pop.classList.add('hc-hide'); return; }
+if (pop.style.display !== 'none') { pop.style.display = 'none'; return; }
 const r = btnEl.getBoundingClientRect();
 pop.style.top = (r.bottom + 6) + 'px';
 pop.style.right = (window.innerWidth - r.right) + 'px';
-pop.classList.remove('hc-hide');
-setTimeout(() => document.addEventListener('click', () => pop.classList.add('hc-hide'), { once: true }), 0);
+pop.style.display = 'block';
+setTimeout(() => document.addEventListener('click', () => { pop.style.display = 'none'; }, { once: true }), 0);
 });
 return btnEl;
 }
