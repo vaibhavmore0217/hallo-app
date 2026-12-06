@@ -7257,9 +7257,9 @@ window.hcQRender = () => {
     w.appendChild(b);
     const x = document.createElement('button');
     x.type = 'button';
-    x.textContent = String.fromCharCode(215);
+    x.innerHTML = phIc('x', 12, '#fff');
     x.setAttribute('aria-label', 'Remove');
-    x.style.cssText = 'position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:#e53935;color:#fff;font:700 13px sans-serif;line-height:18px;padding:0;cursor:pointer;z-index:2;';
+    x.style.cssText = 'position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:#e53935;color:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;z-index:2;';
     x.onclick = (e) => { e.stopPropagation(); window.hcQRemove(i); };
     w.appendChild(x);
     s.appendChild(w);
