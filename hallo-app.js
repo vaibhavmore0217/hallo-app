@@ -7478,7 +7478,6 @@ const closePick = () => { const o = $('hc-mpick'); if (o) o.remove(); };
 const openPick = window.hcOpenPick = () => {
   closePick();
   const MAX = 5;
-  const ARW = String.fromCharCode(8592), TICK = String.fromCharCode(10003), XX = String.fromCharCode(215);
   const ACC = 'var(--hc-ac,#1ca7e8)', INK = 'var(--link,#14202b)', MUT = 'var(--lmut,#6a7686)', LINE = 'var(--lbg,#e9eefb)', CARD = 'var(--lcard,#fff)';
   const pick = new Map();
   const all = [];
@@ -7494,8 +7493,8 @@ const openPick = window.hcOpenPick = () => {
   top.style.cssText = 'display:flex;align-items:center;gap:12px;padding:12px 14px;background:' + ACC + ';color:#fff;';
   const back = document.createElement('button');
   back.type = 'button';
-  back.textContent = ARW;
-  back.style.cssText = 'background:none;border:0;color:inherit;font-size:22px;cursor:pointer;';
+  back.innerHTML = phIc('arrow-left', 24);
+  back.style.cssText = 'background:none;border:0;color:inherit;display:flex;align-items:center;padding:0 4px;cursor:pointer;';
   back.onclick = () => wrap.remove();
   const ttl = document.createElement('div');
   ttl.style.cssText = 'flex:1;';
@@ -7516,8 +7515,8 @@ const openPick = window.hcOpenPick = () => {
   inp.style.cssText = 'width:100%;padding:10px 40px 10px 12px;border:1px solid ' + MUT + ';border-radius:10px;font:inherit;color:' + INK + ';background:' + CARD + ';box-sizing:border-box;outline:none;';
   const clr = document.createElement('button');
   clr.type = 'button';
-  clr.textContent = XX;
-  clr.style.cssText = 'position:absolute;right:6px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:0;border-radius:50%;background:none;color:' + ACC + ';font-size:22px;font-weight:600;cursor:pointer;';
+  clr.innerHTML = phIc('x', 18);
+  clr.style.cssText = 'position:absolute;right:6px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:0;border-radius:50%;background:none;color:' + ACC + ';display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;';
   clr.onclick = () => { inp.value = ''; inp.focus(); draw(); };
   sw.append(inp, clr);
   sbar.appendChild(sw);
@@ -7527,8 +7526,8 @@ const openPick = window.hcOpenPick = () => {
   list.style.cssText = 'flex:1;overflow:auto;padding-bottom:90px;';
   const ok = document.createElement('button');
   ok.type = 'button';
-  ok.textContent = TICK;
-  ok.style.cssText = 'position:absolute;right:18px;bottom:18px;width:56px;height:56px;border:0;border-radius:50%;background:' + ACC + ';color:#fff;font-size:24px;cursor:pointer;box-shadow:0 6px 14px rgba(0,0,0,.3);';
+  ok.innerHTML = phIc('check', 26);
+  ok.style.cssText = 'position:absolute;right:18px;bottom:18px;width:56px;height:56px;border:0;border-radius:50%;background:' + ACC + ';color:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;box-shadow:0 6px 14px rgba(0,0,0,.3);';
   wrap.append(top, sbar, chips, list, ok);
   const draw = () => {
     const q = inp.value.trim().toLowerCase();
@@ -7541,8 +7540,8 @@ const openPick = window.hcOpenPick = () => {
       t.textContent = u.name;
       const x = document.createElement('button');
       x.type = 'button';
-      x.textContent = XX;
-      x.style.cssText = 'border:0;background:none;cursor:pointer;font-size:16px;color:' + MUT + ';';
+      x.innerHTML = phIc('x', 12);
+      x.style.cssText = 'border:0;background:none;cursor:pointer;display:flex;align-items:center;padding:0;color:' + MUT + ';';
       x.onclick = () => { pick.delete(u.id); draw(); };
       c.append(t, x);
       chips.appendChild(c);
@@ -7562,7 +7561,7 @@ const openPick = window.hcOpenPick = () => {
       const on = pick.has(u.id);
       const rd = document.createElement('span');
       rd.style.cssText = 'width:22px;height:22px;border-radius:50%;border:2px solid ' + (on ? ACC : MUT) + ';background:' + (on ? ACC : 'none') + ';color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;flex:none;';
-      rd.textContent = on ? TICK : '';
+      rd.innerHTML = on ? phIc('check', 13) : '';
       row.append(txt, rd);
       row.onclick = () => {
         if (pick.has(u.id)) pick.delete(u.id);
