@@ -71,7 +71,10 @@ const PHI = {
 'user': '<path d="M234.38,210a123.36,123.36,0,0,0-60.78-53.23,76,76,0,1,0-91.2,0A123.36,123.36,0,0,0,21.62,210a12,12,0,1,0,20.77,12c18.12-31.32,50.12-50,85.61-50s67.49,18.69,85.61,50a12,12,0,0,0,20.77-12ZM76,96a52,52,0,1,1,52,52A52.06,52.06,0,0,1,76,96Z"/>',
 'video-camera': '<path d="M249.45,69.31a12,12,0,0,0-12.51,1L212,88.43V72a20,20,0,0,0-20-20H32A20,20,0,0,0,12,72V184a20,20,0,0,0,20,20H192a20,20,0,0,0,20-20V167.57l24.94,18.14A12,12,0,0,0,256,176V80A12,12,0,0,0,249.45,69.31ZM188,180H36V76H188Zm44-27.57-20-14.54V118.11l20-14.54Z"/>',
 'video-camera-slash': '<path d="M249.45,69.31a12,12,0,0,0-12.51,1L212,88.43V72a20,20,0,0,0-20-20H123.88a12,12,0,0,0,0,24H188v68a12,12,0,0,0,4.46,9.33c.15.13.31.25.48.38l44,32A12,12,0,0,0,256,176V80A12,12,0,0,0,249.45,69.31ZM232,152.43l-20-14.54V118.11l20-14.54ZM56.88,31.93A12,12,0,1,0,39.12,48.07L42.69,52H32A20,20,0,0,0,12,72V184a20,20,0,0,0,20,20H180.87l18.25,20.07a12,12,0,0,0,17.76-16.14ZM36,180V76H64.51l94.55,104Z"/>',
-'x': '<path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"/>'
+'x': '<path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"/>',
+'crop': '<path d="M244,192a12,12,0,0,1-12,12H204v28a12,12,0,0,1-24,0V204H64a12,12,0,0,1-12-12V76H24a12,12,0,0,1,0-24H52V24a12,12,0,0,1,24,0V180H232A12,12,0,0,1,244,192ZM104,76h76v76a12,12,0,0,0,24,0V64a12,12,0,0,0-12-12H104a12,12,0,0,0,0,24Z"/>',
+'arrow-clockwise': '<path d="M244,56v48a12,12,0,0,1-12,12H184a12,12,0,1,1,0-24H201.1l-19-17.38c-.13-.12-.26-.24-.38-.37A76,76,0,1,0,127,204h1a75.53,75.53,0,0,0,52.15-20.72,12,12,0,0,1,16.49,17.45A99.45,99.45,0,0,1,128,228h-1.37A100,100,0,1,1,198.51,57.06L220,76.72V56a12,12,0,0,1,24,0Z"/>',
+'speaker-slash': '<path d="M56.88,31.93A12,12,0,1,0,39.12,48.07L64.51,76H32A20,20,0,0,0,12,96v64a20,20,0,0,0,20,20H75.88l68.75,53.47A12,12,0,0,0,164,224V185.44l35.12,38.63a12,12,0,0,0,17.76-16.14ZM36,100H68v56H36Zm104,99.46L92,162.13V106.24L140,159Zm-31-134a12,12,0,0,1,2.11-16.84l33.51-26.07A12,12,0,0,1,164,32V94.94a12,12,0,0,1-24,0V56.54l-14.15,11A12,12,0,0,1,109,65.44Zm74,49.35a12,12,0,0,1,18-15.85,44,44,0,0,1,5.55,50.21,12,12,0,0,1-21-11.55A19.67,19.67,0,0,0,188,128,20,20,0,0,0,183,114.79ZM252,128a84.18,84.18,0,0,1-19.11,53.35,12,12,0,1,1-18.53-15.25A60,60,0,0,0,212.73,88a12,12,0,1,1,17.88-16A83.87,83.87,0,0,1,252,128Z"/>',
 };
 function phIc(n, s, c, x) { return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"' + (s ? ' width="' + s + '" height="' + s + '"' : '') + ' fill="' + (c || 'currentColor') + '" aria-hidden="true"' + (x ? ' ' + x : '') + '>' + (PHI[n] || '') + '</svg>'; }
 (() => {
@@ -7191,26 +7194,23 @@ window.hcLayout = () => {
   const bar = document.createElement('div');
   bar.id = 'hc-tsbar';
   bar.style.cssText = 'position:fixed;top:0;left:0;right:0;height:64px;z-index:99990;display:flex;align-items:center;gap:10px;padding:0 14px;background:#111b21;box-sizing:border-box;';
-  const lbl = document.createElement('span');
-  lbl.textContent = 'Your Status :';
-  lbl.style.cssText = 'color:#fff;font:600 15px sans-serif;white-space:nowrap;';
   cap.style.cssText = 'flex:1;min-width:0;background:transparent;border:0;outline:none;color:#fff;font:15px sans-serif;padding:0;';
-  bar.append(lbl);
   const xb = document.elementFromPoint(34, 34);
   const xbtn = xb && xb.closest ? xb.closest('button') : null;
   if (xbtn && xbtn.getBoundingClientRect().left < 20 && xbtn.getBoundingClientRect().width < 60) {
-    xbtn.style.cssText = 'position:static;width:38px;height:38px;border-radius:50%;border:0;background:var(--hc-ac,#1ca7e8);color:#fff;display:flex;align-items:center;justify-content:center;font:600 18px sans-serif;cursor:pointer;flex:none;margin:0;';
+    xbtn.style.cssText = 'position:static;width:38px;height:38px;border-radius:50%;border:0;background:var(--hc-ac,#1ca7e8);color:#fff;display:flex;align-items:center;justify-content:center;font:600 18px sans-serif;cursor:pointer;flex:none;margin:0;padding:0;';
     bar.prepend(xbtn);
   }
   sc.appendChild(bar);
   row.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99990;display:flex;align-items:center;gap:10px;padding:10px 14px;background:#111b21;box-sizing:border-box;';
-  row.prepend(ic);
-  row.insertBefore(at, send);
-  row.insertBefore(cap, at);
-  at.textContent = '@';
-  at.style.cssText = 'width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font:600 18px sans-serif;cursor:pointer;flex:none;';
-  send.textContent = 'Send';
-  send.style.cssText = 'margin-left:auto;padding:10px 22px;border:0;border-radius:999px;background:var(--hc-ac,#1ca7e8);color:#fff;font:600 15px sans-serif;cursor:pointer;white-space:nowrap;width:auto !important;height:auto !important;min-width:0;flex:none;';
+  const pill = document.createElement('div');
+  pill.style.cssText = 'flex:1;min-width:0;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);border-radius:999px;padding:4px 6px 4px 14px;';
+  pill.append(ic, cap, at);
+  row.insertBefore(pill, send);
+  at.innerHTML = phIc('at', 22, '#fff');
+  at.style.cssText = 'width:40px;height:40px;border:0;border-radius:50%;background:transparent;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;flex:none;';
+  send.innerHTML = phIc('paper-plane-right', 26, '#fff');
+  send.style.cssText = 'margin-left:auto;width:52px !important;height:52px !important;padding:0;border:0;border-radius:50%;background:var(--hc-ac,#1ca7e8);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none;';
   if (old) old.style.display = 'none';
   const who = row.querySelector('.hc-mwho');
   if (who) who.remove();
@@ -7269,6 +7269,176 @@ document.addEventListener('click', (e) => {
   const t = e.target;
   if (t && t.closest && t.closest('#hc-scomp .hc-mrow svg')) { const fi = document.getElementById('hc-sc-file'); if (fi) fi.click(); }
 });
+// ---- Status media editor: rotate/crop (photo), mute/trim (video) ----
+const hcFmtDur = (s) => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+async function hcImgEdit(file, how) {
+const bm = await createImageBitmap(file, { imageOrientation: 'from-image' });
+const c = document.createElement('canvas'), g = c.getContext('2d');
+if (how === 'rot') { c.width = bm.height; c.height = bm.width; g.translate(c.width, 0); g.rotate(Math.PI / 2); g.drawImage(bm, 0, 0); }
+else { const sx = Math.round(how.x * bm.width), sy = Math.round(how.y * bm.height); c.width = Math.max(1, Math.round(how.w * bm.width)); c.height = Math.max(1, Math.round(how.h * bm.height)); g.drawImage(bm, sx, sy, c.width, c.height, 0, 0, c.width, c.height); }
+if (bm.close) bm.close();
+const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.92));
+if (!blob) throw new Error('image');
+return new File([blob], 'status.jpg', { type: 'image/jpeg' });
+}
+function hcSwapFile(nf) {
+const q = window.hcQ;
+if (q && q.items[q.idx]) { q.items[q.idx].file = nf; q.items[q.idx].url = null; }
+if (window.hcSetFile) window.hcSetFile(nf);
+if (q && window.hcQRender) window.hcQRender();
+}
+function hcCropUI(file) {
+return new Promise((res) => {
+const url = URL.createObjectURL(file), o = document.createElement('div');
+o.style.cssText = 'position:fixed;inset:0;z-index:100700;background:#000;display:flex;flex-direction:column;font-family:Poppins,system-ui,sans-serif';
+const st = document.createElement('div'); st.style.cssText = 'flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:60px 18px 12px;touch-action:none';
+const wrap = document.createElement('div'); wrap.style.cssText = 'position:relative;display:inline-block;max-width:100%;max-height:100%;line-height:0';
+const img = new Image(); img.src = url; img.draggable = false; img.style.cssText = 'display:block;max-width:100%;max-height:calc(100vh - 190px);user-select:none;-webkit-user-select:none';
+const box = document.createElement('div'); box.style.cssText = 'position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.6);box-sizing:border-box;touch-action:none;cursor:move';
+let r = { x: 0.05, y: 0.05, w: 0.9, h: 0.9 }, d = null;
+const M = 0.08, cl = (v, a, b) => Math.min(b, Math.max(a, v));
+const paint = () => { box.style.left = r.x * 100 + '%'; box.style.top = r.y * 100 + '%'; box.style.width = r.w * 100 + '%'; box.style.height = r.h * 100 + '%'; };
+const down = (kind) => (e) => { e.preventDefault(); e.stopPropagation(); d = { kind, x: e.clientX, y: e.clientY, r: { ...r } }; };
+const mv = (e) => {
+if (!d) return;
+const b = wrap.getBoundingClientRect(), dx = (e.clientX - d.x) / b.width, dy = (e.clientY - d.y) / b.height, q = d.r;
+if (d.kind === 'm') r = { x: cl(q.x + dx, 0, 1 - q.w), y: cl(q.y + dy, 0, 1 - q.h), w: q.w, h: q.h };
+else {
+let x1 = q.x, y1 = q.y, x2 = q.x + q.w, y2 = q.y + q.h;
+if (d.kind.includes('l')) x1 = cl(q.x + dx, 0, x2 - M);
+if (d.kind.includes('r')) x2 = cl(x2 + dx, x1 + M, 1);
+if (d.kind.includes('t')) y1 = cl(q.y + dy, 0, y2 - M);
+if (d.kind.includes('b')) y2 = cl(y2 + dy, y1 + M, 1);
+r = { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+}
+paint();
+};
+const up = () => { d = null; };
+addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+box.onpointerdown = down('m');
+[['tl', 'left:-10px;top:-10px'], ['tr', 'right:-10px;top:-10px'], ['bl', 'left:-10px;bottom:-10px'], ['br', 'right:-10px;bottom:-10px']].forEach(([k, pos]) => {
+const h = document.createElement('div'); h.style.cssText = 'position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;touch-action:none;' + pos; h.onpointerdown = down(k); box.appendChild(h);
+});
+const bar = document.createElement('div'); bar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:12px 22px 22px';
+const close = (v) => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); o.remove(); URL.revokeObjectURL(url); res(v); };
+const bt = (ic, bg, label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', label); b.innerHTML = phIc(ic, 24, '#fff'); b.style.cssText = 'width:52px;height:52px;border:0;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;background:' + bg; b.onclick = fn; return b; };
+bar.append(bt('x', 'rgba(255,255,255,.14)', 'Cancel', () => close(null)), bt('check', 'var(--hc-ac,#1ca7e8)', 'Done', () => close(r.w > 0.99 && r.h > 0.99 ? null : r)));
+wrap.append(img, box); st.appendChild(wrap); o.append(st, bar); document.body.appendChild(o);
+paint();
+});
+}
+async function hcThumbs(url, dur, cv) {
+const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.playsInline = true; v.src = url;
+await new Promise((r) => { v.onloadeddata = r; v.onerror = r; setTimeout(r, 4000); });
+const n = 10, w = cv.width / n, g = cv.getContext('2d');
+for (let i = 0; i < n && v.videoWidth; i++) {
+v.currentTime = Math.min(Math.max(dur - 0.05, 0), dur * (i + 0.5) / n);
+await new Promise((r) => { v.onseeked = r; setTimeout(r, 1500); });
+const vr = v.videoWidth / v.videoHeight, tr = w / cv.height; let sx = 0, sy = 0, sw = v.videoWidth, sh = v.videoHeight;
+if (vr > tr) { sw = sh * tr; sx = (v.videoWidth - sw) / 2; } else { sh = sw / tr; sy = (v.videoHeight - sh) / 2; }
+try { g.drawImage(v, sx, sy, sw, sh, i * w, 0, w, cv.height); } catch (e) {}
+}
+v.removeAttribute('src'); v.load();
+}
+function hcVideoUI(pv, f, url) {
+const ed = f.hcEdit || (f.hcEdit = { start: 0, end: 0, dur: 0, mute: false });
+const v = pv.querySelector('video');
+if (!v) return;
+const mk = (css, tag) => { const e = document.createElement(tag || 'div'); e.style.cssText = css; return e; };
+pv.style.paddingTop = '116px'; pv.style.boxSizing = 'border-box';
+const top = mk('position:absolute;top:0;left:0;right:0;padding:8px 20px 0;z-index:3');
+const strip = mk('position:relative;height:56px;border-radius:8px;touch-action:none;background:#1b262d');
+const cv = mk('position:absolute;left:0;top:0;width:100%;height:100%;border-radius:8px', 'canvas'); cv.width = 600; cv.height = 112;
+const dimL = mk('position:absolute;top:0;bottom:0;left:0;background:rgba(0,0,0,.6);border-radius:8px 0 0 8px;pointer-events:none');
+const dimR = mk('position:absolute;top:0;bottom:0;right:0;background:rgba(0,0,0,.6);border-radius:0 8px 8px 0;pointer-events:none');
+const selB = mk('position:absolute;top:-3px;bottom:-3px;border:3px solid #fff;border-radius:8px;box-sizing:border-box;pointer-events:none');
+const hdl = () => mk('position:absolute;top:-8px;bottom:-8px;width:30px;margin-left:-15px;display:flex;align-items:center;justify-content:center;touch-action:none;z-index:2');
+const hL = hdl(), hR = hdl();
+[hL, hR].forEach((h) => h.appendChild(mk('width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.5)')));
+strip.append(cv, dimL, dimR, selB, hL, hR);
+const info = mk('display:flex;align-items:center;gap:12px;padding:10px 2px 0;color:#fff;font-size:16px');
+const mb = mk('width:38px;height:38px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer', 'button'); mb.type = 'button'; mb.setAttribute('aria-label', 'Mute');
+const txt = mk('', 'span');
+info.append(mb, txt); top.append(strip, info);
+const pb = mk('position:absolute;left:50%;top:calc(50% + 58px);transform:translate(-50%,-50%);width:68px;height:68px;border:0;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:2;padding:0', 'button'); pb.type = 'button'; pb.setAttribute('aria-label', 'Play');
+pv.append(top, pb);
+const paintMute = () => { mb.innerHTML = phIc(ed.mute ? 'speaker-slash' : 'speaker-high', 22); v.muted = ed.mute; };
+const paintPlay = () => { pb.innerHTML = phIc(v.paused ? 'play' : 'pause', 32); pb.style.display = v.paused ? 'flex' : 'none'; };
+const paintSel = () => {
+const a = ed.start / ed.dur, b = ed.end / ed.dur, sel = ed.end - ed.start;
+selB.style.left = a * 100 + '%'; selB.style.width = (b - a) * 100 + '%'; dimL.style.width = a * 100 + '%'; dimR.style.width = (1 - b) * 100 + '%'; hL.style.left = a * 100 + '%'; hR.style.left = b * 100 + '%';
+txt.textContent = hcFmtDur(sel) + ' • ' + (f.size * sel / ed.dur / 1048576).toFixed(1) + ' MB';
+};
+const drag = (h, left) => {
+h.onpointerdown = (e) => {
+e.preventDefault(); h.setPointerCapture(e.pointerId);
+const minL = Math.min(1, ed.dur / 2);
+const mv = (ev) => {
+const r = strip.getBoundingClientRect(), t = Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)) * ed.dur;
+if (left) ed.start = Math.min(t, ed.end - minL); else ed.end = Math.max(t, ed.start + minL);
+paintSel(); v.currentTime = left ? ed.start : Math.max(ed.start, ed.end - 0.1);
+};
+const up = () => { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); };
+h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+};
+};
+drag(hL, true); drag(hR, false);
+const toggle = () => { if (v.paused) { if (v.currentTime < ed.start || v.currentTime >= ed.end - 0.05) v.currentTime = ed.start; v.play().catch(() => {}); } else v.pause(); };
+pb.onclick = toggle; v.onclick = toggle; v.onplay = paintPlay; v.onpause = paintPlay;
+v.ontimeupdate = () => { if (ed.dur && v.currentTime >= ed.end) { v.pause(); v.currentTime = ed.start; } };
+mb.onclick = () => { ed.mute = !ed.mute; paintMute(); };
+paintMute(); paintPlay();
+const init = () => {
+const d = v.duration;
+if (!isFinite(d) || d <= 0) { strip.style.display = 'none'; txt.textContent = (f.size / 1048576).toFixed(1) + ' MB'; return; }
+if (!ed.dur) { ed.dur = d; ed.end = d; }
+paintSel(); hcThumbs(url, ed.dur, cv);
+};
+if (v.readyState >= 1) init(); else v.onloadedmetadata = init;
+}
+async function hcVideoProcess(f, onProg) {
+const ed = f.hcEdit;
+if (!ed || !ed.dur || !(ed.mute || ed.start > 0.05 || ed.end < ed.dur - 0.05)) return f;
+const mime = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+const v = document.createElement('video'), url = URL.createObjectURL(f);
+v.src = url; v.playsInline = true; v.preload = 'auto'; v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none';
+let ac = null;
+try {
+if (!mime || !(v.captureStream || v.mozCaptureStream)) throw new Error('Trim/mute is not supported on this device');
+document.body.appendChild(v);
+await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error('Video could not be read')); });
+v.currentTime = ed.start;
+await new Promise((r) => { v.onseeked = r; setTimeout(r, 2000); });
+const cs = (v.captureStream || v.mozCaptureStream).call(v);
+let tracks = cs.getVideoTracks();
+if (ed.mute) v.muted = true;
+else {
+try { ac = new (window.AudioContext || window.webkitAudioContext)(); await ac.resume(); const dest = ac.createMediaStreamDestination(); ac.createMediaElementSource(v).connect(dest); tracks = tracks.concat(dest.stream.getAudioTracks()); }
+catch (e) { tracks = cs.getTracks(); }
+}
+const rec = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: 2500000 });
+const chunks = []; rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+const stopped = new Promise((r) => { rec.onstop = r; });
+rec.start(500);
+await v.play();
+await new Promise((res) => { const t = setInterval(() => { onProg(Math.min(1, (v.currentTime - ed.start) / (ed.end - ed.start))); if (v.currentTime >= ed.end - 0.03 || v.ended) { clearInterval(t); res(); } }, 100); });
+v.pause(); rec.stop(); await stopped;
+const type = mime.split(';')[0];
+return new File([new Blob(chunks, { type })], 'status.' + (type.includes('mp4') ? 'mp4' : 'webm'), { type });
+} finally { v.remove(); URL.revokeObjectURL(url); if (ac) try { ac.close(); } catch (e) {} }
+}
+window.hcTools = () => {
+const bar = document.getElementById('hc-tsbar'); if (!bar) return;
+const old = document.getElementById('hc-tools'); if (old) old.remove();
+const f = pendingFile; if (!f || !f.type.startsWith('image/')) return;
+const box = document.createElement('div'); box.id = 'hc-tools'; box.style.cssText = 'margin-left:auto;display:flex;gap:10px';
+const mkb = (ic, label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', label); b.innerHTML = phIc(ic, 22, '#fff'); b.style.cssText = 'width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0'; b.onclick = fn; return b; };
+box.append(
+mkb('arrow-clockwise', 'Rotate', async () => { try { hcSwapFile(await hcImgEdit(pendingFile, 'rot')); } catch (e) { toast('Could not rotate this photo'); } }),
+mkb('crop', 'Crop', async () => { const r = await hcCropUI(pendingFile); if (!r) return; try { hcSwapFile(await hcImgEdit(pendingFile, r)); } catch (e) { toast('Could not crop this photo'); } })
+);
+bar.appendChild(box);
+};
 function openComposer(f0) {
   window.hcQ = null;
   $('hc-scomp').classList.remove('hc-hasf');
@@ -7276,7 +7446,7 @@ function openComposer(f0) {
 pendingFile = null;
 const bgs = SBG.map((c, i) => `<button type="button" class="hc-sbgb" data-c="${c}" style="background:${c}"></button>`).join('');
 $('hc-scomp').innerHTML = `<div class="hc-scbox">
-<div class="hc-sctop"><button type="button" id="hc-sc-x">✕</button><span id="hc-sc-title">Status</span><span id="hc-sc-meta"></span></div>
+<div class="hc-sctop"><button type="button" id="hc-sc-x" aria-label="Close">${phIc('x', 22, '#fff')}</button><span id="hc-sc-title">Status</span><span id="hc-sc-meta"></span></div>
 <div class="hc-sprev hc-hide" id="hc-sprev"></div>
 <textarea id="hc-sc-text" maxlength="700" placeholder="Type something…"></textarea>
 <div class="hc-sbgs">${bgs}</div>
@@ -7429,18 +7599,20 @@ const setFile = (f) => {
 pendingFile = f;
 const pv = $('hc-sprev'), box = $('hc-scomp');
 if (pUrl) { URL.revokeObjectURL(pUrl); pUrl = null; }
-if (!f) { $('hc-sc-meta').textContent = ''; pv.innerHTML = ''; pv.classList.add('hc-hide'); box.classList.remove('hc-hasf'); $('hc-sc-post').textContent = 'Post'; $('hc-sc-text').placeholder = 'Type something...'; $('hc-sc-file').value = ''; paint(); return; }
+if (!f) { $('hc-sc-meta').textContent = ''; pv.innerHTML = ''; pv.classList.add('hc-hide'); box.classList.remove('hc-hasf'); $('hc-sc-post').textContent = 'Post'; $('hc-sc-text').placeholder = 'Type something...'; $('hc-sc-file').value = ''; pv.style.paddingTop = ''; paint(); window.hcTools(); return; }
 const vid = f.type.startsWith('video/');
 pUrl = URL.createObjectURL(f);
-pv.innerHTML = (vid ? '<video src="' + pUrl + '" controls playsinline muted></video>' : '<img src="' + pUrl + '" alt="">') + '<button type="button" id="hc-sprm">' + phIc('x', 16) + '</button>';
+pv.style.paddingTop = ''; pv.innerHTML = (vid ? '<video src="' + pUrl + '" playsinline></video>' : '<img src="' + pUrl + '" alt="">') + '<button type="button" id="hc-sprm">' + phIc('x', 16) + '</button>';
 pv.classList.remove('hc-hide'); box.classList.add('hc-hasf');
 $('hc-sprm').onclick = () => setFile(null);
 $('hc-sc-meta').textContent = '';
-if (vid) { const pvv = pv.querySelector('video'); pvv.onloadedmetadata = () => { const d = Math.round(pvv.duration || 0); $('hc-sc-meta').textContent = Math.floor(d / 60) + ':' + String(d % 60).padStart(2, '0') + ' \u2022 ' + (f.size / 1048576).toFixed(1) + ' MB'; }; }
+if (vid) hcVideoUI(pv, f, pUrl);
 $('hc-sc-post').textContent = 'Post ' + (vid ? '(video)' : '(photo)');
 $('hc-sc-text').placeholder = 'Add a caption...';
 ta.style.background = '';
+window.hcTools();
 };
+window.hcSetFile = setFile;
 if (f0) { if (f0.size > MAX_FILE) toast('Files larger than 50 MB not allowed'); else setFile(f0); }
 $('hc-sc-file').onchange = (e) => {
 const f = e.target.files[0];
@@ -7464,10 +7636,11 @@ const id = crypto.randomUUID();
 let kind = 'text', file_path = null, file_type = null;
 if (pendingFile) {
 const isImg = pendingFile.type.startsWith('image/');
-const body = isImg ? await compress(pendingFile) : pendingFile;
+const vf = isImg ? pendingFile : await hcVideoProcess(pendingFile, (p) => { toast('Preparing video… ' + Math.round(p * 100) + '%', null, 1500); });
+const body = isImg ? await compress(pendingFile) : vf;
 kind = isImg ? 'image' : 'video';
 file_path = `${me.id}/${id}`;
-file_type = isImg ? 'image/jpeg' : (pendingFile.type || 'video/mp4');
+file_type = isImg ? 'image/jpeg' : (vf.type || 'video/mp4');
 const { error: upErr } = await __tmo(sb.storage.from('status-media').upload(file_path, body, { contentType: file_type, upsert: false }));
 if (upErr) throw upErr;
 }
