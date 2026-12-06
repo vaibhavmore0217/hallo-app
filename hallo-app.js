@@ -1062,7 +1062,29 @@ function drawChips() {
   cv.parentNode.insertBefore(bar, cv); drawChips();
   const nc = document.createElement('button'); nc.type = 'button'; nc.id = 'hc-newchat'; nc.className = 'hc-cfab'; nc.setAttribute('aria-label', 'New chat');
   nc.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v6M9 10h6"/></svg>';
-  nc.onclick = () => { const q = document.getElementById('hc-search'); if (q) { q.scrollIntoView({ block: 'center' }); q.focus(); } };
+  nc.onclick = () => {
+    const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:100600;background:#fff;display:flex;flex-direction:column;font-family:Poppins,system-ui,sans-serif;color:#111';
+    const hd = document.createElement('div'); hd.style.cssText = 'display:flex;align-items:center;gap:10px;padding:12px 14px;background:#1ca7e8;color:#fff;font-size:18px;font-weight:700';
+    const bk = document.createElement('button'); bk.type = 'button'; bk.textContent = '←'; bk.setAttribute('aria-label', 'Back'); bk.style.cssText = 'border:0;background:none;color:#fff;font-size:24px;cursor:pointer;padding:0 6px'; bk.onclick = () => o.remove();
+    const ti = document.createElement('span'); ti.textContent = 'New chat'; hd.append(bk, ti);
+    const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 40; inp.placeholder = 'Search username'; inp.autocomplete = 'off'; inp.style.cssText = 'margin:10px 14px;border:1px solid #cfd8e3;border-radius:999px;padding:11px 16px;font-size:15px;background:#fff;color:#111;outline:0';
+    const box = document.createElement('div'); box.style.cssText = 'flex:1;overflow:auto';
+    o.append(hd, inp, box); document.body.appendChild(o);
+    const row = (name, sub, go) => { const r = document.createElement('div'); r.style.cssText = 'display:flex;align-items:center;gap:12px;padding:10px 16px;cursor:pointer'; const av = document.createElement('div'); av.textContent = (name || '?')[0].toUpperCase(); av.style.cssText = 'width:42px;height:42px;border-radius:50%;background:#dff0fb;color:#1ca7e8;display:flex;align-items:center;justify-content:center;font-weight:700;flex:0 0 auto'; const tx = document.createElement('div'); tx.style.minWidth = '0'; const n = document.createElement('div'); n.textContent = name; n.style.cssText = 'font-weight:600;font-size:15px;word-break:break-word'; const u = document.createElement('div'); u.textContent = sub; u.style.cssText = 'font-size:12px;color:#667'; tx.append(n, u); r.append(av, tx); r.onclick = () => { o.remove(); go(); }; box.appendChild(r); };
+    const nm = (c) => c.other.display_name || c.other.username || '';
+    let seq = 0;
+    const draw = async () => {
+      const q = inp.value.trim().toLowerCase(); const my = ++seq; box.textContent = '';
+      const loc = convs.filter((c) => c.other && !c.other.is_group && c.other.id !== me.id && !isBlocked(c.other.id) && !goneSet().has(c.id) && (!q || nm(c).toLowerCase().includes(q) || String(c.other.username || '').toLowerCase().includes(q)));
+      loc.forEach((c) => row(nm(c), '@' + (c.other.username || ''), () => openChat(c.id, c.other)));
+      if (!q) return;
+      const { data } = await sb.from('profiles').select('id,username,display_name').ilike('username', q.replace(/[%_\\]/g, '\\$&') + '%').neq('id', me.id).order('username').limit(20);
+      if (my !== seq) return; const have = new Set(loc.map((c) => c.other.id));
+      (data || []).filter((x) => !have.has(x.id) && !isBlocked(x.id)).forEach((x) => row(x.display_name || x.username, '@' + x.username, () => startWith(x.id, { id: x.id, username: x.username, display_name: x.display_name || x.username })));
+      if (!box.children.length) { const e = document.createElement('div'); e.textContent = 'No results found'; e.style.cssText = 'text-align:center;color:#667;padding:30px'; box.appendChild(e); }
+    };
+    inp.oninput = draw; draw(); inp.focus();
+  };
   document.getElementById('hc-list').appendChild(nc);
 })();
 function renderList() {
