@@ -287,7 +287,7 @@ function toast(msg, undo, ms) {
 const t = $('hc-toast'); t.textContent = msg; t.style.cssText = '';
 const off = () => { t.classList.remove('on'); t.style.cssText = ''; };
 if (undo) {
-const el = (id) => { const e = $(id); return e && e.offsetParent ? e : null; }, ref = (openCid && el('hc-compose')) || el('hc-bnav');
+const el = (id) => { const e = $(id); return e && e.getClientRects().length ? e : null; }, ref = (openCid && el('hc-compose')) || el('hc-bnav');
 t.style.cssText = 'pointer-events:auto;left:0;right:0;top:auto;bottom:' + (ref ? Math.max(0, innerHeight - ref.getBoundingClientRect().top) : 0) + 'px;transform:none;margin:0;width:auto;max-width:none;border-radius:18px 18px 0 0;text-align:left;display:flex;justify-content:space-between;align-items:center;padding:16px 20px;background:#e9edfb;color:#1d2b4f;box-shadow:0 -4px 14px rgba(29,79,191,.18),inset 0 1px 0 #fff;font-size:16px';
 const b = document.createElement('button'); b.textContent = 'UNDO'; b.style.cssText = 'border:0;background:transparent;color:#1d4fbf;font-weight:700;font-size:inherit;letter-spacing:.5px;cursor:pointer;padding:0 0 0 16px'; b.onclick = () => { clearTimeout(toast._t); off(); undo(); }; t.appendChild(b);
 }
