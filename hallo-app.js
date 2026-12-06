@@ -4087,14 +4087,9 @@ sPanel.innerHTML = '';
 sPanel.appendChild(sHead('Storage and data', settingsMain));
 if (!navigator.onLine) return hcOffline('Storage and data', settingsMain);
 const body = sBody();
-const media = srow('\ud83d\udcc1', 'Saved media', 'Calculating...', null);
 const msgs = srow('\ud83d\udcac', 'Messages on this device', 'Calculating...', null);
-body.append(ssec('On this device'), media, msgs, srow('\ud83d\uddc4\ufe0f', 'Database', nativeOK ? 'SQLite (on this phone)' : 'IndexedDB (browser storage)', null));
+body.append(ssec('On this device'), msgs, srow('\ud83d\uddc4\ufe0f', 'Database', nativeOK ? 'SQLite (on this phone)' : 'IndexedDB (browser storage)', null));
 sPanel.appendChild(body);
-try {
-const bl = await getAll('blobs'); let sz = 0; for (const x of bl) sz += (x && x.size) || 0;
-media.querySelector('small').textContent = bl.length + ' files \u00b7 ' + (sz / 1048576).toFixed(1) + ' MB';
-} catch (e) { media.querySelector('small').textContent = 'Not available'; }
 try {
 const ms = await getAll('messages');
 msgs.querySelector('small').textContent = ms.length + ' messages';
