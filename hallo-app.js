@@ -4902,24 +4902,23 @@ draw(); upd();
 }
 const menuItems = [
 ['New group', openNewGroup], ['Starred messages', openStarred],
-['My notes', openMyNotes], ['Linked devices', settingsLinked], ['Status privacy', () => { openSettings(); settingsStatusPrivacy(); }], ['Settings', settingsMain]
+['My notes', openMyNotes], ['Linked devices', settingsLinked], ['Status privacy', () => { openSettings(); settingsStatusPrivacy(); }], ['Clear call log', () => window.clearCallLog()], ['Settings', settingsMain]
 ];
 menuEl.innerHTML = '';
 for (const [t, fn] of menuItems) {
 const it = document.createElement('div');
 it.className = 'hc-mi';
 it.textContent = t;
-it.onclick = (e) => { e.stopPropagation(); if (t === 'New group' || t === 'Invite a friend' || t === 'Logout' || t === 'My notes') { menuEl.classList.add('hc-hide'); fn(); } else openFrom(fn)(); };
+it.onclick = (e) => { e.stopPropagation(); if (t === 'New group' || t === 'Invite a friend' || t === 'Logout' || t === 'My notes' || t === 'Clear call log') { menuEl.classList.add('hc-hide'); fn(); } else openFrom(fn)(); };
 menuEl.appendChild(it);
 }
 $('hc-menu-btn').onclick = (e) => {
 e.stopPropagation();
 menuEl.classList.toggle('hc-hide');
-const sv = $('hc-statusview');
-const onStatus = !!(sv && sv.getClientRects().length > 0);
-menuEl.querySelectorAll('.hc-mi').forEach((x) => {
-if (x.textContent === 'Status privacy') x.style.display = onStatus ? '' : 'none';
-});
+// WhatsApp style: each tab's menu shows only that tab's options.
+const tabNow = (document.querySelector('#hc-bnav button.on') || {}).dataset ? document.querySelector('#hc-bnav button.on').dataset.t : 'chat';
+const TABMENU = { chat: ['New group', 'Starred messages', 'My notes', 'Linked devices', 'Settings'], status: ['Status privacy'], call: ['Clear call log'] };
+menuEl.querySelectorAll('.hc-mi').forEach((x) => { x.style.display = (TABMENU[tabNow] || TABMENU.chat).includes(x.textContent) ? '' : 'none'; });
 };
 document.addEventListener('click', (e) => { if (!menuEl.contains(e.target)) menuEl.classList.add('hc-hide'); });
 const st4 = document.createElement('style');
