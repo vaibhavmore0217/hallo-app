@@ -2480,9 +2480,9 @@ async function vStart() {
 }
 if (micBtn) {
   micBtn.onclick = null;
-  micBtn.style.touchAction = 'none'; micBtn.style.userSelect = 'none'; micBtn.style.webkitTouchCallout = 'none';
-  micBtn.addEventListener('contextmenu', (e) => e.preventDefault());
   const holdBtn = document.getElementById('hc-send');
+  holdBtn.style.touchAction = 'none'; holdBtn.style.userSelect = 'none'; holdBtn.style.webkitUserSelect = 'none'; holdBtn.style.webkitTouchCallout = 'none';
+  holdBtn.addEventListener('contextmenu', (e) => e.preventDefault());
 holdBtn.addEventListener('pointerdown', (e) => {
     if (!document.getElementById('hc-compose').classList.contains('hc-empty')) return;
   e.preventDefault();
