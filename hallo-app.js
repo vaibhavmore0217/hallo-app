@@ -223,10 +223,10 @@ function hcUndoable(msg, undo, commit) {
 let done = false, n = 5;
 const stop = () => { done = true; clearTimeout(tm); clearInterval(iv); removeEventListener('pagehide', fin); };
 const fin = () => { if (done) return; stop(); commit(); };
-const tm = setTimeout(fin, 5000), iv = setInterval(() => { n--; const b = $('hc-toast').querySelector('button'); if (b && n > 0) b.textContent = 'Undo (' + n + ')'; }, 1000);
+const tm = setTimeout(fin, 5000), iv = setInterval(() => { n--; const b = $('hc-toast').querySelector('button'); if (b && n > 0) b.textContent = 'UNDO (' + n + ')'; }, 1000);
 addEventListener('pagehide', fin);
 toast(msg, async () => { if (done) return; stop(); await undo(); await loadConvs(); renderList(); if (openCid) renderMessages(openCid); }, 5000);
-const b0 = $('hc-toast').querySelector('button'); if (b0) b0.textContent = 'Undo (5)';
+const b0 = $('hc-toast').querySelector('button'); if (b0) b0.textContent = 'UNDO (5)';
 }
 async function hcClearChat(cid) { const u = await hcClearLocal(cid); renderList(); hcUndoable('Chat cleared', u, () => hcSrvClear([cid], false)); }
 async function hcDelChats(ids) {
@@ -284,9 +284,13 @@ if (/timeout|timed out|\b5\d\d\b|unavailable/i.test(m)) return 'Server is busy. 
 return 'Something unexpected happened. Try again. If it keeps happening, log out and log in';
 }
 function toast(msg, undo, ms) {
-const t = $('hc-toast'); t.textContent = msg; t.style.pointerEvents = undo ? 'auto' : '';
-const off = () => { t.classList.remove('on'); t.style.pointerEvents = ''; };
-if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.style.cssText = 'margin-left:16px;border:0;background:transparent;color:#7dd3fc;font-weight:700;font-size:inherit;cursor:pointer;padding:0'; b.onclick = () => { clearTimeout(toast._t); off(); undo(); }; t.appendChild(b); }
+const t = $('hc-toast'); t.textContent = msg; t.style.cssText = '';
+const off = () => { t.classList.remove('on'); t.style.cssText = ''; };
+if (undo) {
+const el = (id) => { const e = $(id); return e && e.offsetParent ? e : null; }, ref = (openCid && el('hc-compose')) || el('hc-bnav');
+t.style.cssText = 'pointer-events:auto;left:0;right:0;top:auto;bottom:' + (ref ? Math.max(0, innerHeight - ref.getBoundingClientRect().top) : 0) + 'px;transform:none;margin:0;width:auto;max-width:none;border-radius:0;text-align:left;display:flex;justify-content:space-between;align-items:center;padding:16px 20px;background:#1f2c34;font-size:16px';
+const b = document.createElement('button'); b.textContent = 'UNDO'; b.style.cssText = 'border:0;background:transparent;color:#25d366;font-weight:700;font-size:inherit;letter-spacing:.5px;cursor:pointer;padding:0 0 0 16px'; b.onclick = () => { clearTimeout(toast._t); off(); undo(); }; t.appendChild(b);
+}
 t.classList.add('on');
 clearTimeout(toast._t); toast._t = setTimeout(off, ms || 6000);
 }
