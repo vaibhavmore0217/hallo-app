@@ -6185,9 +6185,6 @@ mw.addEventListener('contextmenu', (e) => { if (e.target.closest('.hc-b[data-mid
 // ---------- Selection mode (long press) + back handling ----------
 const IC = { x: 'x', reply: 'arrow-bend-up-left', star: 'star', fwd: 'share-fat', block: 'prohibit', del: 'trash', bell: 'bell-slash', pin: 'push-pin', hide: 'eye', arch: 'archive', arch0: 'archive', dots: 'dots-three-vertical' };
 const svg = (k) => phIc(IC[k], 24, '#fff');
-IC.reply = '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v3"/>';
-IC.fwd = '<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0-6 6v3"/>';
-IC.star = '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>';
 const msgSel = new Set();
 let msgSuppress = 0;
 const msgStyle = document.createElement('style');
