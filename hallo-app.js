@@ -2476,7 +2476,7 @@ async function vStart() {
     };
     vrec.start(); vUiOn();
     try { navigator.vibrate && navigator.vibrate(30); } catch (e) {}
-  } catch (e) { if (vs) vs.getTracks().forEach((t) => t.stop()); vstarting = false; vrec = null; vUiOff(); toast(e && e.message === 'timeout' ? 'Microphone not responding' : 'Mic error: ' + ((e && e.name) || 'unknown')); }
+  } catch (e) { if (vs) vs.getTracks().forEach((t) => t.stop()); vstarting = false; vrec = null; vp = null; vUiOff(); const en = e && e.name; toast(e && e.message === 'timeout' ? 'Microphone not responding' : en === 'NotFoundError' ? 'No microphone found on this device' : en === 'NotAllowedError' ? 'Microphone permission denied. Allow it in settings' : en === 'NotReadableError' ? 'Microphone is busy in another app' : 'Mic error: ' + (en || 'unknown')); }
 }
 if (micBtn) {
   micBtn.onclick = null;
