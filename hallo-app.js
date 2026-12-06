@@ -209,6 +209,54 @@ localStorage.setItem('hc-gone', JSON.stringify([...g]));
 } catch (e) {}
 convs = convs.filter((c) => c.id !== cid);
 }
+async function hcDelChats(ids) {
+const L = ids.map((id) => convs.find((c) => c.id === id)).filter(Boolean), G = L.filter((c) => c.is_group);
+const nm = (c) => (c.other && c.other.display_name) || 'this group';
+let leave = false, failed = false;
+if (!G.length) { if (!(await askConfirm(L.length > 1 ? 'Delete ' + L.length + ' chats from the list?' : 'Delete this chat from the list?', 'Delete', true))) return false; }
+else {
+const r = await new Promise((res) => {
+const o = document.createElement('div');
+o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100600;display:flex;align-items:center;justify-content:center;padding:20px';
+const c = document.createElement('div');
+c.style.cssText = 'background:#fff;border-radius:16px;padding:22px 20px;max-width:320px;width:100%;box-shadow:0 12px 36px rgba(0,0,0,.25);font-family:Poppins,system-ui,sans-serif';
+const t = document.createElement('div'); t.textContent = L.length > 1 ? 'Delete ' + L.length + ' chats?' : 'Delete this group?';
+t.style.cssText = 'font-size:17px;font-weight:700;color:#111;margin-bottom:16px;text-align:left';
+const lb = document.createElement('label'); lb.style.cssText = 'display:flex;align-items:center;gap:10px;font-size:15px;color:#111;margin-bottom:20px;cursor:pointer';
+const cb = document.createElement('input'); cb.type = 'checkbox'; cb.style.cssText = 'width:20px;height:20px;accent-color:#e53935;flex:none';
+const sp = document.createElement('span'); sp.textContent = G.length > 1 ? 'Also leave ' + G.length + ' groups' : 'Also leave group';
+lb.append(cb, sp);
+const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:10px';
+const mk = (label, bg, col, v) => { const b = document.createElement('button'); b.textContent = label; b.style.cssText = 'flex:1;border:0;border-radius:999px;padding:12px;font-size:15px;font-weight:700;cursor:pointer;background:' + bg + ';color:' + col; b.onclick = () => { o.remove(); res(v ? { leave: cb.checked } : null); }; return b; };
+row.append(mk('Cancel', '#eef3f6', '#334', false), mk(L.length > 1 ? 'Delete' : 'Delete group', '#e53935', '#fff', true));
+c.append(t, lb, row); o.appendChild(c); document.body.appendChild(o);
+});
+if (!r) return false;
+leave = r.leave;
+if (leave) {
+const who = G.length > 1 ? G.length + ' groups' : '"' + nm(G[0]) + '"';
+if (!(await askConfirm('Leave ' + who + ' and delete all its chats? Every message will be deleted from your device and you will no longer be a member.', 'Continue', true))) return false;
+if (!(await askConfirm('Final warning: you will leave ' + who + ' and its chats cannot be restored. Leave and delete?', 'Leave & delete', true))) return false;
+}
+}
+for (const c of L) {
+if (!c.is_group) { await deleteChatLocal(c.id); continue; }
+if (leave) {
+const { error } = await sb.rpc('leave_group', { p_cid: c.id });
+if (error) { failed = true; toast(error.message); continue; }
+await deleteChatLocal(c.id);
+try { await del('convs', c.id); } catch (e) {}
+} else {
+const hs = hiddenSet();
+for (const m of await getByCid(c.id)) hs.add(m.id);
+try { localStorage.setItem('hc-hidden', JSON.stringify([...hs])); } catch (e) {}
+hcSrvClear([c.id], false);
+if (openCid === c.id) renderMessages(c.id);
+}
+}
+if (!failed) toast(G.length && !leave ? 'Chat cleared' : 'Deleted');
+return true;
+}
 function why(e) {
 const m = String((e && (e.message || e.error_description || e.error)) || e || '') + ' ' + ((e && (e.code || e.status || e.statusCode)) || '');
 if (!navigator.onLine || /failed to fetch|network|load failed|offline/i.test(m)) return 'No internet. Connect to Wi-Fi or mobile data and try again';
@@ -2926,10 +2974,9 @@ if (openCid === cid) renderMessages(cid);
 hcSrvClear([cid], false); toast('Chat cleared');
 }, true, HCI('sweep', 20)),
 row('Delete chat', async () => {
-if (!(await askConfirm('Delete this chat from your list?', 'Delete', true))) return;
+if (!(await hcDelChats([cid]))) return;
 o.remove();
-await deleteChatLocal(cid);
-toast('Chat deleted');
+if (convs.some((c) => c.id === cid)) return;
 $('hc-back').click();
 }, true, HCI('trash', 20)),
 row(isBlocked(other.id) ? 'Unblock user' : 'Block user', async () => {
@@ -3330,14 +3377,13 @@ renderMessages(cid);
 hcSrvClear([cid], false); toast('Chat cleared');
 }],
 ['Delete chat', async () => {
-if (!(await askConfirm('Delete this chat from the list?', 'Delete', true))) return;
-await deleteChatLocal(cid);
+if (!(await hcDelChats([cid]))) return;
+if (convs.some((c) => c.id === cid)) return;
 openCid = null;
 $('hc-chat').classList.add('hc-hide');
 $('hc-tabs').classList.remove('hc-hide');
 showChatsTab();
 renderList();
-toast('Chat deleted');
 }, true],
 [isBlocked(openOther && openOther.id) ? 'Unblock user' : 'Block user', async () => {
 if (!openOther) return;
@@ -6365,9 +6411,8 @@ clearSel(); toast('Blocked');
 bDel.onclick = async () => {
 const l = selConvs();
 if (!l.length) return;
-if (!(await askConfirm('Delete ' + l.length + ' chat(s) from the list?', 'Delete', true))) return;
-for (const c of l) await deleteChatLocal(c.id);
-clearSel(); toast('Deleted');
+if (!(await hcDelChats(l.map((c) => c.id)))) return;
+clearSel();
 };
 bMu.onclick = () => {
 const l = selConvs(); if (!l.length) return;
