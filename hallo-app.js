@@ -5180,7 +5180,7 @@ draw(); upd();
 }
 const menuItems = [
 ['New group', openNewGroup], ['Starred messages', openStarred],
-['My notes', openMyNotes], ['Linked devices', settingsLinked], ['Status privacy', () => { openSettings(); settingsStatusPrivacy(); }], ['Clear call log', () => window.clearCallLog()], ['Settings', settingsMain]
+['My notes', openMyNotes], ['Linked devices', settingsLinked], ['Status privacy', () => { openSettings(); settingsStatusPrivacy(true); }], ['Clear call log', () => window.clearCallLog()], ['Settings', settingsMain]
 ];
 menuEl.innerHTML = '';
 for (const [t, fn] of menuItems) {
@@ -7033,9 +7033,11 @@ function canSeeStatus(aud) {
 const listed = aud.ids.includes(me.id);
 return aud.mode === 'only' ? listed : !listed;
 }
-async function settingsStatusPrivacy() {
+async function settingsStatusPrivacy(fromStatus) {
+if (fromStatus !== true && fromStatus !== false) fromStatus = !!sPanel._spFromStatus;
+sPanel._spFromStatus = fromStatus;
 sPanel.innerHTML = '';
-sPanel.appendChild(sHead('Status privacy', settingsPrivacy));
+sPanel.appendChild(sHead('Status privacy', fromStatus ? closeSettings : settingsPrivacy));
 const body = sBody();
 await loadStatusAud();
 const modeRow = field('div', { className: 'hc-tg' });
