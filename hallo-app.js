@@ -1416,7 +1416,7 @@ for (let pg = 0, d = data || []; pg < 20 && d.length >= 50 && !d.some((m) => hav
   if (lazy) window.__hcLo[cid] = d.length >= 50 ? d[d.length - 1].created_at : null;
 }
 if ((data || []).some((m) => m.sender_id !== me.id && !m.delivered_at)) await sb.rpc('mark_delivered', { p_cid: cid });
-if (openCid === cid) { await loadRxn(cid); renderMessages(cid); }
+if (openCid === cid) { await loadRxn(cid); const sig = JSON.stringify([data || [], rxn]); if (window.__hcSigCid !== cid || window.__hcSig !== sig) { window.__hcSig = sig; window.__hcSigCid = cid; renderMessages(cid); } }
 }
 // ---------- Render messages ----------
 let srJump2 = false, lastFull = '', lastFullCid = null, focusPending = null, seenBefore = 0;
@@ -1883,8 +1883,8 @@ for (const c of document.querySelectorAll('#hc-msgs .hc-vcard:not([data-hv])')) 
 for (const v of document.querySelectorAll('#hc-msgs video.hc-vid, #hc-msgs audio.hc-aud')) {
 if (v.tagName === 'AUDIO') apInit(v);
 const blob = await getFileBlob(v.dataset.mid, v.dataset.path);
-if (blob) v.src = URL.createObjectURL(blob);
-else if (!v.dataset.path) (v.closest('.hc-ap') || v).outerHTML = '<div class="hc-gone" style="font-size:13px;opacity:.7">Removed from file server</div>';
+if (blob && !v.src) v.src = URL.createObjectURL(blob);
+else if (!blob && !v.dataset.path) (v.closest('.hc-ap') || v).outerHTML = '<div class="hc-gone" style="font-size:13px;opacity:.7">Removed from file server</div>';
 }
 for (const d of document.querySelectorAll('#hc-msgs .hc-doc')) {
 d.onclick = async () => {
