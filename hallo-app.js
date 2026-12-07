@@ -7170,11 +7170,11 @@ body.hc-dark .hc-ic3d{background:linear-gradient(145deg,#2a3942,#1a252b);box-sha
 #hc-ckcomp .ckadd{display:block;width:100%;margin-top:6px;padding:13px;border:0;border-radius:999px;background:#fff !important;color:var(--hc-ac,#1ca7e8) !important;font-weight:700;font-size:15px;box-shadow:5px 5px 12px rgba(120,134,175,.32),-4px -4px 10px rgba(255,255,255,.9)}
 #hc-ckcomp .ckf{padding:12px 16px 20px}
 #hc-settings .hc-sbody{padding:6px 14px 20px}
-#hc-settings .hc-tg{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;padding:14px 16px;border-radius:20px;background:#fff;color:#1d2433;box-shadow:6px 6px 14px rgba(120,134,175,.28),-5px -5px 12px rgba(255,255,255,.9),inset 0 -3px 6px rgba(120,134,175,.1);transition:transform .18s ease}
+#hc-settings .hc-tg{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:5px 0;padding:12px 16px;border-radius:20px;background:#fff;color:#1d2433;box-shadow:6px 6px 14px rgba(120,134,175,.28),-5px -5px 12px rgba(255,255,255,.9),inset 0 -3px 6px rgba(120,134,175,.1);transition:transform .18s ease}
 #hc-settings .hc-tg:active{transform:scale(.985)}
 #hc-settings select,#hc-settings input:not([type=checkbox]),#hc-settings textarea{border:0 !important;border-radius:16px !important;padding:12px 14px;background:#f4f6fd !important;color:#1d2433;width:100%;box-sizing:border-box;box-shadow:inset 4px 4px 9px rgba(120,134,175,.3),inset -4px -4px 9px rgba(255,255,255,.9)}
 #hc-settings .hc-sbody > div:not(.hc-tg){margin:14px 4px 6px;font-weight:600;color:#44506a}
-#hc-settings .hc-sbtn{display:block;margin:12px 0;border-radius:999px;padding:13px 18px;background:#fff;color:#1d2433;font-weight:600;box-shadow:6px 6px 14px rgba(120,134,175,.28),-5px -5px 12px rgba(255,255,255,.9)}
+#hc-settings .hc-sbtn{display:block;margin:5px 0;border-radius:999px;padding:13px 18px;background:#fff;color:#1d2433;font-weight:600;box-shadow:6px 6px 14px rgba(120,134,175,.28),-5px -5px 12px rgba(255,255,255,.9)}
 body.hc-dark #hc-settings .hc-tg,body.hc-dark #hc-settings .hc-sbtn{background:#202c33;color:#e9edef;box-shadow:6px 6px 14px rgba(0,0,0,.45),-3px -3px 10px rgba(255,255,255,.04)}
 body.hc-dark #hc-settings .hc-sbody > div:not(.hc-tg){color:#a9b8c4}
 body.hc-dark #hc .hc-b:not(.me):not(.hc-ckb){background:#202c33 !important;color:#e9edef !important}
