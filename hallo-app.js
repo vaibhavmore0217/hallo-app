@@ -3559,9 +3559,8 @@ const t = toggleRow('Disable chat export', !!meProfile.export_disabled, async (v
 const { error } = await sb.rpc('set_export_disabled', { p_off: v });
 if (error) { if (error.message !== 'offline') toast("Couldn't save. Update the app"); refresh(); return; }
 meProfile.export_disabled = v;
-});
-const n = field('div', { textContent: 'When ON, nobody (you or the other person) can export or back up the chats between you and them.', style: 'color:#777;font-size:13px;line-height:1.4;margin:-4px 4px 10px' });
-return [t, n];
+}, 'download-simple', 'When ON, nobody can export or back up chats between you and them');
+return [t];
 }
 async function exportOne(cid) {
 if (openOther) { const why = await exportBlock(openOther.id); if (why) { toast(why); return; } }
@@ -4969,13 +4968,13 @@ const { error } = await sb.from('profiles').update({ allow_nudge: v }).eq('id', 
 if (error) { if (error.message !== 'offline') toast("Couldn't save. Try again"); return false; }
 meProfile.allow_nudge = v; setFlag('hc-nudge', v ? null : '0');
 }, 'bell', 'Let contacts nudge you with a double tap'));
-body.appendChild(field('div', { textContent: 'Blocked contacts', style: 'font-weight:600;margin-top:8px;color:#e53935 !important' }));
+body.appendChild(ssec('Blocked contacts'));
 const blocked = Object.keys(localStorage).filter((k) => k.startsWith('hc-block:'));
-if (!blocked.length) body.appendChild(field('div', { textContent: 'No blocked contacts' }));
+if (!blocked.length) body.appendChild(srow('prohibit', 'No blocked contacts', 'People you block will show here', null));
 for (const k of blocked) {
-const row = field('div', { className: 'hc-tg' });
-const nameEl = field('span', { textContent: 'User' });
-row.append(nameEl, btn('Unblock', async () => { if (!(await hcBlockSet(k.slice(9), false))) return; localStorage.removeItem(k); toast('Unblocked'); settingsPrivacy(); }));
+const row = srow('prohibit', 'User', 'Blocked');
+const nameEl = row.lastChild.firstChild; row.lastChild.style.flex = '1'; row.style.cursor = 'default';
+row.append(btn('Unblock', async () => { if (!(await hcBlockSet(k.slice(9), false))) return; localStorage.removeItem(k); toast('Unblocked'); settingsPrivacy(); }));
 body.appendChild(row);
 // Naam hamesha current profile se lo, taaki naam badalne par bhi sahi dikhe.
 sb.from('profiles').select('display_name,username').eq('id', k.slice('hc-block:'.length)).maybeSingle()
@@ -7171,7 +7170,7 @@ body.hc-dark .hc-ic3d{background:linear-gradient(145deg,#2a3942,#1a252b);box-sha
 #hc-ckcomp .ckrow button{flex:0 0 34px;width:34px;height:34px;border:0;border-radius:50%;background:#fff !important;color:#5b6478 !important;padding:0 !important;box-shadow:3px 3px 7px rgba(120,134,175,.35),-2px -2px 6px rgba(255,255,255,.9)}
 #hc-ckcomp .ckadd{display:block;width:100%;margin-top:6px;padding:13px;border:0;border-radius:999px;background:#fff !important;color:var(--hc-ac,#1ca7e8) !important;font-weight:700;font-size:15px;box-shadow:5px 5px 12px rgba(120,134,175,.32),-4px -4px 10px rgba(255,255,255,.9)}
 #hc-ckcomp .ckf{padding:12px 16px 20px}
-#hc-settings .hc-sbody{padding:6px 14px 20px}
+#hc-settings .hc-sbody{padding:6px 14px 20px;gap:0}
 #hc-settings .hc-tg{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:5px 0;padding:12px 16px;border-radius:20px;background:#fff;color:#1d2433;box-shadow:6px 6px 14px rgba(120,134,175,.28),-5px -5px 12px rgba(255,255,255,.9),inset 0 -3px 6px rgba(120,134,175,.1);transition:transform .18s ease}
 #hc-settings .hc-tg:active{transform:scale(.985)}
 #hc-settings select,#hc-settings input:not([type=checkbox]),#hc-settings textarea{border:0 !important;border-radius:16px !important;padding:12px 14px;background:#f4f6fd !important;color:#1d2433;width:100%;box-sizing:border-box;box-shadow:inset 4px 4px 9px rgba(120,134,175,.3),inset -4px -4px 9px rgba(255,255,255,.9)}
