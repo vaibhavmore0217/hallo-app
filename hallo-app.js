@@ -7916,8 +7916,6 @@ document.head.appendChild(stStatus);
   if (!foot || document.getElementById('hc-appver')) return;
   foot.textContent = '';
   foot.style.cssText = 'margin-top:20px;text-align:center;font-size:13px;color:#54656f;line-height:1.8';
-  const made = document.createElement('div');
-  made.textContent = 'Made in India \u00b7 Made by Dream Team \u2665';
   const info = document.createElement('div');
   info.id = 'hc-appver';
   info.style.cssText = 'font-size:12px;color:#8a8f98';
@@ -7929,7 +7927,7 @@ document.head.appendChild(stStatus);
     a.textContent = label; a.style.color = 'var(--hc-ac,#1ca7e8)';
     info.appendChild(a);
   });
-  foot.append(made, info);
+  foot.append(info);
 })();
 
 // Welcome screen: mobile or desktop design image. Get started is a transparent button placed over the image's button.
@@ -7943,10 +7941,11 @@ document.head.appendChild(stStatus);
     mobile: { src: base + 'mobile-welcome.webp', max: '420px', box: 'left:21.2%;width:57.6%;top:78.9%;height:7.2%' },
     desktop: { src: base + 'desktop-welcome.webp', max: '1000px', box: 'left:52.8%;width:35.3%;top:57.8%;height:12.9%' }
   };
-  w.style.cssText = 'position:relative;padding:0;min-height:0;background:#F4F7F5;display:block;overflow:hidden';
+  w.style.cssText = 'position:relative;padding:0;min-height:0;background:#E8ECFC;display:flex;flex-direction:column;justify-content:center;overflow:hidden';
   Array.from(w.children).forEach((c) => { if (c !== start) c.style.display = 'none'; });
   const wrap = document.createElement('div');
-  wrap.style.cssText = 'position:relative;width:100%;margin:0 auto';
+  wrap.style.cssText = 'position:relative;z-index:1;width:100%;margin:0 auto';
+  const bg = document.createElement('img'); bg.alt = ''; bg.setAttribute('aria-hidden', 'true'); bg.style.cssText = 'position:absolute;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;filter:blur(36px);z-index:0'; w.prepend(bg); // blurred copy of the art fills the space the image does not cover
   const img = document.createElement('img');
   img.alt = 'Welcome to Hallo';
   img.style.cssText = 'display:block;width:100%;height:auto';
@@ -7957,7 +7956,7 @@ document.head.appendChild(stStatus);
   const apply = () => {
     const set = mq.matches ? SETS.desktop : SETS.mobile;
     wrap.style.maxWidth = set.max;
-    img.src = set.src;
+    img.src = set.src; bg.src = set.src;
     start.setAttribute('style', start.getAttribute('style').replace(/left:[^;]*;?/, '') + ';' + set.box);
   };
   apply();
