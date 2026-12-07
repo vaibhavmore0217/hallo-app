@@ -715,7 +715,7 @@ async function HC_BK() {
     var ids = convs.map(function (c) { return c.id; }).filter(function (i) { return /^[0-9a-f-]{36}$/.test(i); });
     var need = await HC_NEED(ids), free = await HC_FREE(); if (need > free) { toast('Backup needs ~' + HC_MB(need) + ', free storage ' + HC_MB(free) + '. Free ' + HC_MB(need - free) + ' more.'); return; }
     var done = 0, tot = ids.length;
-    if (b && tx && ids.some(function (i) { return st[i] !== 'done'; })) { tx.textContent = 'Restoring chats'; b.classList.add('on'); }
+    if (b && tx && ids.some(function (i) { return st[i] !== 'done'; })) { window.__bkPct = 0; paintStrip(); }
     for (var cid of ids) {
       while (st[cid] !== 'done') {
         var q = sb.from('messages').select('*').eq('conversation_id', cid), cl = HC_CLR()[cid];
@@ -728,10 +728,10 @@ async function HC_BK() {
         st[cid] = d.length < N ? 'done' : d[d.length - 1].created_at;
         localStorage.setItem(K, JSON.stringify(st));
       }
-      done++; if (window.hcLProg) window.hcLProg(100 * done / tot);
+      done++; window.__bkPct = Math.round(100 * done / tot); paintStrip();
     }
   } catch (e) { window.__bkErr = String((e && e.message) || e).slice(0, 200); }
-  finally { window.__bkRun = false; if (b && tx) { b.classList.remove('on'); tx.textContent = 'Loading chats'; } }
+  finally { window.__bkRun = false; window.__bkPct = null; paintStrip(); }
 }
 window.hcBackup = HC_BK;
 // Mark delivered only for chats whose last incoming message is new since last mark (saves one call per chat on every open).
@@ -1261,6 +1261,23 @@ function editContact(u, done) {
   body.append(field('nick', 'Add nickname', 'user', 'text', 25), field('bday', 'Add birthday', 'heart', 'date'), note, save);
   o.append(head, body); document.body.appendChild(o);
 }
+// One strip above "Archived chats", same size as a chat row: shows backup restore progress, else today's birthdays.
+function paintStrip() {
+  const box = $('hc-convs'); if (!box) return;
+  const old = document.getElementById('hc-strip'); if (old) old.remove();
+  if (openCid || archView || hidView) return;
+  const bk = window.__bkPct != null, bn = bk ? [] : bdayNames();
+  if (!bk && !bn.length) return;
+  const st = document.createElement('div'); st.id = 'hc-strip'; st.className = 'hc-conv'; st.style.cssText = 'display:flex;align-items:center;gap:12px;cursor:default';
+  const av = document.createElement('div'); av.className = 'hc-av'; av.style.cssText = 'display:flex;align-items:center;justify-content:center;background:' + (bk ? '#e8f6fd;color:var(--hc-ac,#1ca7e8)' : 'linear-gradient(145deg,#fff0f6,#ffd6e8);color:#d6336c'); av.innerHTML = phIc(bk ? 'download-simple' : 'heart', 24);
+  const mid = document.createElement('div'); mid.style.cssText = 'flex:1;min-width:0';
+  const t = document.createElement('div'); t.className = 'hc-cname'; const sub = document.createElement('div'); sub.className = 'hc-cprev';
+  if (bk) { t.textContent = 'Restoring chats'; sub.textContent = window.__bkPct + '% done. Keep the app open'; }
+  else { t.textContent = bn.length === 1 ? 'Today is ' + bn[0] + "'s birthday" : 'Today is the birthday of ' + bn.join(', '); sub.textContent = 'Birthday reminder'; }
+  mid.append(t, sub); st.append(av, mid);
+  if (!bk) { const x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.style.cssText = 'display:inline-flex;flex:0 0 auto;border:0;background:transparent;color:#667;padding:8px;cursor:pointer;width:auto;height:auto'; x.innerHTML = phIc('x', 18); x.onclick = () => { lsSet('hc-bday-closed', ymd()); st.remove(); }; st.append(x); }
+  box.insertBefore(st, box.firstChild);
+}
 function addViewRows() {
 if (openCid) return;
 const box = $('hc-convs');
@@ -1271,16 +1288,7 @@ return; }
 const na = convs.filter((c) => isArch(c.id)).length;
 box.insertAdjacentHTML('afterbegin', `<div class="hc-conv hc-viewrow" data-v="arch"><div class="hc-cname">${archView ? HCI('back', 16) + ' Back to chats' : 'Archived chats (' + na + ')'}</div></div>`);
 box.querySelectorAll('.hc-viewrow').forEach((el) => { el.onclick = () => { archView = !archView; renderList(); }; });
-const bn = archView ? [] : bdayNames();
-if (bn.length) {
-  const st = document.createElement('div'); st.id = 'hc-bdaystrip';
-  st.style.cssText = 'display:flex;align-items:center;gap:10px;margin:6px 14px;padding:10px 12px 10px 14px;border-radius:20px;background:linear-gradient(145deg,#fff0f6,#ffe0ee);color:#7a2250;font-size:14px;font-weight:600;box-shadow:6px 6px 14px rgba(120,134,175,.2),-4px -4px 10px rgba(255,255,255,.9)';
-  const tx = document.createElement('span'); tx.style.cssText = 'flex:1;min-width:0'; tx.textContent = bn.length === 1 ? 'Today is ' + bn[0] + "'s birthday" : 'Today is the birthday of ' + bn.join(', ');
-  const ic = document.createElement('span'); ic.style.cssText = 'display:inline-flex;color:#d6336c'; ic.innerHTML = phIc('heart', 20);
-  const x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.style.cssText = 'display:inline-flex;border:0;background:transparent;color:#7a2250;padding:6px;cursor:pointer'; x.innerHTML = phIc('x', 16);
-  x.onclick = () => { lsSet('hc-bday-closed', ymd()); st.remove(); };
-  st.append(ic, tx, x); box.querySelector('.hc-viewrow').after(st);
-}
+paintStrip();
 }
 function hidMenu(anchor) {
 const old = document.getElementById('hc-hidmenu'); if (old) { old.remove(); return; }
@@ -1412,7 +1420,7 @@ return `<div class="hc-conv${selSet.has(c.id) ? ' hc-sel' : ''}" data-cid="${c.i
 }
 let lpBlock = 0;
 $('hc-convs').onclick = (e) => {
-const el = e.target.closest('.hc-conv'); if (!el) return;
+const el = e.target.closest('.hc-conv'); if (!el || !el.dataset.cid) return;
 if (Date.now() < lpBlock) return;
 if (selSet.size) { toggleSel(el.dataset.cid); return; }
 const c = convs.find((x) => x.id === el.dataset.cid); if (c) openChat(c.id, c.other);
