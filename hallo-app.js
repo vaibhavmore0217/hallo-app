@@ -1,6 +1,7 @@
 // App version shown in UI. Keep equal to versionName in build.gradle.kts.
 const APP_VERSION_NAME = '1.1';
 const PHI = {
+'cake': '<path d="M128,18c11,13,15,22,8,33a10,10,0,0,1-16,0C113,40,117,31,128,18Z"/><rect x="121" y="58" width="14" height="36" rx="4"/><rect x="48" y="98" width="160" height="46" rx="14"/><path d="M32,152H224V204a16,16,0,0,1-16,16H48a16,16,0,0,1-16-16Z"/><path d="M32,184q24,-14,48,0t48,0t48,0t48,0" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".85"/>',
 'star': '<path d="M243,96a20.33,20.33,0,0,0-17.74-14l-56.59-4.57L146.83,24.62a20.36,20.36,0,0,0-37.66,0L87.35,77.44,30.76,82A20.45,20.45,0,0,0,19.1,117.88l43.18,37.24-13.2,55.7A20.37,20.37,0,0,0,79.57,233L128,203.19,176.43,233a20.39,20.39,0,0,0,30.49-22.15l-13.2-55.7,43.18-37.24A20.43,20.43,0,0,0,243,96ZM172.53,141.7a12,12,0,0,0-3.84,11.86L181.58,208l-47.29-29.08a12,12,0,0,0-12.58,0L74.42,208l12.89-54.4a12,12,0,0,0-3.84-11.86L41.2,105.24l55.4-4.47a12,12,0,0,0,10.13-7.38L128,41.89l21.27,51.5a12,12,0,0,0,10.13,7.38l55.4,4.47Z"/>',
 'arrow-bend-up-left': '<path d="M236,200a12,12,0,0,1-24,0,84.09,84.09,0,0,0-84-84H61l27.52,27.51a12,12,0,0,1-17,17l-48-48a12,12,0,0,1,0-17l48-48a12,12,0,0,1,17,17L61,92h67A108.12,108.12,0,0,1,236,200Z"/>',
 'archive': '<path d="M224,44H32A20,20,0,0,0,12,64V88a20,20,0,0,0,16,19.6V192a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V107.6A20,20,0,0,0,244,88V64A20,20,0,0,0,224,44ZM36,68H220V84H36ZM52,188V108H204v80Zm112-52a12,12,0,0,1-12,12H104a12,12,0,0,1,0-24h48A12,12,0,0,1,164,136Z"/>',
@@ -1258,7 +1259,7 @@ function editContact(u, done) {
     if (openCid && openOther && openOther.id === u.id) $('hc-peer').textContent = dispName(openOther);
     renderList(); if (openCid && openOther && openOther.id === u.id) renderMessages(openCid);
   };
-  body.append(field('nick', 'Add nickname', 'user', 'text', 25), field('bday', 'Add birthday', 'heart', 'date'), note, save);
+  body.append(field('nick', 'Add nickname', 'user', 'text', 25), field('bday', 'Add birthday', 'cake', 'date'), note, save);
   o.append(head, body); document.body.appendChild(o);
 }
 // One strip above "Archived chats", same size as a chat row: shows backup restore progress, else today's birthdays.
@@ -1269,7 +1270,7 @@ function paintStrip() {
   const bk = window.__bkPct != null, bn = bk ? [] : bdayNames();
   if (!bk && !bn.length) return;
   const st = document.createElement('div'); st.id = 'hc-strip'; st.className = 'hc-conv'; st.style.cssText = 'display:flex;align-items:center;gap:12px;cursor:default';
-  const av = document.createElement('div'); av.className = 'hc-av'; av.style.cssText = 'display:flex;align-items:center;justify-content:center;background:' + (bk ? '#e8f6fd;color:var(--hc-ac,#1ca7e8)' : 'linear-gradient(145deg,#fff0f6,#ffd6e8);color:#d6336c'); av.innerHTML = phIc(bk ? 'download-simple' : 'heart', 24);
+  const av = document.createElement('div'); av.className = 'hc-av'; av.style.cssText = 'display:flex;align-items:center;justify-content:center;background:' + (bk ? '#e8f6fd;color:var(--hc-ac,#1ca7e8)' : 'linear-gradient(145deg,#fff0f6,#ffd6e8);color:#d6336c'); av.innerHTML = phIc(bk ? 'download-simple' : 'cake', 24);
   const mid = document.createElement('div'); mid.style.cssText = 'flex:1;min-width:0';
   const t = document.createElement('div'); t.className = 'hc-cname'; const sub = document.createElement('div'); sub.className = 'hc-cprev';
   if (bk) { t.textContent = 'Restoring chats'; sub.textContent = window.__bkPct + '% done. Keep the app open'; }
