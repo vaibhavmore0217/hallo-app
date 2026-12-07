@@ -641,7 +641,7 @@ if (cc && cc.length && okLocal) { convs = cc; show('hc-app'); renderList(); earl
 if (!(await twoStepGate(data.session))) return;
 try { const cp = JSON.parse(localStorage.getItem('hc-profile') || 'null'); if (cp && cp.id === me.id && cp.status === 'active') show('hc-app'); } catch (e) {}
 const convP = earlyConv || loadConvs().catch(() => {});
-const { data: p, error } = await sb.from('profiles').select('id,username,display_name,status,role,about,avatar_data,show_last_seen,read_receipts,mood,mood_until').eq('id', me.id).maybeSingle();
+const { data: p, error } = await sb.from('profiles').select('id,username,display_name,status,role,about,avatar_data,show_last_seen,read_receipts,mood,mood_until,export_disabled').eq('id', me.id).maybeSingle();
 if (error) { try { const mc = JSON.parse(localStorage.getItem('hc-me-cache') || 'null'); if (mc && mc.id === me.id) meProfile = mc; } catch (e) {} show('hc-app'); convs = await getAll('convs'); renderList(); return; }
 if (!p) { show('hc-login'); return; }
 if (p.status !== 'active') { await showDeactivated(); return; }
@@ -649,7 +649,6 @@ meProfile = p; try { localStorage.setItem('hc-profile', JSON.stringify({ id: p.i
 setTimeout(registerDevice, 800);
 setTimeout(checkSession, 1500);
 setTimeout(secBanner, 3000);
-try { sb.from('profiles').select('export_disabled').eq('id', me.id).maybeSingle().then(({ data, error }) => { if (!error && data) meProfile.export_disabled = !!data.export_disabled; }); } catch (e) {}
 show('hc-app');
 if (window.__dscPushToken) registerPush(window.__dscPushToken);
 subscribe();
@@ -658,7 +657,6 @@ startHeartbeat();
 applySettings();
 await convP;
 flushOutbox();
-setTimeout(async () => { try { for (const c of convs.slice(0, 6)) { if (openCid) break; await syncMessages(c.id); } } catch (e) {} }, 1200);
 }
 async function showDeactivated() {
 const { data } = await sb.rpc('get_admin_contact');
@@ -6714,7 +6712,7 @@ body:not(.hc-dark) #hc-app,body:not(.hc-dark) #hc-list,body:not(.hc-dark) #hc-st
 #hc #hc-compose input[type=text],#hc #hc-compose input:not([type]),#hc #hc-compose textarea,#hc-search,#hc #hc-search{border-radius:999px !important;border:0 !important;background:#f4f6fd !important;box-shadow:inset 4px 4px 9px rgba(120,134,175,.3),inset -4px -4px 9px rgba(255,255,255,.9) !important}
 #hc #hc-compose #hc-send,.hc-pbtn,#hc #hc-go,#hc .hc-sbtn,#hc-act .hc-sbtn{box-shadow:0 8px 16px rgba(0,0,0,.22),inset 0 -4px 8px rgba(0,0,0,.18),inset 0 4px 8px rgba(255,255,255,.4) !important;white-space:nowrap}
 .hc-pbtn-red{box-shadow:0 8px 16px rgba(229,57,53,.35),inset 0 -4px 8px rgba(0,0,0,.18),inset 0 4px 8px rgba(255,255,255,.35)}
-.hc-srow3d,.hc-prow3d{display:flex !important;align-items:center;gap:14px;margin:10px 14px !important;padding:12px 14px !important;border-radius:20px !important;background:#fff !important;border:0 !important;width:calc(100% - 28px);box-sizing:border-box;text-align:left;color:#1d2433;font-size:16px;box-shadow:6px 6px 14px rgba(120,134,175,.28),-5px -5px 12px rgba(255,255,255,.9),inset 0 -3px 6px rgba(120,134,175,.1);transition:transform .18s ease,box-shadow .18s ease;cursor:pointer;animation:hcRise .35s ease both}
+.hc-srow3d,.hc-prow3d{display:flex !important;align-items:center;gap:14px;margin:4px 14px !important;padding:12px 14px !important;border-radius:20px !important;background:#fff !important;border:0 !important;width:calc(100% - 28px);box-sizing:border-box;text-align:left;color:#1d2433;font-size:16px;box-shadow:6px 6px 14px rgba(120,134,175,.28),-5px -5px 12px rgba(255,255,255,.9),inset 0 -3px 6px rgba(120,134,175,.1);transition:transform .18s ease,box-shadow .18s ease;cursor:pointer;animation:hcRise .35s ease both}
 .hc-srow3d small{display:block;color:#5b6478;font-size:12px;margin-top:1px}
 .hc-srow3d:active,.hc-prow3d:active{transform:scale(.98);box-shadow:2px 2px 6px rgba(120,134,175,.3),inset 3px 3px 8px rgba(120,134,175,.2)}
 .hc-ic3d{flex:0 0 40px;width:40px;height:40px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;font-size:20px;background:linear-gradient(145deg,#ffffff,#dfe7fb);box-shadow:4px 4px 9px rgba(120,134,175,.4),-3px -3px 7px rgba(255,255,255,.95),inset 0 -3px 5px rgba(120,134,175,.18)}
