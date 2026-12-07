@@ -3097,9 +3097,9 @@ const list = document.createElement('div');
 list.style.cssText = 'background:#fff;margin-top:8px';
 const nrow = document.createElement('div');
 nrow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:14px 16px';
-const ntxt = document.createElement('span');
-ntxt.textContent = 'Notifications';
-nrow.className = 'hc-prow3d'; nrow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:12px 16px';
+const ntxt = document.createElement('div');
+ntxt.textContent = 'Notifications'; { const sm = document.createElement('small'); sm.textContent = 'Mute or unmute this chat'; ntxt.appendChild(sm); }
+nrow.className = 'hc-srow hc-srow3d'; nrow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:12px 16px';
 { const w = document.createElement('span'); w.style.cssText = 'display:flex;align-items:center;gap:12px'; const ic = document.createElement('span'); ic.className = 'hc-ic3d'; ic.innerHTML = HCI('bell', 20); w.append(ic, ntxt); ntxt.parentNode; var nwrap = w; }
 const sw = document.createElement('input');
 sw.type = 'checkbox';
@@ -3110,11 +3110,11 @@ try { if (sw.checked) localStorage.removeItem('hc-mute:' + cid); else localStora
 toast(sw.checked ? 'Notifications on' : 'Notifications off');
 };
 nrow.append(nwrap, sw);
-const row = (label, fn, danger, icon) => {
-const b = document.createElement('button');
+const row = (label, fn, danger, icon, sub) => {
+const b = document.createElement(danger ? 'button' : 'div');
 b.textContent = label;
 if (danger) { b.className = 'hc-pbtn-red'; b.style.cssText = 'flex:1 1 0;min-width:0;margin:0;padding:12px 4px;font-size:13px;text-align:center;white-space:nowrap'; b.innerHTML = icon ? '<span style="display:inline-flex;vertical-align:middle;margin-right:6px">' + icon + '</span>' : ''; b.appendChild(document.createTextNode(label)); }
-else { b.className = 'hc-prow3d'; b.innerHTML = '<span class="hc-ic3d">' + (icon || '') + '</span><span></span>'; b.lastChild.textContent = label; }
+else { b.className = 'hc-srow hc-srow3d'; b.innerHTML = '<span class="hc-ic3d">' + (icon || '') + '</span><div></div>'; b.lastChild.textContent = label; if (sub) { const sm = document.createElement('small'); sm.textContent = sub; b.lastChild.appendChild(sm); } }
 b.onclick = fn;
 return b;
 };
@@ -3126,12 +3126,12 @@ if (isLocked(cid)) { if (!(await askPin('To remove lock', 'hc-lock:' + cid))) re
 const hh = await askPin('Chat lock', 'hc-lock-tmp');
 if (!hh) return;
 const pin = flag('hc-lock-tmp'); setFlag('hc-lock-tmp', null); setFlag('hc-lock:' + cid, pin); toast('Chat locked');
-}, false, HCI('lock', 20)),
+}, false, HCI('lock', 20), isLocked(cid) ? 'Remove the PIN lock' : 'Ask for a PIN to open this chat'),
 row(isHid(cid) ? 'Unhide chat' : 'Hide chat', () => {
 o.remove();
 if (isHid(cid)) { setFlag('hc-hid:' + cid, null); toast('Chat will show again'); }
 else { setFlag('hc-hid:' + cid, '1'); toast('Chat hidden. Tap "Hallo Chat" to see hidden chats'); }
-}, false, HCI('eyeoff', 20)),
+}, false, HCI('eyeoff', 20), isHid(cid) ? 'Show in the chat list again' : 'Remove from the chat list'),
 (() => { const dr = document.createElement('div'); dr.style.cssText = 'display:flex;gap:8px;margin:10px 16px'; dr.append(
 row('Clear chat', async () => {
 if (!(await askConfirm('Remove all messages in this chat?', 'Clear', true))) return;
