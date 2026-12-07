@@ -1232,7 +1232,7 @@ function editContact(u, done) {
   o.style.cssText = 'position:fixed;inset:0;z-index:100001;background:#f0f2f5;overflow:auto;font:15px/1.4 system-ui,-apple-system,sans-serif;color:#111';
   const head = document.createElement('div');
   head.style.cssText = 'display:flex;align-items:center;gap:16px;padding:12px 14px;background:var(--hc-ac,#1ca7e8);color:#fff;font-weight:600;font-size:18px';
-  head.innerHTML = '<button type="button" class="hc-pback" aria-label="Back"></button><span>Edit contact</span>';
+  head.innerHTML = '<button type="button" aria-label="Back" style="display:inline-flex;border:0;background:transparent;padding:6px;cursor:pointer">' + phIc('arrow-left', 22, '#fff') + '</button><span>Edit contact</span>';
   head.firstChild.onclick = () => o.remove();
   const body = document.createElement('div'); body.style.cssText = 'padding:20px 16px;display:flex;flex-direction:column;gap:16px;max-width:520px;margin:0 auto';
   const vals = { nick: lsGet('hc-nick:' + u.id), bday: lsGet('hc-bday:' + u.id) };
