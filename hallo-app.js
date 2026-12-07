@@ -3111,10 +3111,8 @@ toast(sw.checked ? 'Notifications on' : 'Notifications off');
 };
 nrow.append(nwrap, sw);
 const row = (label, fn, danger, icon, sub) => {
-const b = document.createElement(danger ? 'button' : 'div');
-b.textContent = label;
-if (danger) { b.className = 'hc-pbtn-red'; b.style.cssText = 'flex:1 1 0;min-width:0;margin:0;padding:12px 4px;font-size:13px;text-align:center;white-space:nowrap'; b.innerHTML = icon ? '<span style="display:inline-flex;vertical-align:middle;margin-right:6px">' + icon + '</span>' : ''; b.appendChild(document.createTextNode(label)); }
-else { b.className = 'hc-srow hc-srow3d'; b.innerHTML = '<span class="hc-ic3d">' + (icon || '') + '</span><div></div>'; b.lastChild.textContent = label; if (sub) { const sm = document.createElement('small'); sm.textContent = sub; b.lastChild.appendChild(sm); } }
+const b = document.createElement('div');
+{ b.className = 'hc-srow hc-srow3d' + (danger ? ' hc-sdanger' : ''); b.innerHTML = '<span class="hc-ic3d">' + (icon || '') + '</span><div></div>'; b.lastChild.textContent = label; if (sub) { const sm = document.createElement('small'); sm.textContent = sub; b.lastChild.appendChild(sm); } }
 b.onclick = fn;
 return b;
 };
@@ -3132,18 +3130,18 @@ o.remove();
 if (isHid(cid)) { setFlag('hc-hid:' + cid, null); toast('Chat will show again'); }
 else { setFlag('hc-hid:' + cid, '1'); toast('Chat hidden. Tap "Hallo Chat" to see hidden chats'); }
 }, false, HCI('eyeoff', 20), isHid(cid) ? 'Show in the chat list again' : 'Remove from the chat list'),
-(() => { const dr = document.createElement('div'); dr.style.cssText = 'display:flex;gap:8px;margin:10px 16px'; dr.append(
+(() => { const dr = document.createElement('div'); dr.style.cssText = 'margin:6px 0 12px'; dr.append(
 row('Clear chat', async () => {
 if (!(await askConfirm('Remove all messages in this chat?', 'Clear', true))) return;
 o.remove();
 await hcClearChat(cid);
-}, true, HCI('sweep', 20)),
+}, true, HCI('sweep', 20), 'Remove all messages from this chat'),
 row('Delete chat', async () => {
 if (!(await hcDelChats([cid]))) return;
 o.remove();
 if (convs.some((c) => c.id === cid)) return;
 $('hc-back').click();
-}, true, HCI('trash', 20)),
+}, true, HCI('trash', 20), 'Delete this chat from your list'),
 row(isBlocked(other.id) ? 'Unblock user' : 'Block user', async () => {
 const bl = isBlocked(other.id);
 if (!(await askConfirm((bl ? 'Unblock ' : 'Block ') + (other.display_name || other.username) + '?', bl ? 'Unblock' : 'Block', !bl))) return;
@@ -3151,7 +3149,7 @@ if (!(await hcBlockSet(other.id, !bl))) return;
 o.remove();
 setFlag('hc-block:' + other.id, bl ? null : '1');
 toast(bl ? 'Unblocked' : 'Blocked'); hcBlkUi();
-}, true, HCI('block', 20))
+}, true, HCI('block', 20), isBlocked(other.id) ? 'Allow messages from this person again' : 'Stop receiving messages from this person')
 ); return dr; })()
 );
 o.append(head, top, media, list);
