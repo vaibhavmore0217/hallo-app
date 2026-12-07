@@ -3947,11 +3947,13 @@ b.onclick = back;
 h.append(b, field('span', { textContent: title }));
 return h;
 };
-const toggleRow = (label, value, onChange) => {
-const row = field('div', { className: 'hc-tg' });
+// With an icon (and a subtitle) the row uses the same soft card style as the other settings rows.
+const toggleRow = (label, value, onChange, icon, sub) => {
+const row = icon ? srow(icon, label, sub) : field('div', { className: 'hc-tg' });
 const cb = field('input', { type: 'checkbox', checked: !!value });
 cb.onchange = async () => { const ok = await onChange(cb.checked); if (ok === false) cb.checked = !cb.checked; };
-row.append(field('span', { textContent: label }), cb);
+if (icon) { row.style.cursor = 'pointer'; row.lastChild.style.flex = '1'; row.append(cb); row.onclick = (e) => { if (e.target !== cb) cb.click(); }; }
+else row.append(field('span', { textContent: label }), cb);
 return row;
 };
 async function hcCheckUpdate() { try { if (window.AndroidApp && AndroidApp.appVersion && Number(AndroidApp.appVersion()) < LATEST_APP) { window.location.href = APK_URL; return; } } catch (e) {} if (window.AndroidApp && AndroidApp.refreshApp) { if (!navigator.onLine) { toast('No internet connection. Check your network and try again'); return; } try { AndroidApp.refreshApp(); } catch (e) { toast('Update failed. Check your internet and try again'); return; } const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:100050;background:#111;color:#fff;padding:12px 18px;border-radius:14px;font:600 14px Poppins,system-ui,sans-serif;min-width:230px;text-align:center'; box.textContent = 'Downloading update... 0/0'; document.body.appendChild(box); let tries = 0; const iv = setInterval(() => { let pr = '0/0'; try { pr = AndroidApp.refreshProgress(); } catch (e) {} const [d, t] = pr.split('/').map(Number); box.textContent = 'Downloading update... ' + d + '/' + t; if (t && d >= t) { clearInterval(iv); box.textContent = 'Update downloaded. Reloading...'; setTimeout(() => location.reload(), 800); } else if (++tries > 60) { clearInterval(iv); box.remove(); toast('Update is taking too long. Check your internet and try again'); } }, 500); return; } if (!window.__hcUpdRun) { toast(window.AndroidApp ? 'Update not supported in this app version. Install the latest APK' : 'Updates are only available in the Hallo Android app'); return; } toast('Checking update...'); try { const st = await window.__hcUpdRun(); if (st === 'none') toast('App is up to date'); else if (st === 'offline') toast('No internet connection. Check your network and try again'); } catch (e) { toast('Update failed. Check your internet and try again'); } }
@@ -4955,18 +4957,18 @@ body.appendChild(toggleRow('Show last seen', meProfile.show_last_seen, async (v)
 const { error } = await sb.rpc('update_profile', { p_display: null, p_about: null, p_avatar: null, p_show_seen: v, p_receipts: null });
 if (error) { toast('Could not save. Check your internet and try again'); return; }
 meProfile.show_last_seen = v;
-}));
+}, 'eye', 'Let contacts see when you were last online'));
 body.appendChild(toggleRow('Read receipts (blue tick)', meProfile.read_receipts !== false, async (v) => {
 const { error } = await sb.rpc('update_profile', { p_display: null, p_about: null, p_avatar: null, p_show_seen: null, p_receipts: v });
 if (error) { toast('Could not save. Check your internet and try again'); return; }
 meProfile.read_receipts = v;
-}));
+}, 'checks', 'Show when you have read messages'));
 body.appendChild(toggleRow('Allow nudges (double tap)', meProfile.allow_nudge !== false, async (v) => {
 if (!navigator.onLine) return hcNoNet();
 const { error } = await sb.from('profiles').update({ allow_nudge: v }).eq('id', me.id);
 if (error) { if (error.message !== 'offline') toast("Couldn't save. Try again"); return false; }
 meProfile.allow_nudge = v; setFlag('hc-nudge', v ? null : '0');
-}));
+}, 'bell', 'Let contacts nudge you with a double tap'));
 body.appendChild(field('div', { textContent: 'Blocked contacts', style: 'font-weight:600;margin-top:8px;color:#e53935 !important' }));
 const blocked = Object.keys(localStorage).filter((k) => k.startsWith('hc-block:'));
 if (!blocked.length) body.appendChild(field('div', { textContent: 'No blocked contacts' }));
@@ -5078,11 +5080,11 @@ sPanel.appendChild(sHead('Notifications', settingsMain));
 const body = sBody();
 const s = getSet();
 body.appendChild(srow('bell-slash', 'Busy mode', focusOn() ? 'On \u00b7 ' + moodLeft(new Date(focusUntil()).toISOString()) : 'Silence alerts and show Busy', () => { _pBack = settingsNotif; editFocus(); }));
-body.appendChild(toggleRow('Mute all notifications', s.muteAll, (v) => setSet('muteAll', v)));
-body.appendChild(toggleRow('Pop-up alerts', s.popup !== false, (v) => setSet('popup', v)));
-body.appendChild(toggleRow('Show message preview', s.preview !== false, (v) => setSet('preview', v)));
-body.appendChild(toggleRow('Notification sound', s.sound !== false, (v) => setSet('sound', v)));
-body.appendChild(toggleRow('Vibrate', s.vibrate, (v) => { setSet('vibrate', v); try { AndroidApp.setVibrate(v); } catch (e) {} }));
+body.appendChild(toggleRow('Mute all notifications', s.muteAll, (v) => setSet('muteAll', v), 'bell-slash', 'Silence every chat'));
+body.appendChild(toggleRow('Pop-up alerts', s.popup !== false, (v) => setSet('popup', v), 'chat-circle-text', 'Show a banner for new messages'));
+body.appendChild(toggleRow('Show message preview', s.preview !== false, (v) => setSet('preview', v), 'eye', 'Show the message text in alerts'));
+body.appendChild(toggleRow('Notification sound', s.sound !== false, (v) => setSet('sound', v), 'speaker-high', 'Play a sound for new messages'));
+body.appendChild(toggleRow('Vibrate', s.vibrate, (v) => { setSet('vibrate', v); try { AndroidApp.setVibrate(v); } catch (e) {} }, 'phone', 'Vibrate for new messages'));
 if (window.AndroidApp && typeof AndroidApp.setNotifTone === 'function') {
 let tn = 0; try { tn = AndroidApp.getNotifTone(); } catch (e) {}
 body.appendChild(srow('\ud83c\udfb5', 'Notification tone', TONE_NAMES[tn] || 'Default', openTonePicker));
@@ -5099,7 +5101,7 @@ body.appendChild(btn('Phone notification settings', () => { try { AndroidApp.ope
 }
 if (!window.AndroidApp && 'Notification' in window) {
 const np = Notification.permission;
-body.appendChild(toggleRow('Desktop alerts', getSet().desk !== false && np === 'granted', (v) => { if (np !== 'granted') { try { Notification.requestPermission().then(() => settingsNotif()); } catch (e) {} return; } setSet('desk', v); }));
+body.appendChild(toggleRow('Desktop alerts', getSet().desk !== false && np === 'granted', (v) => { if (np !== 'granted') { try { Notification.requestPermission().then(() => settingsNotif()); } catch (e) {} return; } setSet('desk', v); }, 'broadcast', 'Show alerts on this computer'));
 }
 body.appendChild(field('div', { textContent: 'To mute a chat, tap the name in the header and choose Mute notifications.', style: 'color:#777;font-size:13px' }));
 sPanel.appendChild(body);
