@@ -7945,7 +7945,6 @@ document.head.appendChild(stStatus);
   Array.from(w.children).forEach((c) => { if (c !== start) c.style.display = 'none'; });
   const wrap = document.createElement('div');
   wrap.style.cssText = 'position:relative;z-index:1;width:100%;margin:0 auto';
-  const bg = document.createElement('img'); bg.alt = ''; bg.setAttribute('aria-hidden', 'true'); bg.style.cssText = 'position:absolute;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;filter:blur(36px);z-index:0'; w.prepend(bg); // blurred copy of the art fills the space the image does not cover
   const img = document.createElement('img');
   img.alt = 'Welcome to Hallo';
   img.style.cssText = 'display:block;width:100%;height:auto';
@@ -7956,7 +7955,7 @@ document.head.appendChild(stStatus);
   const apply = () => {
     const set = mq.matches ? SETS.desktop : SETS.mobile;
     wrap.style.maxWidth = set.max;
-    img.src = set.src; bg.src = set.src;
+    img.src = set.src;
     start.setAttribute('style', start.getAttribute('style').replace(/left:[^;]*;?/, '') + ';' + set.box);
   };
   apply();
