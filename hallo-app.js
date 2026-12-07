@@ -1347,8 +1347,6 @@ openOther = other; hcBlkUi();
 if (other.is_group) giLoad(cid).catch(() => {});
 lastFull = ''; lastFullCid = null; focusPending = cid; if (window.__updDisap) setTimeout(window.__updDisap, 0); seenBefore = new Date(flag('hc-seen:' + cid) || 0).getTime();
 loadSeen(other.id);
-clearInterval(window.__seenPoll);
-window.__seenPoll = setInterval(() => loadSeen(other.id), 30000);
 $('hc-list').classList.add('hc-hide');
 $('hc-tabs').classList.add('hc-hide');
 $('hc-statusview').classList.add('hc-hide');
@@ -1366,7 +1364,7 @@ if (navigator.onLine && meProfile.read_receipts !== false) await sb.rpc('mark_re
 markSeen(cid);
 focusPending = null;
 clearInterval(window.__hcPoll);
-window.__hcPoll = setInterval(() => { if (openCid === cid && navigator.onLine) syncMessages(cid); }, 4000);
+window.__hcPoll = setInterval(() => { if (openCid === cid && navigator.onLine && !document.hidden && !(channel && channel.state === "joined")) syncMessages(cid); }, 15000); // realtime pushes messages; poll is only a fallback when the socket is down
 }
 async function markSeen(cid) {
 try {
@@ -1550,7 +1548,7 @@ async function hcRcLoad(cid) {
     k.classList.toggle('read', s.r >= s.t);
   });
 }
-setInterval(() => { if (!document.hidden && openCid && convs.some(c => c.id === openCid && c.is_group)) hcRcLoad(openCid); }, 8000);
+setInterval(() => { if (!document.hidden && openCid && convs.some(c => c.id === openCid && c.is_group)) hcRcLoad(openCid); }, 20000);
 // Photo: first time server se, phir hamesha local copy se.
 function showPhoto(src, m) {
 let o = document.getElementById('hc-photo');
@@ -3136,7 +3134,7 @@ $('hc-compose').parentElement.insertBefore(tb, $('hc-compose'));
 const st = document.createElement('style');
 st.textContent = '#hc-typing{flex:0 0 auto;margin:0;padding:4px 12px 6px;background:transparent;position:relative;z-index:6}#hc-typing i{position:relative;display:flex;align-items:center;gap:5px;width:max-content;padding:11px 14px;border-radius:14px 14px 14px 4px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.18);animation:hcIn .25s ease}#hc-typing span{width:8px;height:8px;border-radius:50%;background:#8a949c;animation:hcTyp 1.2s infinite ease-in-out}#hc-typing span:nth-child(2){animation-delay:.18s}#hc-typing span:nth-child(3){animation-delay:.36s}@keyframes hcTyp{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-6px);opacity:1}}body.hc-dark #hc-typing i{background:#202c33}.hc-eyes{display:inline-block;font-size:1.3em;line-height:1;vertical-align:-2px;animation:hcBlink 2s infinite}#hc-mymood{display:none;align-items:center;margin-top:5px;background:rgba(255,255,255,.22);color:#fff;font-size:12px;font-weight:600;line-height:1;padding:4px 11px 4px 6px;border-radius:16px;cursor:pointer;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.25}#hc-mymood .hc-st{width:20px !important;height:20px !important;vertical-align:middle;margin-right:5px}.hc-st{width:26px;height:26px;vertical-align:-8px;margin-right:5px}.hc-nrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-width:0}.hc-nrow .hc-cname{flex:0 0 auto;max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hc-mood{flex:0 1 auto;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;background:var(--hc-ac,#1ca7e8);color:#fff;font-size:13px;font-weight:600;line-height:1.25;padding:5px 11px 5px 8px;border-radius:20px}.hc-hg{display:inline-block;font-size:1.3em;line-height:1;vertical-align:-2px;animation:hcFlip 2s infinite ease-in-out}@keyframes hcFlip{0%,100%{transform:rotate(-20deg)}50%{transform:rotate(15deg)}}.hc-zz{position:relative;display:inline-block;font-size:1.3em;line-height:1;vertical-align:-2px;margin-left:3px;margin-right:14px}.hc-zz i{position:absolute;left:100%;top:-3px;font-style:normal;font-weight:700;font-size:.55em;color:#fff;opacity:0;animation:hcZ 2.4s infinite}.hc-zz i:nth-child(2){animation-delay:.8s}.hc-zz i:nth-child(3){animation-delay:1.6s}@keyframes hcZ{0%{opacity:0;transform:translate(0,4px) scale(.6)}25%{opacity:1}100%{opacity:0;transform:translate(10px,-12px) scale(1.15)}}@keyframes hcBlink{0%,88%,100%{transform:scaleY(1)}92%{transform:scaleY(.08)}}';
 document.head.appendChild(st); }
-setInterval(() => { try { if (!openCid && !document.hidden && me) { if (navigator.onLine) loadConvs(); else renderList(); } } catch (e) {} }, 90000);
+setInterval(() => { try { if (!openCid && !document.hidden && me) { if (navigator.onLine) { if (!(channel && channel.state === 'joined')) loadConvs(); } else renderList(); } } catch (e) {} }, 90000); // realtime keeps the list fresh; reload only if socket is down
 async function refreshMoods() {
 if (openCid || document.hidden || !me || !navigator.onLine || !convs || !convs.length) return;
 const ids = [...new Set(convs.map((c) => c.other && c.other.id).filter((i) => i && i !== me.id && !String(i).startsWith('deleted')))];
@@ -3146,8 +3144,8 @@ let ch = false;
 (data || []).forEach((p) => convs.forEach((c) => { if (c.other.id === p.id && (c.other.mood !== p.mood || c.other.mood_until !== p.mood_until)) { c.other.mood = p.mood; c.other.mood_until = p.mood_until; ch = true; } }));
 if (ch) renderList();
 }
-setInterval(() => { try { refreshMoods().catch(() => {}); } catch (e) {} }, 15000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { if (stale('moods', 60000)) refreshMoods().catch(() => {}); } catch (e) {} } });
+setInterval(() => { try { refreshMoods().catch(() => {}); } catch (e) {} }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { if (stale('moods', 60000)) refreshMoods().catch(() => {}); } catch (e) {} if (openOther) loadSeen(openOther.id); } });
 { const lenisMark = (el) => { if (el.nodeType === 1 && el.id && el.id.indexOf('hc-') === 0) el.setAttribute('data-lenis-prevent', ''); };
 document.querySelectorAll('[id^="hc-"]').forEach(lenisMark);
 new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(lenisMark))).observe(document.body, { childList: true }); }
