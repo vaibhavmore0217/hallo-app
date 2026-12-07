@@ -2462,7 +2462,7 @@ async function vStart() {
   vstarting = true;
   let vs = null;
   try {
-    const gum = navigator.mediaDevices.getUserMedia({ audio: true });
+    const gum = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, autoGainControl: true } });
     const stream = await Promise.race([gum, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 20000))]).catch((e) => { gum.then((x) => x.getTracks().forEach((t) => t.stop()), () => {}); throw e; });
     vs = stream;
     vstarting = false;
@@ -2512,7 +2512,6 @@ holdBtn.addEventListener('pointerdown', (e) => {
     else if (!vrec && !vstarting) toast('Hold to record, release to send');
   };
   holdBtn.addEventListener('pointerup', vEnd);
-  holdBtn.addEventListener('pointercancel', vEnd);
 }
 {
 const ta = $('hc-input');
