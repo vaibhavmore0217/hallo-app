@@ -687,7 +687,7 @@ const m = meProfile ? moodOf(meProfile) : '';
 if (!m) { el.style.display = 'none'; el.innerHTML = ''; return; }
 el.style.display = 'inline-flex';
 el.innerHTML = moodHtml(m) + '<span style="opacity:.85;font-size:11px;margin-left:6px">' + moodLeft(meProfile.mood_until) + '</span>';
-el.onclick = () => { openSettings(); _pBack = settingsProfile; editMood(); };
+el.onclick = () => { openSettings(); _pBack = closeSettings; editMood(); };
 }
 setInterval(() => { try { drawMyMood(); } catch (e) {} }, 30000);
 const moodLeft = (u) => { const m = Math.max(1, Math.ceil((new Date(u).getTime() - Date.now()) / 60000)); return m < 60 ? m + ' min left' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min left'; };
@@ -3949,7 +3949,7 @@ b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:
 const x = field('span', { innerHTML: phIc('x', 16) });
 x.style.cssText = 'position:absolute;right:0;top:0;bottom:0;width:44px;display:flex;align-items:center;justify-content:center';
 x.onclick = (ev) => { ev.stopPropagation(); sb.rpc('mark_alerts_seen').then(() => {}); b.remove(); };
-b.onclick = () => { sb.rpc('mark_alerts_seen').then(() => {}); b.remove(); openSettings(); _pBack = settingsAccount; settingsDevices(); };
+b.onclick = () => { sb.rpc('mark_alerts_seen').then(() => {}); b.remove(); openSettings(); _pBack = closeSettings; settingsDevices(); };
 b.appendChild(x);
 document.body.appendChild(b);
 } catch (e) {}
@@ -4006,7 +4006,7 @@ await logoutCleanup(); await sb.auth.signOut(); await clearLocal(); location.rel
 }
 async function settingsDevices() {
 sPanel.innerHTML = '';
-sPanel.appendChild(sHead('Logged in devices', settingsAccount));
+sPanel.appendChild(sHead('Logged in devices', _pBack || settingsAccount));
 if (!navigator.onLine) return hcOffline('Logged in devices', settingsAccount);
 const body = sBody();
 sPanel.appendChild(body);
