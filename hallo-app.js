@@ -1211,6 +1211,52 @@ if (error) return toast(error.message);
 await loadConvs();
 openChat(sid, { id: me.id, username: meProfile.username, display_name: 'My notes' });
 }
+// Nickname and birthday are private notes about a contact, saved on this device only.
+const lsGet = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+const lsSet = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} };
+function dispName(u) { return (u && !u.is_group && lsGet('hc-nick:' + u.id)) || (u && (u.display_name || u.username)) || ''; }
+const ymd = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+// Checked once per day: the first time the chat list loads after midnight. Closing the strip hides it for the rest of that day.
+function bdayNames() {
+  const day = ymd();
+  if (lsGet('hc-bday-day') !== day && convs.length) {
+    lsSet('hc-bday-day', day); lsSet('hc-bday-closed', '');
+    lsSet('hc-bday-ids', JSON.stringify(convs.filter((c) => c.other && !c.other.is_group && lsGet('hc-bday:' + c.other.id).slice(5) === day.slice(5)).map((c) => c.other.id)));
+  }
+  if (lsGet('hc-bday-day') !== day || lsGet('hc-bday-closed') === day) return [];
+  let ids = []; try { ids = JSON.parse(lsGet('hc-bday-ids') || '[]'); } catch (e) {}
+  return convs.filter((c) => c.other && ids.includes(c.other.id)).map((c) => dispName(c.other));
+}
+function editContact(u, done) {
+  const o = document.createElement('div');
+  o.style.cssText = 'position:fixed;inset:0;z-index:100001;background:#f0f2f5;overflow:auto;font:15px/1.4 system-ui,-apple-system,sans-serif;color:#111';
+  const head = document.createElement('div');
+  head.style.cssText = 'display:flex;align-items:center;gap:16px;padding:12px 14px;background:var(--hc-ac,#1ca7e8);color:#fff;font-weight:600;font-size:18px';
+  head.innerHTML = '<button type="button" class="hc-pback" aria-label="Back"></button><span>Edit contact</span>';
+  head.firstChild.onclick = () => o.remove();
+  const body = document.createElement('div'); body.style.cssText = 'padding:20px 16px;display:flex;flex-direction:column;gap:16px;max-width:520px;margin:0 auto';
+  const vals = { nick: lsGet('hc-nick:' + u.id), bday: lsGet('hc-bday:' + u.id) };
+  const field = (key, label, icon, type, max) => {
+    const w = document.createElement('div');
+    const input = (focus) => { w.textContent = ''; const i = document.createElement('input'); i.type = type; i.value = vals[key]; if (max) i.maxLength = max; if (type === 'date') i.max = ymd(); i.placeholder = label; i.setAttribute('aria-label', label); i.style.cssText = 'width:100%;box-sizing:border-box;padding:14px 16px;border:1.5px solid #cdd5e3;border-radius:16px;font:16px system-ui,sans-serif;background:#fff;color:#111'; i.oninput = () => { vals[key] = i.value; }; w.append(i); if (focus) i.focus(); };
+    if (vals[key]) input(false);
+    else { const b = document.createElement('button'); b.type = 'button'; b.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:14px;border:1.5px solid var(--hc-ac,#1ca7e8);border-radius:999px;background:transparent;color:var(--hc-ac,#1ca7e8);font:600 16px system-ui,sans-serif;cursor:pointer'; b.innerHTML = phIc(icon, 22); b.append(label); b.onclick = () => input(true); w.append(b); }
+    return w;
+  };
+  const note = document.createElement('div'); note.textContent = 'Only you can see the nickname and birthday. They are saved on this device.'; note.style.cssText = 'color:#667;font-size:13px;text-align:center';
+  const save = document.createElement('button'); save.type = 'button'; save.textContent = 'Save';
+  save.style.cssText = 'padding:14px;border:0;border-radius:999px;background:var(--hc-ac,#1ca7e8);color:#fff;font:700 16px system-ui,sans-serif;cursor:pointer';
+  save.onclick = () => {
+    lsSet('hc-nick:' + u.id, vals.nick.trim().slice(0, 25));
+    lsSet('hc-bday:' + u.id, /^\d{4}-\d{2}-\d{2}$/.test(vals.bday) ? vals.bday : '');
+    lsSet('hc-bday-day', ''); // re-check today's birthdays
+    toast('Saved'); o.remove(); if (done) done();
+    if (openCid && openOther && openOther.id === u.id) $('hc-peer').textContent = dispName(openOther);
+    renderList();
+  };
+  body.append(field('nick', 'Add nickname', 'user', 'text', 25), field('bday', 'Add birthday', 'heart', 'date'), note, save);
+  o.append(head, body); document.body.appendChild(o);
+}
 function addViewRows() {
 if (openCid) return;
 const box = $('hc-convs');
@@ -1221,6 +1267,16 @@ return; }
 const na = convs.filter((c) => isArch(c.id)).length;
 box.insertAdjacentHTML('afterbegin', `<div class="hc-conv hc-viewrow" data-v="arch"><div class="hc-cname">${archView ? HCI('back', 16) + ' Back to chats' : 'Archived chats (' + na + ')'}</div></div>`);
 box.querySelectorAll('.hc-viewrow').forEach((el) => { el.onclick = () => { archView = !archView; renderList(); }; });
+const bn = archView ? [] : bdayNames();
+if (bn.length) {
+  const st = document.createElement('div'); st.id = 'hc-bdaystrip';
+  st.style.cssText = 'display:flex;align-items:center;gap:10px;margin:6px 14px;padding:10px 12px 10px 14px;border-radius:20px;background:linear-gradient(145deg,#fff0f6,#ffe0ee);color:#7a2250;font-size:14px;font-weight:600;box-shadow:6px 6px 14px rgba(120,134,175,.2),-4px -4px 10px rgba(255,255,255,.9)';
+  const tx = document.createElement('span'); tx.style.cssText = 'flex:1;min-width:0'; tx.textContent = bn.length === 1 ? 'Today is ' + bn[0] + "'s birthday" : 'Today is the birthday of ' + bn.join(', ');
+  const ic = document.createElement('span'); ic.style.cssText = 'display:inline-flex;color:#d6336c'; ic.innerHTML = phIc('heart', 20);
+  const x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.style.cssText = 'display:inline-flex;border:0;background:transparent;color:#7a2250;padding:6px;cursor:pointer'; x.innerHTML = phIc('x', 16);
+  x.onclick = () => { lsSet('hc-bday-closed', ymd()); st.remove(); };
+  st.append(ic, tx, x); box.querySelector('.hc-viewrow').after(st);
+}
 }
 function hidMenu(anchor) {
 const old = document.getElementById('hc-hidmenu'); if (old) { old.remove(); return; }
@@ -1313,7 +1369,7 @@ function drawChips() {
     const box = document.createElement('div'); box.style.cssText = 'flex:1;overflow:auto;padding-bottom:20px';
     o.append(hd, inp, box); document.body.appendChild(o);
     const row = (name, sub, go) => { const r = document.createElement('div'); r.style.cssText = 'display:flex;align-items:center;gap:12px;padding:10px 14px;margin:0 14px 10px;border-radius:18px;background:#fff;box-shadow:4px 4px 10px rgba(120,134,175,.3),-3px -3px 8px rgba(255,255,255,.9);cursor:pointer'; const av = document.createElement('div'); av.textContent = (name || '?')[0].toUpperCase(); av.style.cssText = 'width:42px;height:42px;border-radius:50%;background:#dff0fb;color:var(--hc-ac,#1ca7e8);display:flex;align-items:center;justify-content:center;font-weight:700;flex:0 0 auto'; const tx = document.createElement('div'); tx.style.minWidth = '0'; const n = document.createElement('div'); n.textContent = name; n.style.cssText = 'font-weight:600;font-size:15px;word-break:break-word'; const u = document.createElement('div'); u.textContent = sub; u.style.cssText = 'font-size:12px;color:#667'; tx.append(n, u); r.append(av, tx); r.onclick = () => { o.remove(); go(); }; box.appendChild(r); };
-    const nm = (c) => c.other.display_name || c.other.username || '';
+    const nm = (c) => dispName(c.other);
     let seq = 0;
     const draw = async () => {
       const q = inp.value.trim().toLowerCase(); const my = ++seq; box.textContent = '';
@@ -1339,7 +1395,7 @@ function renderListBase() {
 if (openCid) return;
 if ($('hc-search') && $('hc-search').value.trim() && !archView && !hidView) { searchUsers(); return; }
 $('hc-convs').innerHTML = convs.slice().sort((a, b) => Number(isPinned(b.id)) - Number(isPinned(a.id))).filter((c) => (c.other.id !== me.id || flag('hc-notes-show')) && !isBlocked(c.other.id) && !goneSet().has(c.id) && (archView ? isArch(c.id) : !isArch(c.id)) && (hidView ? isHid(c.id) : !isHid(c.id)) && (archView || hidView || chipOk(c))).map((c) => {
-const name = c.other.display_name || c.other.username;
+const name = dispName(c.other);
 return `<div class="hc-conv${selSet.has(c.id) ? ' hc-sel' : ''}" data-cid="${c.id}" data-oid="${c.other.id || ''}">
 <div class="hc-av">${(c.other.avatar_data || (/^data:image\//.test(c.other.group_icon || '') ? c.other.group_icon : '')) ? '<img src="' + esc((c.other.avatar_data || (/^data:image\//.test(c.other.group_icon || '') ? c.other.group_icon : ''))) + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%" alt="">' : esc((name || '?')[0].toUpperCase())}<span class="hc-selc${selSet.has(c.id) ? ' on' : ''}"></span></div>
 <div style="min-width:0;flex:1">
@@ -1379,7 +1435,7 @@ const seq = (window.__sSeq = (window.__sSeq || 0) + 1);
 const hl = (s) => { const t = String(s || ''); const i = t.toLowerCase().indexOf(q); return i < 0 ? esc(t) : esc(t.slice(0, i)) + '<b>' + esc(t.slice(i, i + q.length)) + '</b>' + esc(t.slice(i + q.length)); };
 const ini = (n) => esc((n || '?')[0]).toUpperCase();
 const hd = (t) => '<div class="hc-shd">' + t + '</div>';
-const nm = (c) => c.other.display_name || c.other.username || '';
+const nm = (c) => dispName(c.other);
 const chats = convs.filter((c) => c.other && c.other.id !== me.id && !isBlocked(c.other.id) && !goneSet().has(c.id) && (nm(c).toLowerCase().includes(q) || String(c.other.username || '').toLowerCase().includes(q)));
 const have = new Set(chats.map((c) => c.other.id));
 const ppl = (data || []).filter((p) => !have.has(p.id));
@@ -1427,7 +1483,7 @@ $('hc-list').classList.add('hc-hide');
 $('hc-tabs').classList.add('hc-hide');
 $('hc-statusview').classList.add('hc-hide');
 $('hc-chat').classList.remove('hc-hide');
-$('hc-peer').textContent = other.display_name || other.username;
+$('hc-peer').textContent = dispName(other);
 { const av = $('hc-peer-av'); av.innerHTML = ''; av.textContent = (other.display_name || other.username || '?')[0].toUpperCase(); if (other.is_group && typeof other.group_icon === 'string' && /^data:image\//.test(other.group_icon)) { const gi = document.createElement('img'); gi.src = other.group_icon; gi.style.cssText = 'width:100%;height:100%;object-fit:cover;'; av.textContent = ''; av.appendChild(gi); }
 sb.from('profiles').select('avatar_data').eq('id', other.id).maybeSingle().then(({ data }) => {
 if (data && data.avatar_data && !hcBlkMe.has(other.id) && openOther && openOther.id === other.id) { const im = document.createElement('img'); im.src = data.avatar_data; im.style.cssText = 'width:100%;height:100%;object-fit:cover'; av.textContent = ''; av.appendChild(im); }
@@ -3037,7 +3093,7 @@ const av = document.createElement('div');
 av.style.cssText = 'width:120px;height:120px;border-radius:50%;background:#7aa;color:#fff;font-size:48px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;overflow:hidden';
 av.textContent = (other.display_name || other.username || '?')[0].toUpperCase();
 const nm = document.createElement('div');
-nm.textContent = other.display_name || other.username;
+nm.textContent = dispName(other);
 nm.style.cssText = 'font-weight:700;font-size:20px';
 const un = document.createElement('div');
 un.textContent = '@' + other.username;
@@ -3118,6 +3174,7 @@ return b;
 };
 list.append(
 nrow,
+row('Edit contact', () => editContact(other, () => { nm.textContent = dispName(other); }), false, phIc('user', 20), 'Add a nickname or birthday'),
 row('Disappearing messages', () => { o.remove(); pickDisap(cid); }, false, HCI('clock', 20), (() => { const dv = Number(flag('hc-disap:' + cid) || 0); return dv ? 'On \u00b7 ' + disLabelAll(dv) : 'Off'; })()),
 row(isLocked(cid) ? 'Remove chat lock' : 'Lock chat (PIN)', async () => {
 o.remove();
