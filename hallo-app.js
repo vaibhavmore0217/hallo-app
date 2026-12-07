@@ -7021,11 +7021,11 @@ return p.display_name || p.username || 'User';
 let statusAud = { mode: 'except', ids: [] };
 async function loadStatusAud() {
 if (!navigator.onLine) return;
-const { data } = await sb.from('status_audience').select('mode,viewer_ids').eq('owner_id', me.id).maybeSingle();
-if (data) statusAud = { mode: data.mode, ids: data.viewer_ids || [] };
+const { data } = await sb.from('status_audience').select('mode,viewer_ids,allow_download,allow_reshare').eq('owner_id', me.id).maybeSingle();
+if (data) statusAud = { mode: data.mode, ids: data.viewer_ids || [], allow_download: !!data.allow_download, allow_reshare: !!data.allow_reshare };
 }
 async function saveStatusAud(next) {
-const { error } = await sb.from('status_audience').upsert({ owner_id: me.id, mode: next.mode, viewer_ids: next.ids });
+const { error } = await sb.from('status_audience').upsert({ owner_id: me.id, mode: next.mode, viewer_ids: next.ids, allow_download: !!next.allow_download, allow_reshare: !!next.allow_reshare });
 if (error) { toast("Couldn't save. Try again"); return false; }
 statusAud = next; return true;
 }
@@ -7039,11 +7039,12 @@ sPanel.appendChild(sHead('Status privacy', settingsPrivacy));
 const body = sBody();
 await loadStatusAud();
 const modeRow = field('div', { className: 'hc-tg' });
-const setMode = async (m) => { if (await saveStatusAud({ mode: m, ids: statusAud.ids })) settingsStatusPrivacy(); };
+const setMode = async (m) => { if (await saveStatusAud({ ...statusAud, mode: m })) settingsStatusPrivacy(); };
 modeRow.append(
 (() => { const b = btn('Hide status from', () => setMode('except')); if (statusAud.mode === 'except') { b.innerHTML = phIc('check', 16, null, 'style="vertical-align:-3px"') + ' Hide status from'; b.style.color = '#e53935'; } return b; })(),
 (() => { const b = btn('Only share with', () => setMode('only')); if (statusAud.mode === 'only') { b.innerHTML = phIc('check', 16, null, 'style="vertical-align:-3px"') + ' Only share with'; b.style.color = '#2e7d32'; } return b; })());
 body.appendChild(modeRow);
+[['allow_download', 'Allow download', 'Viewers can save your photo and video status'], ['allow_reshare', 'Allow reshare', 'Viewers can share your status to their status']].forEach(([k, t, d]) => { const r = field('label', { className: 'hc-tg' }); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!statusAud[k]; cb.onchange = async () => { if (!(await saveStatusAud({ ...statusAud, [k]: cb.checked }))) cb.checked = !cb.checked; }; r.append(cb, field('span', { textContent: t + ' \u2014 ' + d })); body.appendChild(r); });
 const list = (convs || []).filter((c) => !c.is_group && c.other && c.other.id && c.other.id !== me.id);
 if (!list.length) body.appendChild(field('div', { textContent: 'No contacts yet' }));
 list.forEach((c) => {
@@ -7053,7 +7054,7 @@ cb.type = 'checkbox';
 cb.checked = statusAud.ids.includes(c.other.id);
 cb.onchange = async () => {
 const ids = cb.checked ? [...statusAud.ids, c.other.id] : statusAud.ids.filter((x) => x !== c.other.id);
-if (!(await saveStatusAud({ mode: statusAud.mode, ids }))) cb.checked = !cb.checked;
+if (!(await saveStatusAud({ ...statusAud, ids }))) cb.checked = !cb.checked;
 };
 row.append(cb, field('span', { textContent: c.other.display_name || c.other.username || 'User' }));
 body.appendChild(row);
@@ -7720,7 +7721,8 @@ const { error: upErr } = await __tmo(sb.storage.from('status-media').upload(file
 if (upErr) throw upErr;
 }
 const tagIds = [...new Set([...String(text || '').matchAll(/@([A-Za-z0-9_.]+)/g)].map((m) => { const c = convs.find((x) => x.other && !x.other.is_group && x.other.id !== me.id && String(x.other.username || '').toLowerCase() === m[1].toLowerCase()); return c && c.other.id; }).filter(Boolean))].slice(0,5);
-const { error } = await sb.from('statuses').insert({ id, user_id: me.id, kind, body: text || null, tagged_user_ids: tagIds.length ? tagIds : null, bg, file_path, file_type, expires_at: new Date(Date.now() + STATUS_HOURS_MS).toISOString() });
+await loadStatusAud().catch(() => {});
+const { error } = await sb.from('statuses').insert({ id, user_id: me.id, allow_download: !!statusAud.allow_download, allow_reshare: !!statusAud.allow_reshare, kind, body: text || null, tagged_user_ids: tagIds.length ? tagIds : null, bg, file_path, file_type, expires_at: new Date(Date.now() + STATUS_HOURS_MS).toISOString() });
 if (error) throw error;
 pendingFile = null;
 $('hc-scomp').classList.add('hc-hide');
@@ -7768,7 +7770,7 @@ sOwnerId = ownerId; sIdx = 0;
 const v = $('hc-sviewer');
 v.innerHTML = `<div class="hc-vwrap">
 <div class="hc-vbars" id="hc-vbars"></div>
-<div class="hc-vhead"><button type="button" id="hc-vback" aria-label="Back">${phIc('arrow-left', 22)}</button><div class="hc-vwho"><span id="hc-vname"></span></div><span class="hc-vsp"></span><button type="button" id="hc-vdel" class="hc-hide">${phIc('trash', 17)}</button><button type="button" id="hc-vclose">✕</button></div>
+<div class="hc-vhead"><button type="button" id="hc-vback" aria-label="Back">${phIc('arrow-left', 22)}</button><div class="hc-vwho"><span id="hc-vname"></span></div><span class="hc-vsp"></span><button type="button" id="hc-vdel" class="hc-hide">${phIc('trash', 17)}</button><button type="button" id="hc-vdl" class="hc-hide" aria-label="Download">${phIc('download-simple', 20)}</button><button type="button" id="hc-vclose" aria-label="Close">${phIc('x', 20)}</button></div>
 <div class="hc-vstage" id="hc-vstage"></div>
 <div class="hc-vtap"><div id="hc-vprev"></div><div id="hc-vnext"></div></div>
 <div class="hc-vfoot" id="hc-vfoot"></div>
@@ -7825,6 +7827,7 @@ document.getElementById('hc-vmenu')?.remove(); document.getElementById('hc-vmbd'
 $('hc-vbars').innerHTML = sItems.map((_, k) => `<div class="hc-vbar"><div style="width:${k < i ? 100 : 0}%"></div></div>`).join('');
 $('hc-vdel').classList.toggle('hc-hide', s.user_id !== me.id);
 $('hc-vdel').onclick = () => deleteStatus(s);
+{ const dl = $('hc-vdl'), ok = s.kind && s.kind !== 'text' && (s.user_id === me.id || s.allow_download); dl.classList.toggle('hc-hide', !ok); dl.onclick = async () => { pauseS('dl'); try { const u = await signedUrl('status-media', s.file_path); const b = await (await fetch(u)).blob(); await saveBlob(b, 'Status-' + Date.now() + (s.kind === 'video' ? '.mp4' : '.jpg')); } catch (e) { toast('Download failed'); } resumeS('dl'); }; }
 const stage = $('hc-vstage');
 sVideo = null;
 if (s.kind === 'text' || !s.kind) {
@@ -7847,7 +7850,7 @@ vf.className = 'hc-vfoot'; vf.onpointerup = null; if (s.user_id === me.id) { let
 else {
 vf.innerHTML = '<form class="hc-vrep"><input type="text" placeholder="Reply" autocomplete="off"><button type="submit" aria-label="Send">' + phIc('paper-plane-right', 18) + '</button></form>';
 const fm = vf.querySelector('form'), inp = fm.querySelector('input');
-if (s.tagged_user_ids && s.tagged_user_ids.includes(me.id)) { const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'hc-vreshare'; rb.innerHTML = phIc('repeat', 22); rb.setAttribute('aria-label', 'Reshare'); rb.onclick = () => reshareStatus(s); fm.insertBefore(rb, fm.querySelector('button')); }
+if ((s.tagged_user_ids && s.tagged_user_ids.includes(me.id)) || s.allow_reshare) { const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'hc-vreshare'; rb.innerHTML = phIc('repeat', 22); rb.setAttribute('aria-label', 'Reshare'); rb.onclick = () => reshareStatus(s); fm.insertBefore(rb, fm.querySelector('button')); }
 inp.onfocus = () => pauseS('in');
 inp.onblur = () => resumeS('in');
 fm.onsubmit = async (e) => {
