@@ -1230,25 +1230,40 @@ function bdayNames() {
 }
 function editContact(u, done) {
   const o = document.createElement('div');
-  o.style.cssText = 'position:fixed;inset:0;z-index:100001;background:#f0f2f5;overflow:auto;font:15px/1.4 system-ui,-apple-system,sans-serif;color:#111';
+  o.style.cssText = 'position:fixed;inset:0;z-index:100001;background:#f4f6f8;overflow:auto;font:15px/1.4 system-ui,-apple-system,sans-serif;color:#111';
   const head = document.createElement('div');
   head.style.cssText = 'display:flex;align-items:center;gap:16px;padding:12px 14px;background:var(--hc-ac,#1ca7e8);color:#fff;font-weight:600;font-size:18px';
   head.innerHTML = '<button type="button" aria-label="Back" style="display:inline-flex;border:0;background:transparent;padding:6px;cursor:pointer">' + phIc('arrow-left', 22, '#fff') + '</button><span>Edit contact</span>';
   head.firstChild.onclick = () => o.remove();
-  const body = document.createElement('div'); body.style.cssText = 'padding:20px 16px;display:flex;flex-direction:column;gap:16px;max-width:520px;margin:0 auto';
+  const body = document.createElement('div'); body.style.cssText = 'max-width:520px;margin:0 auto;padding:22px 0 28px';
+  const rn = u.display_name || u.username || 'Contact';
+  const who = document.createElement('div'); who.style.cssText = 'text-align:center;padding:0 16px 18px';
+  const av = document.createElement('div'); av.textContent = rn[0].toUpperCase(); av.style.cssText = 'width:84px;height:84px;border-radius:50%;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700;color:#fff;background:linear-gradient(145deg,var(--hc-ac,#1ca7e8),#7aa6ff);box-shadow:6px 6px 14px rgba(120,134,175,.3),-4px -4px 10px rgba(255,255,255,.9)';
+  const nm = document.createElement('div'); nm.textContent = rn; nm.style.cssText = 'font-weight:700;font-size:19px';
+  const un = document.createElement('div'); un.textContent = u.username ? '@' + u.username : ''; un.style.cssText = 'color:#667;font-size:13px';
+  who.append(av, nm, un);
   const vals = { nick: lsGet('hc-nick:' + u.id), bday: lsGet('hc-bday:' + u.id) };
+  const tile = (icon) => { const t = document.createElement('span'); t.className = 'hc-ic3d'; t.innerHTML = phIc(icon, 22, '#1ca7e8'); return t; };
   const field = (key, label, icon, type, max) => {
     const w = document.createElement('div');
-    const input = (focus) => { w.textContent = ''; const i = document.createElement('input'); i.type = type; i.value = vals[key]; if (max) i.maxLength = max; if (type === 'date') i.max = ymd(); i.placeholder = label; i.setAttribute('aria-label', label); i.style.cssText = 'width:100%;box-sizing:border-box;padding:14px 16px;border:1.5px solid #cdd5e3;border-radius:16px;font:16px system-ui,sans-serif;background:#fff;color:#111'; i.oninput = () => { vals[key] = i.value; }; w.append(i); if (focus) i.focus(); };
-    if (vals[key]) input(false);
-    else { const b = document.createElement('button'); b.type = 'button'; b.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:14px;border:1.5px solid var(--hc-ac,#1ca7e8);border-radius:999px;background:transparent;color:var(--hc-ac,#1ca7e8);font:600 16px system-ui,sans-serif;cursor:pointer'; b.innerHTML = phIc(icon, 22); b.append(label); b.onclick = () => input(true); w.append(b); }
+    const edit = (focus) => {
+      w.textContent = ''; const r = document.createElement('div'); r.className = 'hc-srow hc-srow3d'; r.style.cursor = 'default';
+      const col = document.createElement('div'); col.style.cssText = 'flex:1;min-width:0';
+      const lab = document.createElement('small'); lab.textContent = key === 'nick' ? 'Nickname' : 'Birthday'; lab.style.margin = '0 0 2px';
+      const i = document.createElement('input'); i.type = type; i.value = vals[key]; if (max) i.maxLength = max; if (type === 'date') i.max = ymd(); i.placeholder = label; i.setAttribute('aria-label', label);
+      i.style.cssText = 'display:block;width:100%;box-sizing:border-box;border:0;outline:0;background:transparent;font-weight:600;font-size:16px;font-family:inherit;color:inherit;padding:2px 0;min-width:0';
+      i.oninput = () => { vals[key] = i.value; };
+      col.append(lab, i); r.append(tile(icon), col); w.append(r); if (focus) i.focus();
+    };
+    if (vals[key]) edit(false);
+    else { const r = document.createElement('div'); r.className = 'hc-srow hc-srow3d'; const tx = document.createElement('div'); tx.textContent = label; const sm = document.createElement('small'); sm.textContent = key === 'nick' ? 'Shown instead of their name' : 'Get a reminder on the day'; tx.append(sm); r.append(tile(icon), tx); r.onclick = () => edit(true); w.append(r); }
     return w;
   };
-  const note = document.createElement('div'); note.textContent = 'Only you can see the nickname and birthday. They are saved on this device.'; note.style.cssText = 'color:#667;font-size:13px;text-align:center';
+  const note = document.createElement('div'); note.textContent = 'Only you can see the nickname and birthday. They are saved on this device.'; note.style.cssText = 'color:#667;font-size:13px;text-align:center;padding:14px 20px 4px';
   const save = document.createElement('button'); save.type = 'button'; save.textContent = 'Save';
-  save.style.cssText = 'padding:14px;border:0;border-radius:999px;background:var(--hc-ac,#1ca7e8);color:#fff;font:700 16px system-ui,sans-serif;cursor:pointer';
+  save.style.cssText = 'display:block;width:calc(100% - 28px);margin:14px 14px 0;padding:14px;border:0;border-radius:999px;background:var(--hc-ac,#1ca7e8);color:#fff;font:700 16px system-ui,sans-serif;cursor:pointer;box-shadow:6px 6px 14px rgba(120,134,175,.3),-4px -4px 10px rgba(255,255,255,.9)';
   save.onclick = () => {
-    const nk = vals.nick.trim().slice(0, 25), was = lsGet('hc-nick:' + u.id), rn = u.display_name || u.username || 'this contact';
+    const nk = vals.nick.trim().slice(0, 25), was = lsGet('hc-nick:' + u.id);
     lsSet('hc-nick:' + u.id, nk);
     if (nk !== was) { // a note in the chat, visible only to you (kept on this device)
       try { const k = 'hc-nickev:' + u.id, a = JSON.parse(lsGet(k) || '[]'); a.push({ n: nk ? 'You changed the nickname of ' + rn + ' to "' + nk + '"' : 'You removed the nickname of ' + rn, at: new Date().toISOString() }); lsSet(k, JSON.stringify(a.slice(-20))); } catch (e) {}
@@ -1259,7 +1274,7 @@ function editContact(u, done) {
     if (openCid && openOther && openOther.id === u.id) $('hc-peer').textContent = dispName(openOther);
     renderList(); if (openCid && openOther && openOther.id === u.id) renderMessages(openCid);
   };
-  body.append(field('nick', 'Add nickname', 'user', 'text', 25), field('bday', 'Add birthday', 'cake', 'date'), note, save);
+  body.append(who, field('nick', 'Add nickname', 'user', 'text', 25), field('bday', 'Add birthday', 'cake', 'date'), note, save);
   o.append(head, body); document.body.appendChild(o);
 }
 // One strip above "Archived chats", same size as a chat row: shows backup restore progress, else today's birthdays.
