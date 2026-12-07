@@ -4643,7 +4643,6 @@ body.append(
 prow('\ud83d\udc64', 'Name', nm, editName),
 prow('\u2139\ufe0f', 'About', about || 'Set About', editAbout, !about),
 prow('\ud83d\ude0a', 'Mood', moodOf(meProfile) ? moodOf(meProfile) + ' \u00b7 ' + moodLeft(meProfile.mood_until) : 'Set Mood', editMood, !moodOf(meProfile)),
-prow('timer', 'Focus mode', focusOn() ? 'On \u00b7 ' + moodLeft(new Date(focusUntil()).toISOString()) : 'Silence alerts and show Focus', editFocus, !focusOn()),
 prow('@', 'Username', meProfile.username || '', editUsername),
 prow('\ud83d\udd17', 'Links', ((meLinks().length) ? meLinks().length + ' link' + (meLinks().length > 1 ? 's' : '') : 'Add a link'), editLinks));
 sPanel.appendChild(body);
@@ -4995,6 +4994,7 @@ sPanel.innerHTML = '';
 sPanel.appendChild(sHead('Notifications', settingsMain));
 const body = sBody();
 const s = getSet();
+body.appendChild(srow('timer', 'Focus mode', focusOn() ? 'On \u00b7 ' + moodLeft(new Date(focusUntil()).toISOString()) : 'Silence alerts and show Focus', () => { _pBack = settingsNotif; editFocus(); }));
 body.appendChild(toggleRow('Mute all notifications', s.muteAll, (v) => setSet('muteAll', v)));
 body.appendChild(toggleRow('Pop-up alerts', s.popup !== false, (v) => setSet('popup', v)));
 body.appendChild(toggleRow('Show message preview', s.preview !== false, (v) => setSet('preview', v)));
@@ -8262,6 +8262,8 @@ document.head.appendChild(stStatus);
     info.appendChild(a);
   });
   foot.append(info);
+  const lg = document.getElementById('hc-login'), sync = () => { foot.style.display = lg.classList.contains('hc-intro') ? 'none' : ''; };
+  sync(); new MutationObserver(sync).observe(lg, { attributes: true, attributeFilter: ['class'] });
 })();
 
 // Welcome screen: mobile or desktop design image. Get started is a transparent button placed over the image's button.
