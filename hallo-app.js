@@ -1680,8 +1680,8 @@ return `<div class="hc-doc" data-mid="${m.id}" data-path="${esc(m.file_path || '
 async function getFileBlob(mid, path) {
 let blob = await getOne('blobs', mid);
 if (!blob && path && navigator.onLine) {
-const { data } = await sb.storage.from('chat-files').createSignedUrl(path, 3600);
-if (data?.signedUrl) { try { blob = await (await fetch(data.signedUrl)).blob(); await put('blobs', blob, mid); } catch (e) {} }
+const u = await signedUrl('chat-files', path);
+if (u) { try { blob = await (await fetch(u)).blob(); await put('blobs', blob, mid); } catch (e) {} }
 }
 return blob;
 }
@@ -1805,8 +1805,8 @@ if (b) { setReady(b); return; }
 if (!path) { c.outerHTML = '<div class="hc-gone" style="font-size:13px;opacity:.7">Removed from file server</div>'; return; }
 if (navigator.onLine) {
 try {
-const { data } = await sb.storage.from('chat-files').createSignedUrl(path, 3600);
-if (data && data.signedUrl) th.src = data.signedUrl + '#t=0.1';
+const u = await signedUrl('chat-files', path);
+if (u) th.src = u + '#t=0.1';
 } catch (e) {}
 }
 })();
@@ -1816,9 +1816,9 @@ if (busy) return;
 busy = true;
 btn.textContent = '0%'; btn.style.fontSize = '13px';
 try {
-const { data } = await sb.storage.from('chat-files').createSignedUrl(path, 3600);
-if (!data || !data.signedUrl) throw new Error('url');
-const r = await fetch(data.signedUrl);
+const u = await signedUrl('chat-files', path);
+if (!u) throw new Error('url');
+const r = await fetch(u);
 if (!r.ok || !r.body) throw new Error('http');
 const len = Number(r.headers.get('content-length')) || total;
 const rd = r.body.getReader();
@@ -3083,7 +3083,7 @@ async function hcLocalBackup() {
     if (!nativeOK || !AndroidApp.backupDb) return;
     if (AndroidApp.hasDbBackup() && !localStorage.getItem('hc-dbrs:' + me.id)) {
       localStorage.setItem('hc-dbrs:' + me.id, '1');
-      if (!(await getAll('convs')).length && confirm('A local backup of your chats was found on this phone. Restore it?')) { const k = await hcBkKey(); if (k && AndroidApp.restoreDb(k)) { location.reload(); return; } toast('Could not restore the backup'); }
+      if (!(await getAll('convs')).length && (await askConfirm('A local backup of your chats was found on this phone. Restore it?', 'Restore'))) { const k = await hcBkKey(); if (k && AndroidApp.restoreDb(k)) { location.reload(); return; } toast('Could not restore the backup'); }
     }
     const d = new Date().toISOString().slice(0, 10);
     if (localStorage.getItem('hc-dbbk:' + me.id) === d) return;
@@ -3122,7 +3122,7 @@ function hcBlkUi() {
   row.append(btn(HCI('trash', 20), 'Delete chat', '#d93025', () => { if (openCid) hcDelChats([openCid]); }), btn(HCI('block', 20), 'Unblock', '#1d4fbf', unblock));
   bar.append(row); comp.before(bar);
 }
-async function hcUnblockOpen() { if (!openOther) return; if (!confirm('Unblock ' + (openOther.display_name || openOther.username || 'this contact') + '?')) return; if (!(await hcBlockSet(openOther.id, false))) return; setFlag('hc-block:' + openOther.id, null); hcBlkUi(); }
+async function hcUnblockOpen() { if (!openOther) return; if (!(await askConfirm('Unblock ' + (openOther.display_name || openOther.username || 'this contact') + '?', 'Unblock'))) return; if (!(await hcBlockSet(openOther.id, false))) return; setFlag('hc-block:' + openOther.id, null); hcBlkUi(); }
 function dayLabel(iso) {
 const d = new Date(iso), t = new Date(), y = new Date();
 y.setDate(t.getDate() - 1);
@@ -3998,7 +3998,7 @@ if (wasWeb) location.replace('/p/hallo-web-login.html'); else location.reload();
 } catch (e) {}
 }
 async function logoutThisDevice() {
-if (!navigator.onLine) { toast('No internet connection'); return; } // logout needs the server
+if (!navigator.onLine) return void hcNoNet(); // logout needs the server
 if (!(await askConfirm('Warning 1 of 3: This is THIS device, the one you are using right now. Do you want to log out here?', 'Continue', true))) return;
 if (!(await askConfirm('Warning 2 of 3: You will be logged out of Hallo on this device and the chats saved on it will be cleared.', 'Continue', true))) return;
 if (!(await askConfirm('Final warning 3 of 3: Log out of this device now? You can log in again any time.', 'Log out', true))) return;
@@ -4101,7 +4101,7 @@ ssec('Devices'),
 srow('\ud83d\udcf1', 'Logged in devices', 'See where you are logged in', () => { _pBack = settingsAccount; settingsDevices(); }),
 ssec('Account'),
 srow('\ud83d\udeaa', 'Log out', 'Sign out of Hallo on this device', async () => {
-if (!navigator.onLine) { toast('No internet connection'); return; } // logout needs the server
+if (!navigator.onLine) return void hcNoNet(); // logout needs the server
 if (!(await askConfirm('Log out of Hallo on this device?', 'Log out', true))) return;
 await logoutCleanup(); await sb.auth.signOut(); await clearLocal(); location.reload();
 }, true));
@@ -4740,7 +4740,7 @@ if (error) { toast('Could not save. Check your internet and try again'); return;
 meProfile.read_receipts = v;
 }));
 body.appendChild(toggleRow('Allow nudges (double tap)', meProfile.allow_nudge !== false, async (v) => {
-if (!navigator.onLine) { toast('No internet connection'); return false; }
+if (!navigator.onLine) return hcNoNet();
 const { error } = await sb.from('profiles').update({ allow_nudge: v }).eq('id', me.id);
 if (error) { if (error.message !== 'offline') toast("Couldn't save. Try again"); return false; }
 meProfile.allow_nudge = v; setFlag('hc-nudge', v ? null : '0');
@@ -5399,8 +5399,8 @@ const blob = isImg ? await getOne("blobs", m.id + "_" + k) : null;
 if (blob) { el.src = URL.createObjectURL(blob); return; }
 if (el.tagName === "DIV" || !navigator.onLine) return;
 const path = isImg ? m.sender_id + "/" + m.id + "_" + k + ".jpg" : m.conversation_id + "/" + m.sender_id + "/" + m.id + "_" + k + "-" + name.replace(/[^\w.\-]+/g, "_");
-const { data } = await sb.storage.from(isImg ? "chat-images" : "chat-files").createSignedUrl(path, 3600);
-if (data && data.signedUrl) el.src = data.signedUrl;
+const u = await signedUrl(isImg ? "chat-images" : "chat-files", path);
+if (u) el.src = u;
 })();
 });
 const upd = () => { cnt.textContent = (Math.round(track.scrollLeft / Math.max(1, track.clientWidth)) + 1) + " / " + items.length; };
@@ -6991,9 +6991,9 @@ let allStatuses = [], viewerList = null, sItems = [], sIdx = 0, sVideo = null, s
 const signedCache = {};
 async function signedUrl(bucket, path) {
 const k = bucket + '/' + path;
-if (signedCache[k]) return signedCache[k];
+const hit = signedCache[k]; if (hit && hit.t > Date.now()) return hit.u; // URLs live 1h; reuse for 50 min
 const { data } = await sb.storage.from(bucket).createSignedUrl(path, 3600);
-if (data) signedCache[k] = data.signedUrl;
+if (data) signedCache[k] = { u: data.signedUrl, t: Date.now() + 3000000 };
 return data ? data.signedUrl : null;
 }
 async function loadStatuses() {
