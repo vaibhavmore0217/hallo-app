@@ -1175,7 +1175,7 @@ const selSet = new Set();
 var FAVK = 'hc-favs'; var chipF = 'all';
 function favSet() { try { return new Set(JSON.parse(localStorage.getItem(FAVK) || '[]')); } catch (e) { return new Set(); } }
 function favSave(s) { try { localStorage.setItem(FAVK, JSON.stringify([...s])); } catch (e) {} }
-function chipOk(c) { return chipF === 'unread' ? c.unread > 0 : chipF === 'fav' ? favSet().has(c.id) : chipF === 'groups' ? !!c.is_group : chipF.startsWith('l:') ? (listsGet().find((l) => 'l:' + l.id === chipF) || { ids: [] }).ids.includes(c.id) : true; }
+function chipOk(c) { return chipF === 'unread' ? c.unread > 0 : chipF === 'fav' ? favSet().has(c.id) : chipF === 'groups' ? !!(c.is_group || (c.other && c.other.is_group)) : chipF.startsWith('l:') ? (listsGet().find((l) => 'l:' + l.id === chipF) || { ids: [] }).ids.includes(c.id) : true; }
 function listsGet() { try { const a = JSON.parse(localStorage.getItem('hc-lists') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 function listsSave(a) { try { localStorage.setItem('hc-lists', JSON.stringify(a)); } catch (e) {} }
 function listDlg(title, name, ids, withChats) {
@@ -7369,7 +7369,7 @@ box.onpointerdown = down('m');
 [['tl', 'left:-10px;top:-10px'], ['tr', 'right:-10px;top:-10px'], ['bl', 'left:-10px;bottom:-10px'], ['br', 'right:-10px;bottom:-10px']].forEach(([k, pos]) => {
 const h = document.createElement('div'); h.style.cssText = 'position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;touch-action:none;' + pos; h.onpointerdown = down(k); box.appendChild(h);
 });
-const bar = document.createElement('div'); bar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:12px 22px 22px';
+const bar = document.createElement('div'); bar.style.cssText = 'position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:12px 22px 22px';
 const close = (v) => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); o.remove(); URL.revokeObjectURL(url); res(v); };
 const bt = (ic, bg, label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', label); b.innerHTML = phIc(ic, 24, '#fff'); b.style.cssText = 'width:52px;height:52px;border:0;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;background:' + bg; b.onclick = fn; return b; };
 bar.append(bt('x', 'rgba(255,255,255,.14)', 'Cancel', () => close(null)), bt('check', 'var(--hc-ac,#1ca7e8)', 'Done', () => close(r.w > 0.99 && r.h > 0.99 ? null : r)));
