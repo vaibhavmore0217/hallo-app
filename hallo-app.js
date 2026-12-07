@@ -1,6 +1,10 @@
 // App version shown in UI. Keep equal to versionName in build.gradle.kts.
 const APP_VERSION_NAME = '1.1';
 const PHI = {
+'devices': '<path d="M208,48H48A24,24,0,0,0,24,72V152a24,24,0,0,0,24,24H112v24H88a12,12,0,0,0,0,24h80a12,12,0,0,0,0-24H144V176h64a24,24,0,0,0,24-24V72A24,24,0,0,0,208,48Zm0,104H48V72H208Z"/>',
+'export': '<path d="M228,144v64a12,12,0,0,1-12,12H40a12,12,0,0,1-12-12V144a12,12,0,0,1,24,0v52H204V144a12,12,0,0,1,24,0ZM96.49,80.49,116,61v83a12,12,0,0,0,24,0V61l19.51,19.52a12,12,0,1,0,17-17l-40-40a12,12,0,0,0-17,0l-40,40a12,12,0,1,0,17,17Z"/>',
+'lightning': '<path fill-rule="evenodd" d="M156,20L48,150H112L100,236L208,106H144ZM142,62L90,126H136L130,182L170,130H124Z"/>',
+'shield-warning': '<path fill-rule="evenodd" d="M128,20L216,52V120C216,176 178,214 128,236C78,214 40,176 40,120V52ZM128,40L200,66V120C200,166 170,198 128,218C86,198 56,166 56,120V66ZM122,84H134V140H122ZM128,158A8,8,0,1,0,128,174A8,8,0,1,0,128,158Z"/>',
 'cake': '<path d="M128,18c11,13,15,22,8,33a10,10,0,0,1-16,0C113,40,117,31,128,18Z"/><rect x="121" y="58" width="14" height="36" rx="4"/><rect x="48" y="98" width="160" height="46" rx="14"/><path d="M32,152H224V204a16,16,0,0,1-16,16H48a16,16,0,0,1-16-16Z"/><path d="M32,184q24,-14,48,0t48,0t48,0t48,0" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".85"/>',
 'star': '<path d="M243,96a20.33,20.33,0,0,0-17.74-14l-56.59-4.57L146.83,24.62a20.36,20.36,0,0,0-37.66,0L87.35,77.44,30.76,82A20.45,20.45,0,0,0,19.1,117.88l43.18,37.24-13.2,55.7A20.37,20.37,0,0,0,79.57,233L128,203.19,176.43,233a20.39,20.39,0,0,0,30.49-22.15l-13.2-55.7,43.18-37.24A20.43,20.43,0,0,0,243,96ZM172.53,141.7a12,12,0,0,0-3.84,11.86L181.58,208l-47.29-29.08a12,12,0,0,0-12.58,0L74.42,208l12.89-54.4a12,12,0,0,0-3.84-11.86L41.2,105.24l55.4-4.47a12,12,0,0,0,10.13-7.38L128,41.89l21.27,51.5a12,12,0,0,0,10.13,7.38l55.4,4.47Z"/>',
 'arrow-bend-up-left': '<path d="M236,200a12,12,0,0,1-24,0,84.09,84.09,0,0,0-84-84H61l27.52,27.51a12,12,0,0,1-17,17l-48-48a12,12,0,0,1,0-17l48-48a12,12,0,0,1,17,17L61,92h67A108.12,108.12,0,0,1,236,200Z"/>',
@@ -3559,7 +3563,7 @@ const t = toggleRow('Disable chat export', !!meProfile.export_disabled, async (v
 const { error } = await sb.rpc('set_export_disabled', { p_off: v });
 if (error) { if (error.message !== 'offline') toast("Couldn't save. Update the app"); refresh(); return; }
 meProfile.export_disabled = v;
-}, 'download-simple', 'When ON, nobody can export or back up chats between you and them');
+}, 'export', 'When ON, nobody can export or back up chats between you and them');
 return [t];
 }
 async function exportOne(cid) {
@@ -3968,8 +3972,8 @@ const srow = (icon, title, sub, fn, danger) => {
 const r = field('div', { className: 'hc-srow hc-srow3d' + (danger ? ' hc-sdanger' : '') });
 const ICONS = {key:'key',lock:'lock',chat:'chat-circle-text',palette:'palette',bell:'bell',db:'database',help:'question',mail:'envelope-simple',refresh:'arrows-clockwise',shield:'shield-check',user:'user',link:'link',at:'at',smiley:'smiley'};
 const svgIc = (n) => { const t = document.createElement('span'); t.innerHTML = phIc(n, 22, '#1ca7e8'); return t.firstChild; };
-const ic = field('span', { className: 'hc-ic3d' }); const ICON_T = { 'Password': 'key', 'Email address': 'mail', 'Security notifications': 'bell', 'Logged in devices': 'phone', 'Change phone number': 'phone', 'Log out': 'logout', 'Saved media': 'folder', 'Messages on this device': 'chat', 'Send feedback': 'info', 'App info': 'info', 'Notification tone': 'music', 'Two-step verification': 'shield', 'Database': 'db', 'Name': 'user', 'Links': 'link', 'About': 'info', 'Username': 'at', 'Mood': 'smiley' };
-const ICONX = {phone:'phone',logout:'sign-out',folder:'folder',music:'music-notes',info:'info'};
+const ic = field('span', { className: 'hc-ic3d' }); const ICON_T = { 'Password': 'key', 'Email address': 'mail', 'Security notifications': 'shield-warning', 'Logged in devices': 'devices', 'Change phone number': 'phone', 'Log out': 'logout', 'Saved media': 'folder', 'Messages on this device': 'chat', 'Send feedback': 'info', 'App info': 'info', 'Notification tone': 'music', 'Two-step verification': 'shield', 'Database': 'db', 'Name': 'user', 'Links': 'link', 'About': 'info', 'Username': 'at', 'Mood': 'smiley' };
+const ICONX = {phone:'phone',logout:'sign-out',folder:'folder',music:'music-notes',info:'info',devices:'devices','shield-warning':'shield-warning'};
 const ik = ICON_T[title]; if (ik && !ICONS[ik]) ICONS[ik] = ICONX[ik]; const ik2 = ik || icon; if (ICONS[ik2]) ic.appendChild(svgIc(ICONS[ik2])); else if (PHI[icon]) ic.appendChild(svgIc(icon)); else ic.textContent = icon;
 const tx = field('div', { textContent: title });
 if (sub) tx.appendChild(field('small', { textContent: sub }));
@@ -4967,7 +4971,7 @@ if (!navigator.onLine) return hcNoNet();
 const { error } = await sb.from('profiles').update({ allow_nudge: v }).eq('id', me.id);
 if (error) { if (error.message !== 'offline') toast("Couldn't save. Try again"); return false; }
 meProfile.allow_nudge = v; setFlag('hc-nudge', v ? null : '0');
-}, 'bell', 'Let contacts nudge you with a double tap'));
+}, 'lightning', 'Let contacts nudge you with a double tap'));
 body.appendChild(ssec('Blocked contacts'));
 const blocked = Object.keys(localStorage).filter((k) => k.startsWith('hc-block:'));
 if (!blocked.length) body.appendChild(srow('prohibit', 'No blocked contacts', 'People you block will show here', null));
@@ -5078,7 +5082,7 @@ sPanel.innerHTML = '';
 sPanel.appendChild(sHead('Notifications', settingsMain));
 const body = sBody();
 const s = getSet();
-body.appendChild(srow('bell-slash', 'Busy mode', focusOn() ? 'On \u00b7 ' + moodLeft(new Date(focusUntil()).toISOString()) : 'Silence alerts and show Busy', () => { _pBack = settingsNotif; editFocus(); }));
+{ const br = srow('bell-slash', 'Busy mode', focusOn() ? 'On \u00b7 ' + moodLeft(new Date(focusUntil()).toISOString()) : 'Silence alerts and show Busy', () => { _pBack = settingsNotif; editFocus(); }); br.lastChild.style.flex = '1'; const on = focusOn(); br.append(field('span', { textContent: on ? 'On' : 'Off', style: 'padding:4px 12px;border-radius:999px;font-size:13px;font-weight:700;color:#fff;background:' + (on ? '#16a34a' : '#94a3b8') })); body.appendChild(br); }
 body.appendChild(toggleRow('Mute all notifications', s.muteAll, (v) => setSet('muteAll', v), 'bell-slash', 'Silence every chat'));
 body.appendChild(toggleRow('Pop-up alerts', s.popup !== false, (v) => setSet('popup', v), 'chat-circle-text', 'Show a banner for new messages'));
 body.appendChild(toggleRow('Show message preview', s.preview !== false, (v) => setSet('preview', v), 'eye', 'Show the message text in alerts'));
