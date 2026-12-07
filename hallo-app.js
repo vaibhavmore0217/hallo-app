@@ -809,7 +809,7 @@ return null;
 const GNAME = { ttt: 'Tic-Tac-Toe', wc: 'Word Chain', ttl: 'Two Truths One Lie', wd: 'Wordle Duel', tp: 'Tap Challenge' };
 const GICON = '<svg viewBox="0 0 256 256" width="18" height="18" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="M176 72H80a56 56 0 0 0-55 45l-8 40a32 32 0 0 0 55 25l14-18h80l14 18a32 32 0 0 0 55-25l-8-40a56 56 0 0 0-55-45Z"/><path d="M80 104v32M64 120h32"/><circle cx="168" cy="112" r="6" fill="currentColor"/><circle cx="188" cy="132" r="6" fill="currentColor"/></svg>';
 const GTL = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
-function gameParse(b) { if (typeof b !== 'string' || b.slice(0, 4) !== 'hcg:') return null; try { const e = JSON.parse(b.slice(4)); return e && GNAME[e.g] ? e : null; } catch (x) { return null; } }
+function gameParse(b) { if (typeof b !== 'string' || b.slice(0, 4) !== 'hcg:') return null; try { const e = JSON.parse(b.slice(4)); return e && GNAME[e.g] && Array.isArray(e.e) && e.e.length && e.e.length <= 300 ? e : null; } catch (x) { return null; } }
 const gEnc = (w) => btoa(w.split('').reverse().join(''));
 const gDec = (a) => { try { return atob(String(a)).split('').reverse().join(''); } catch (e) { return ''; } };
 function gPat(g, a) { const r = ['x', 'x', 'x', 'x', 'x'], left = a.split(''); for (let i = 0; i < 5; i++) if (g[i] === a[i]) { r[i] = 'g'; left[i] = null; } for (let i = 0; i < 5; i++) if (r[i] !== 'g') { const k = left.indexOf(g[i]); if (k >= 0) { r[i] = 'y'; left[k] = null; } } return r; }
@@ -853,14 +853,15 @@ function gameFold(type, evs, other) {
   if (A in s.sc && B in s.sc) { s.over = true; s.win = s.sc[A] === s.sc[B] ? '' : s.sc[A] > s.sc[B] ? A : B; }
   return s;
 }
-// msgs: message rows (synced + pending). Returns Map gid -> { type, evs, st }. gid = id of the start message.
+// One game = one message. body = 'hcg:' + {g, e:[start, ...moves]}; moves are appended by the game_move RPC (it stamps b = player id).
 function gameBuild(msgs, other) {
-  const rows = [], seen = new Set();
-  for (const m of msgs) { if (!m || seen.has(m.id) || m.deleted_at) continue; const ev = gameParse(m.body); if (!ev) continue; seen.add(m.id); rows.push({ m, ev, id: ev.id || m.id, by: m.sender_id, t: new Date(m.created_at).getTime() }); }
-  rows.sort((a, b) => a.t - b.t || (a.m.id < b.m.id ? -1 : 1));
-  const by = new Map(); for (const x of rows) { if (!by.has(x.id)) by.set(x.id, []); by.get(x.id).push(x); }
-  const out = new Map();
-  for (const [gid, evs] of by) { const i = evs.findIndex((x) => x.m.id === gid); if (i < 0) continue; if (i > 0) evs.unshift(evs.splice(i, 1)[0]); out.set(gid, { type: evs[0].ev.g, evs, st: gameFold(evs[0].ev.g, evs, other) }); }
+  const out = new Map(), seen = new Set();
+  for (const m of msgs) {
+    if (!m || seen.has(m.id) || m.deleted_at) continue;
+    const g = gameParse(m.body); if (!g) continue; seen.add(m.id);
+    const evs = g.e.map((x, i) => ({ by: i ? x.b : m.sender_id, ev: x, m }));
+    out.set(m.id, { type: g.g, evs, st: gameFold(g.g, evs, other), m });
+  }
   return out;
 }
 function gameStatus(G) {
@@ -1503,8 +1504,7 @@ const shown = all;
 const pin = pinnedId(cid);
 const pinned = pin && all.find((m) => m.id === pin);
 let html = '', lastDay = '';
-const gOn = !!(openOther && !openOther.is_group), GS = gOn ? gameBuild(all, openOther.id) : new Map(), gLast = {};
-if (gOn) for (const m of shown) { const ge = gameParse(m.body); if (ge) gLast[ge.id || m.id] = m.id; }
+const gOn = !!(openOther && !openOther.is_group), GS = gOn ? gameBuild(all, openOther.id) : new Map();
 let bev = []; try { if (openOther && !openOther.is_group) bev = JSON.parse(localStorage.getItem('hc-blkev:' + openOther.id) || '[]'); } catch (e) {}
 const blkNow = !!(openOther && !openOther.is_group && isBlocked(openOther.id));
 const bpill = (until) => { while (bev.length && (!until || bev[0].at <= until)) { const e = bev.shift(); html += e.b ? (!bev.length && blkNow ? '<div class="hc-sys" data-unblk="1" style="cursor:pointer">You blocked this person. Tap to unblock.</div>' : '<div class="hc-sys">You blocked this person.</div>') : '<div class="hc-sys">You unblocked this person.</div>'; } };
@@ -1516,7 +1516,7 @@ if (m.kind === 'system') { let sb2 = String(m.body || ''); if (m.sender_id === m
 if (m.kind === 'live') { html += liveHtml(m); continue; }
 if (m.kind === 'checklist') { html += checklistHtml(m); continue; }
 if (m.kind === 'nudge') { if (m.sender_id !== me.id && flag('hc-nudge') === '0') continue; html += '<div class="hc-sys">👋 ' + (m.sender_id === me.id ? 'You sent a nudge' : 'Nudge received') + '</div>'; continue; }
-if (gOn) { const ge = gameParse(m.body); if (ge) { const gid = ge.id || m.id; if (gLast[gid] === m.id && GS.get(gid)) html += gameCardHtml(gid, m, GS.get(gid)); continue; } }
+if (gOn && GS.has(m.id)) { html += gameCardHtml(m.id, m, GS.get(m.id)); continue; }
 html += bubble(m, byId);
 }
 bpill(null);
@@ -5465,13 +5465,21 @@ let P = null;
 const nmOf = () => (openOther && (openOther.display_name || openOther.username)) || 'your friend';
 function gClose() { if (P && P.el) P.el.remove(); P = null; }
 async function gMsgs() { const pend = (await getAll('outbox')).filter((o) => o.conversation_id === P.cid); return [...(await getByCid(P.cid)), ...pend]; }
-async function gSend(ev) { const id = crypto.randomUUID(); await queue({ id, conversation_id: P.cid, body: 'hcg:' + JSON.stringify(ev) }); return id; }
+async function gNew(type, ev) { const id = crypto.randomUUID(); await queue({ id, conversation_id: P.cid, body: 'hcg:' + JSON.stringify({ g: type, e: [ev] }) }); return id; }
+async function gMove(ev) {
+  for (let n = 0; n < 2; n++) {
+    const { data, error } = await sb.rpc('game_move', { p_mid: P.gid, p_ev: ev });
+    if (!error && data) { const m = await getOne('messages', P.gid); if (m) await put('messages', { ...m, body: data }); if (openCid) renderMessages(openCid); return true; }
+    if (!n) await new Promise((r) => setTimeout(r, 1500));
+  }
+  toast('Could not send the move. Check your connection and try again'); return false;
+}
 const again = (type) => { const b = h('<button type="button" class="gp-btn">Play again</button>'); b.onclick = () => gStart(type); return b; };
 function gStart(type) {
   if (!P) return;
   P.gid = null; P.type = type; P.drawn = false; P.help = false;
-  if (type === 'wd') { P.busy = true; gSend({ g: 'wd', a: gEnc(WORDS[Math.floor(Math.random() * WORDS.length)]) }).then((id) => { P.gid = id; P.busy = false; gDraw(); }); return; }
-  if (type === 'tp') { P.busy = true; gSend({ g: 'tp' }).then((id) => { P.gid = id; P.busy = false; gDraw(); }); return; }
+  if (type === 'wd') { P.busy = true; gNew('wd', { a: gEnc(WORDS[Math.floor(Math.random() * WORDS.length)]) }).then((id) => { P.gid = id; P.busy = false; gDraw(); }); return; }
+  if (type === 'tp') { P.busy = true; gNew('tp', {}).then((id) => { P.gid = id; P.busy = false; gDraw(); }); return; }
   gDraw();
 }
 const UI = {
@@ -5479,7 +5487,7 @@ const UI = {
     const s = G ? G.st : { A: me.id, b: Array(9).fill(''), turn: me.id, over: false, line: null };
     b.append(h('<div class="gs">' + esc(G ? gameStatus(G).text : 'Your turn. Pick a square') + '</div>'), h('<div style="font-size:13px;color:#4a566b">You play ' + (s.A === me.id ? 'X' : 'O') + '</div>'));
     const g = h('<div class="gp-b"></div>');
-    s.b.forEach((v, i) => { const c = document.createElement('button'); c.type = 'button'; c.innerHTML = v === 'X' ? GX : v === 'O' ? GO : ''; if (s.line && s.line.includes(i)) c.className = 'w'; c.onclick = async () => { if (s.over || s.turn !== me.id || v || P.busy) return; P.busy = true; const ev = { g: 'ttt', c: i }; if (G) ev.id = P.gid; const id = await gSend(ev); P.busy = false; if (!G) P.gid = id; gDraw(); }; g.append(c); });
+    s.b.forEach((v, i) => { const c = document.createElement('button'); c.type = 'button'; c.innerHTML = v === 'X' ? GX : v === 'O' ? GO : ''; if (s.line && s.line.includes(i)) c.className = 'w'; c.onclick = async () => { if (s.over || s.turn !== me.id || v || P.busy) return; P.busy = true; const ev = { c: i }; if (G) await gMove(ev); else P.gid = await gNew('ttt', ev); P.busy = false; gDraw(); }; g.append(c); });
     b.append(g); if (s.over) b.append(again('ttt'));
   },
   wc(b, G) {
@@ -5499,11 +5507,11 @@ const UI = {
       if (last && w[0] !== last.w.slice(-1)) return toast('The word must start with ' + last.w.slice(-1).toUpperCase());
       if (s.used.has(w)) return toast('That word is already used');
       if (P.busy) return; P.busy = true; inp.value = '';
-      const ev = { g: 'wc', w }; if (G) ev.id = P.gid; const id = await gSend(ev); P.busy = false; if (!G) P.gid = id; gDraw();
+      const ev = { w }; if (G) await gMove(ev); else P.gid = await gNew('wc', ev); P.busy = false; gDraw();
     };
     row.querySelector('button').onclick = go; inp.onkeydown = (e) => { if (e.key === 'Enter') go(); };
     b.append(row);
-    if (G && s.words.length) { const gu = h('<button type="button" class="gp-btn alt">Give up</button>'); gu.onclick = async () => { await gSend({ g: 'wc', id: P.gid, a: 'end' }); gDraw(); }; b.append(gu); }
+    if (G && s.words.length) { const gu = h('<button type="button" class="gp-btn alt">Give up</button>'); gu.onclick = async () => { await gMove({ a: 'end' }); gDraw(); }; b.append(gu); }
   },
   ttl(b, G) {
     if (!G) {
@@ -5512,14 +5520,14 @@ const UI = {
       let lie = -1; const lb = [0, 1, 2].map((i) => { const c = h('<button type="button" class="gp-btn alt" style="margin:0 4px;padding:10px 18px">' + (i + 1) + '</button>'); c.onclick = () => { lie = i; lb.forEach((q, j) => { q.className = 'gp-btn' + (j === i ? '' : ' alt'); }); }; return c; });
       const pk = h('<div style="text-align:center;margin-top:6px"><div style="font-size:13px;margin-bottom:8px">Which one is the lie?</div></div>'); lb.forEach((c) => pk.append(c)); card.append(pk); b.append(card);
       const send = h('<button type="button" class="gp-btn">Send</button>');
-      send.onclick = async () => { const v = ins.map((x) => x.value.trim()); if (v.some((x) => !x)) return toast('Fill all 3 statements'); if (lie < 0) return toast('Pick which one is the lie'); if (P.busy) return; P.busy = true; const id = await gSend({ g: 'ttl', s: v, l: lie }); P.busy = false; P.gid = id; gDraw(); };
+      send.onclick = async () => { const v = ins.map((x) => x.value.trim()); if (v.some((x) => !x)) return toast('Fill all 3 statements'); if (lie < 0) return toast('Pick which one is the lie'); if (P.busy) return; P.busy = true; P.gid = await gNew('ttl', { s: v, l: lie }); P.busy = false; gDraw(); };
       b.append(send); return;
     }
     const s = G.st, creator = s.A === me.id;
     b.append(h('<div class="gs">' + esc(gameStatus(G).text) + '</div>'));
     if (creator) b.append(h('<div style="font-size:13px;color:#4a566b;text-align:center">Your lie is marked green</div>'));
     const box = h('<div style="width:100%;max-width:420px"></div>');
-    s.st.forEach((t, i) => { const o = document.createElement('button'); o.type = 'button'; o.className = 'gp-opt' + ((creator || s.over) && i === s.l ? ' ok' : s.over && i === s.p ? ' bad' : ''); o.textContent = (i + 1) + '. ' + t; o.onclick = async () => { if (creator || s.over || P.busy) return; P.busy = true; await gSend({ g: 'ttl', id: P.gid, p: i }); P.busy = false; gDraw(); }; box.append(o); });
+    s.st.forEach((t, i) => { const o = document.createElement('button'); o.type = 'button'; o.className = 'gp-opt' + ((creator || s.over) && i === s.l ? ' ok' : s.over && i === s.p ? ' bad' : ''); o.textContent = (i + 1) + '. ' + t; o.onclick = async () => { if (creator || s.over || P.busy) return; P.busy = true; await gMove({ p: i }); P.busy = false; gDraw(); }; box.append(o); });
     b.append(box); if (s.over) b.append(again('ttl'));
   },
   wd(b, G) {
@@ -5533,7 +5541,7 @@ const UI = {
     if (s.over) { b.append(h('<div class="gs">The word was ' + esc(s.ans.toUpperCase()) + '</div>'), again('wd')); return; }
     if (mine.length >= 6) return;
     const row = h('<div style="display:flex;gap:8px;width:100%;max-width:420px"><input class="gp-in" maxlength="5" placeholder="5-letter word" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="gp-btn">Guess</button></div>'), inp = row.querySelector('input');
-    const go = async () => { const w = inp.value.trim().toLowerCase(); if (!/^[a-z]{5}$/.test(w)) return toast('Type a 5-letter word'); if (P.busy) return; P.busy = true; inp.value = ''; await gSend({ g: 'wd', id: P.gid, w }); P.busy = false; gDraw(); };
+    const go = async () => { const w = inp.value.trim().toLowerCase(); if (!/^[a-z]{5}$/.test(w)) return toast('Type a 5-letter word'); if (P.busy) return; P.busy = true; inp.value = ''; await gMove({ w }); P.busy = false; gDraw(); };
     row.querySelector('button').onclick = go; inp.onkeydown = (e) => { if (e.key === 'Enter') go(); }; b.append(row);
   },
   tp(b, G) {
@@ -5543,7 +5551,7 @@ const UI = {
     const btn = h('<button type="button" class="gp-tap">Tap to start</button>'); let n = 0, t0 = 0, tm = null;
     btn.onpointerdown = (e) => {
       e.preventDefault(); if (btn.disabled) return;
-      if (!t0) { t0 = Date.now(); P.busy = true; tm = setInterval(async () => { const left = 10 - (Date.now() - t0) / 1000; if (left > 0) { btn.textContent = n + ' taps · ' + left.toFixed(1) + 's'; return; } clearInterval(tm); btn.disabled = true; btn.textContent = n + ' taps'; await gSend({ g: 'tp', id: P.gid, s: n }); P.busy = false; gDraw(); }, 100); }
+      if (!t0) { t0 = Date.now(); P.busy = true; tm = setInterval(async () => { const left = 10 - (Date.now() - t0) / 1000; if (left > 0) { btn.textContent = n + ' taps · ' + left.toFixed(1) + 's'; return; } clearInterval(tm); btn.disabled = true; btn.textContent = n + ' taps'; await gMove({ s: n }); P.busy = false; gDraw(); }, 100); }
       n++; btn.textContent = n + ' taps';
     };
     b.append(btn);
