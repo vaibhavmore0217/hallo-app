@@ -805,7 +805,80 @@ return { id: '', owner: '', kind: '', snip: (nl < 0 ? b : b.slice(0, nl)).slice(
 }
 return null;
 }
-const plainBody = (b) => { const sp = stParse(b); return sp ? (sp.tag ? 'Tagged you in a status' : '\u21A9 ' + (sp.text || sp.snip)) : b; };
+// <games-engine> Games (personal chats): every move is a normal message "hcg:{json}"; the game state is the fold of its moves.
+const GNAME = { ttt: 'Tic-Tac-Toe', wc: 'Word Chain', ttl: 'Two Truths One Lie', wd: 'Wordle Duel', tp: 'Tap Challenge' };
+const GICON = '<svg viewBox="0 0 256 256" width="18" height="18" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="M176 72H80a56 56 0 0 0-55 45l-8 40a32 32 0 0 0 55 25l14-18h80l14 18a32 32 0 0 0 55-25l-8-40a56 56 0 0 0-55-45Z"/><path d="M80 104v32M64 120h32"/><circle cx="168" cy="112" r="6" fill="currentColor"/><circle cx="188" cy="132" r="6" fill="currentColor"/></svg>';
+const GTL = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+function gameParse(b) { if (typeof b !== 'string' || b.slice(0, 4) !== 'hcg:') return null; try { const e = JSON.parse(b.slice(4)); return e && GNAME[e.g] ? e : null; } catch (x) { return null; } }
+const gEnc = (w) => btoa(w.split('').reverse().join(''));
+const gDec = (a) => { try { return atob(String(a)).split('').reverse().join(''); } catch (e) { return ''; } };
+function gPat(g, a) { const r = ['x', 'x', 'x', 'x', 'x'], left = a.split(''); for (let i = 0; i < 5; i++) if (g[i] === a[i]) { r[i] = 'g'; left[i] = null; } for (let i = 0; i < 5; i++) if (r[i] !== 'g') { const k = left.indexOf(g[i]); if (k >= 0) { r[i] = 'y'; left[k] = null; } } return r; }
+function gameFold(type, evs, other) {
+  const A = evs[0].by, B = A === me.id ? other : me.id, e0 = evs[0].ev, rest = evs.slice(1);
+  if (type === 'ttt') {
+    const s = { A, B, b: Array(9).fill(''), turn: A, win: '', line: null, over: false };
+    for (const x of evs) { const c = x.ev.c; if (s.over || x.by !== s.turn || !Number.isInteger(c) || c < 0 || c > 8 || s.b[c]) continue; s.b[c] = s.turn === A ? 'X' : 'O'; const L = GTL.find((l) => l.every((i) => s.b[i] === s.b[c])); if (L) { s.win = s.turn; s.line = L; s.over = true; } else if (s.b.every(Boolean)) s.over = true; else s.turn = s.turn === A ? B : A; }
+    return s;
+  }
+  if (type === 'wc') {
+    const s = { A, B, words: [], used: new Set(), turn: A, win: '', over: false };
+    for (const x of evs) {
+      if (s.over) break;
+      if (x.ev.a === 'end') { if (s.words.length && x.by === s.turn) { s.over = true; s.win = x.by === A ? B : A; } continue; }
+      const w = String(x.ev.w || '').toLowerCase(), last = s.words[s.words.length - 1];
+      if (x.by !== s.turn || !/^[a-z]{2,20}$/.test(w) || s.used.has(w) || (last && w[0] !== last.w.slice(-1))) continue;
+      s.words.push({ w, by: x.by }); s.used.add(w); s.turn = x.by === A ? B : A;
+    }
+    return s;
+  }
+  if (type === 'ttl') {
+    const s = { A, B, st: (Array.isArray(e0.s) ? e0.s : []).slice(0, 3).map((t) => String(t).slice(0, 80)), l: Number.isInteger(e0.l) && e0.l >= 0 && e0.l < 3 ? e0.l : 0, p: null };
+    for (const x of rest) if (s.p === null && x.by === B && Number.isInteger(x.ev.p) && x.ev.p >= 0 && x.ev.p < 3) s.p = x.ev.p;
+    s.over = s.p !== null; s.ok = s.over && s.p === s.l;
+    return s;
+  }
+  if (type === 'wd') {
+    const ans = gDec(e0.a), s = { A, B, ans, rows: { [A]: [], [B]: [] }, win: '', over: !/^[a-z]{5}$/.test(ans) };
+    for (const x of rest) {
+      if (s.over) break;
+      const w = String(x.ev.w || '').toLowerCase(), r = s.rows[x.by];
+      if (!r || r.length >= 6 || !/^[a-z]{5}$/.test(w)) continue;
+      r.push({ w, p: gPat(w, ans) });
+      if (w === ans) { s.win = x.by; s.over = true; } else if (s.rows[A].length >= 6 && s.rows[B].length >= 6) s.over = true;
+    }
+    return s;
+  }
+  const s = { A, B, sc: {}, win: '', over: false };
+  for (const x of rest) { const v = Number(x.ev.s); if (x.by in s.sc || !(v >= 0 && v <= 150)) continue; s.sc[x.by] = Math.floor(v); }
+  if (A in s.sc && B in s.sc) { s.over = true; s.win = s.sc[A] === s.sc[B] ? '' : s.sc[A] > s.sc[B] ? A : B; }
+  return s;
+}
+// msgs: message rows (synced + pending). Returns Map gid -> { type, evs, st }. gid = id of the start message.
+function gameBuild(msgs, other) {
+  const rows = [], seen = new Set();
+  for (const m of msgs) { if (!m || seen.has(m.id) || m.deleted_at) continue; const ev = gameParse(m.body); if (!ev) continue; seen.add(m.id); rows.push({ m, ev, id: ev.id || m.id, by: m.sender_id, t: new Date(m.created_at).getTime() }); }
+  rows.sort((a, b) => a.t - b.t || (a.m.id < b.m.id ? -1 : 1));
+  const by = new Map(); for (const x of rows) { if (!by.has(x.id)) by.set(x.id, []); by.get(x.id).push(x); }
+  const out = new Map();
+  for (const [gid, evs] of by) { const i = evs.findIndex((x) => x.m.id === gid); if (i < 0) continue; if (i > 0) evs.unshift(evs.splice(i, 1)[0]); out.set(gid, { type: evs[0].ev.g, evs, st: gameFold(evs[0].ev.g, evs, other) }); }
+  return out;
+}
+function gameStatus(G) {
+  const s = G.st, mine = (u) => u === me.id, nm = (openOther && (openOther.display_name || openOther.username)) || 'Your friend';
+  const done = (w) => (w ? (mine(w) ? 'You won!' : nm + ' won') : 'Draw');
+  if (G.type === 'ttt') return s.over ? { text: done(s.win) } : mine(s.turn) ? { text: 'Your turn', my: 1 } : { text: 'Waiting for ' + nm };
+  if (G.type === 'wc') { const n = s.words.length + ' words'; return s.over ? { text: done(s.win) + ' · ' + n } : mine(s.turn) ? { text: 'Your turn · ' + n, my: 1 } : { text: 'Waiting for ' + nm + ' · ' + n }; }
+  if (G.type === 'ttl') return s.over ? { text: mine(s.B) ? (s.ok ? 'You caught the lie!' : 'You were fooled') : (s.ok ? nm + ' caught your lie' : 'You fooled ' + nm) } : mine(s.B) ? { text: 'Find the lie', my: 1 } : { text: 'Waiting for ' + nm + ' to guess' };
+  if (G.type === 'wd') return s.over ? { text: s.win ? done(s.win) : 'Nobody solved it' } : s.rows[me.id].length >= 6 ? { text: 'Out of tries. Waiting for ' + nm } : { text: 'Your guess', my: 1 };
+  const opp = mine(s.A) ? s.B : s.A;
+  return s.over ? { text: (s.win ? done(s.win) : 'Draw') + ' · ' + s.sc[me.id] + ' vs ' + s.sc[opp] } : me.id in s.sc ? { text: 'Waiting for ' + nm } : { text: 'Your turn to tap', my: 1 };
+}
+function gameCardHtml(gid, m, G) {
+  const mine = m.sender_id === me.id, s = gameStatus(G);
+  return '<div class="hc-msgrow ' + (mine ? 'me' : '') + '"><div class="hc-b hc-gcard ' + (mine ? 'me' : '') + '" data-gid="' + esc(gid) + '" data-mid="' + m.id + '"><div class="hc-gct">' + GICON + '<b>' + GNAME[G.type] + '</b></div><div class="hc-gcs">' + esc(s.text) + '</div><button type="button" class="hc-gcb">' + (s.my ? 'Play your turn' : 'Open') + '</button><div class="hc-t">' + timeStr(m.created_at) + '</div></div></div>';
+}
+// </games-engine>
+const plainBody = (b) => { const gp = gameParse(b); if (gp) return 'Game: ' + GNAME[gp.g]; const sp = stParse(b); return sp ? (sp.tag ? 'Tagged you in a status' : '\u21A9 ' + (sp.text || sp.snip)) : b; };
 const stIcon = (k, snip) => (k === 'image' || snip === 'Photo' ? '\u25A3' : k === 'video' || snip === 'Video' ? '\u25B6' : 'Aa');
 function stCardHtml(sp, mine) {
 return '<div class="hc-strep" data-sid="' + esc(sp.id || '') + '" data-sown="' + esc(sp.owner || '') + '" data-ssn="' + esc(sp.snip) + '" data-mine="' + (mine ? 1 : 0) + '"><span class="hc-strep-ic">' + stIcon(sp.kind, sp.snip) + '</span><div class="hc-strep-t"><b>' + (sp.tag ? 'Tagged you in a status' : 'Status') + '</b><span>' + esc(sp.snip) + '</span></div></div>';
@@ -816,6 +889,7 @@ if (!m) return 'Start chat';
 if (m.deleted_at) return 'This message was deleted';
 if (m.kind === 'nudge') return '👋 Nudge';
 if (m.kind === 'album') { let d = {}; try { d = JSON.parse(m.body || '{}'); } catch (e) {} const a = Array.isArray(d.m) ? d.m : (Array.isArray(m.album) ? m.album.map((x) => x.t) : []); const n = a.length || 1; const lbl = a.every((x) => x === 'i') ? (n === 1 ? 'Photo' : n + ' photos') : n + ' items'; return '\u25A3 ' + lbl + (d.c ? ' ' + d.c : (typeof m.body === 'string' && m.body && m.body.charAt(0) !== '{' ? ' ' + m.body : '')); }
+if (m.body && gameParse(m.body)) return 'Game: ' + GNAME[gameParse(m.body).g];
 if (m.body) { const sp = stParse(m.body); return sp ? (sp.tag ? '\u21A9 Tagged you in a status' : '\u21A9 Status reply: ' + (sp.text || sp.snip)) : fxPlain(m.body); }
 if (m.image_path || m.image_expired) return 'Photo';
 return '';
@@ -1313,7 +1387,7 @@ let mh = '';
 try {
   const byId = {}; convs.forEach((c) => { byId[c.id] = c; });
   const all = await getAll('messages');
-  const hits = (all || []).filter((m) => byId[m.conversation_id] && !m.deleted_at && m.kind !== 'nudge' && m.body && !isBlocked(byId[m.conversation_id].other.id) && !goneSet().has(m.conversation_id) && String(preview(m)).toLowerCase().includes(q)).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 30);
+  const hits = (all || []).filter((m) => byId[m.conversation_id] && !m.deleted_at && m.kind !== 'nudge' && m.body && !gameParse(m.body) && !isBlocked(byId[m.conversation_id].other.id) && !goneSet().has(m.conversation_id) && String(preview(m)).toLowerCase().includes(q)).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 30);
   const fmt = (t) => { const d = new Date(t); return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString([], { day: '2-digit', month: '2-digit', year: '2-digit' }); };
   mh = hits.map((m) => { const c = byId[m.conversation_id]; return `<div class="hc-conv hc-msr" data-cid="${esc(m.conversation_id)}" data-mid="${esc(m.id)}"><div class="hc-av">${ini(nm(c))}</div><div style="min-width:0;flex:1"><div class="hc-cname">${esc(nm(c))}</div><div class="hc-cprev">${m.sender_id === me.id ? 'You: ' : ''}${pvI(hl(preview(m)))}</div></div><div class="hc-cprev" style="flex:none">${esc(fmt(m.created_at))}</div></div>`; }).join('');
 } catch (e) { console.error('hc-search', e && e.message); mh = ''; }
@@ -1429,6 +1503,8 @@ const shown = all;
 const pin = pinnedId(cid);
 const pinned = pin && all.find((m) => m.id === pin);
 let html = '', lastDay = '';
+const gOn = !!(openOther && !openOther.is_group), GS = gOn ? gameBuild(all, openOther.id) : new Map(), gLast = {};
+if (gOn) for (const m of shown) { const ge = gameParse(m.body); if (ge) gLast[ge.id || m.id] = m.id; }
 let bev = []; try { if (openOther && !openOther.is_group) bev = JSON.parse(localStorage.getItem('hc-blkev:' + openOther.id) || '[]'); } catch (e) {}
 const blkNow = !!(openOther && !openOther.is_group && isBlocked(openOther.id));
 const bpill = (until) => { while (bev.length && (!until || bev[0].at <= until)) { const e = bev.shift(); html += e.b ? (!bev.length && blkNow ? '<div class="hc-sys" data-unblk="1" style="cursor:pointer">You blocked this person. Tap to unblock.</div>' : '<div class="hc-sys">You blocked this person.</div>') : '<div class="hc-sys">You unblocked this person.</div>'; } };
@@ -1440,11 +1516,13 @@ if (m.kind === 'system') { let sb2 = String(m.body || ''); if (m.sender_id === m
 if (m.kind === 'live') { html += liveHtml(m); continue; }
 if (m.kind === 'checklist') { html += checklistHtml(m); continue; }
 if (m.kind === 'nudge') { if (m.sender_id !== me.id && flag('hc-nudge') === '0') continue; html += '<div class="hc-sys">👋 ' + (m.sender_id === me.id ? 'You sent a nudge' : 'Nudge received') + '</div>'; continue; }
+if (gOn) { const ge = gameParse(m.body); if (ge) { const gid = ge.id || m.id; if (gLast[gid] === m.id && GS.get(gid)) html += gameCardHtml(gid, m, GS.get(gid)); continue; } }
 html += bubble(m, byId);
 }
 bpill(null);
 if (blkNow && html.indexOf('data-unblk') < 0) html += '<div class="hc-sys" data-unblk="1" style="cursor:pointer">You blocked this person. Tap to unblock.</div>';
 updatePinBar(pinned || null);
+if (window.__hcGameRefresh) window.__hcGameRefresh();
 const full = (html || '<div class="hc-empty">' + ('No messages yet') + '</div>');
 if (full === lastFull && lastFullCid === cid) { if (q && window.__hcSearchHook) window.__hcSearchHook(shown); return; }
 const box = $('hc-msgs');
@@ -5359,6 +5437,157 @@ document.body.appendChild(attachSheet);
 const atOpts = (st) => attachSheet.querySelectorAll('[id^="hc-at-"]').forEach((e) => { if (!/^hc-at-(cam|gal|cancel)$/.test(e.id)) e.style.display = st ? 'none' : ''; });
 $('hc-attach-btn').onclick = () => { loadMobileFx(); window.__statusPick = false; atOpts(false); attachSheet.classList.remove('hc-hide'); };
 window.openStatusPicker = () => { const f = $('hc-fab-f'); if (f) f.click(); };
+// Games UI: picker, game panel, how-to-play. Moves are sent with queue() like any message.
+{
+const WORDS = ('about above actor adult after again agree ahead alarm album alert alive angry apple arena argue arise armor aside asset avoid awake award aware basic beach beard begin being below bench black blame blind block blood board boost brain brand bread break brick bride brief bring broad brown build buyer cable candy carry catch cause chain chair chart chase cheap check chest chief child claim class clean clear clock close cloud coach coast count court cover crack craft crash cream crime cross crowd crown daily dance death delay depth dirty doubt dozen draft drama dream dress drink drive early earth eight elite empty enemy enjoy enter equal error event every exact exist extra faith false fault fiber field fifth fight final first flame flash floor focus force frame fresh front fruit funny ghost giant given glass globe grace grade grain grand grant grass great green group guard guess guest guide happy heart heavy honey horse hotel house human ideal image index inner input issue joint judge juice knife label large laser later laugh layer learn least leave level light limit local logic loose lucky lunch magic major maker march match maybe mayor media mercy metal model money month moral motor mount mouse mouth movie music nerve never newly night noise north novel nurse ocean offer often order other ought owner paint panel paper party pause peace phase phone photo piano pilot pitch place plain plane plant plate point power press price pride prime print prize proof proud queen quick quiet radio raise range rapid ratio reach ready right river robot rough round route royal rural salad scale scene score sense serve seven shade shake shape share sharp sheet shelf shift shine shirt shock shoot short sight silly since skill sleep slide small smart smile smoke snake solid solve sound south space spare speak speed spend spice sport staff stage stair stand start state steam steel stick still stone store storm story strip study stuff style sugar super sweet table taste teach thank their theme there thick thing think third three throw tiger tight title today tooth topic total touch tough tower trace track trade trail train treat trend trial tribe truck trust truth twice uncle under union unity until upper upset urban usage usual valid value video visit vital voice waste watch water wheel where which while white whole whose woman world worry worth would write wrong youth').split(' ').filter((w) => /^[a-z]{5}$/.test(w));
+const GDESC = { ttt: 'Get 3 in a row', wc: 'Chain words by their last letter', ttl: 'Spot the lie among 3 statements', wd: 'Race to solve the same 5-letter word', tp: 'Tap as fast as you can for 10 seconds' };
+const GHELP = {
+  ttt: 'Take turns tapping a square. The first player to get 3 in a row (across, down or diagonal) wins. If the board fills up, it is a draw. The player who starts plays X.',
+  wc: 'Take turns sending a word. Each word must start with the last letter of the previous word. Words must be at least 2 letters, letters only, and cannot repeat. If you cannot think of a word on your turn, tap Give up.',
+  ttl: 'Write 3 statements about yourself: 2 true and 1 lie. Pick which one is the lie and send it. Your friend taps the statement they think is the lie. Then switch roles.',
+  wd: 'Guess the secret 5-letter word in 6 tries. Green means the right letter in the right place. Yellow means the right letter in the wrong place. Grey means the letter is not in the word. You both guess the same word at the same time. The first to solve it wins.',
+  tp: 'Tap the big button as fast as you can. The 10 second timer starts on your first tap. You both play once. The higher score wins.'
+};
+const GX = '<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="#1ca7e8" stroke-width="3" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>';
+const GO = '<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="#e0457b" stroke-width="3"><circle cx="12" cy="12" r="7.5"/></svg>';
+const sty = document.createElement('style');
+sty.textContent = '.hc-gcard{min-width:200px}.hc-gct{display:flex;align-items:center;gap:6px;font-size:14px;color:#1f3a5f}.hc-gcs{font-size:13px;color:#4a566b;margin:4px 0 8px}.hc-gcb{border:0;border-radius:999px;padding:8px 16px;font:600 13px Poppins,system-ui,sans-serif;background:var(--hc-ac,#1ca7e8);color:#fff;cursor:pointer}' +
+'#hc-gpanel{position:fixed;inset:0;z-index:100002;background:#e8ecfc;display:flex;flex-direction:column;font-family:Poppins,system-ui,sans-serif;color:#1f2a44}#hc-gpanel .gh{display:flex;align-items:center;gap:8px;background:#3b82f6;color:#fff;padding:12px 10px;font-weight:700;font-size:16px}#hc-gpanel .gh button{background:transparent;border:0;color:#fff;padding:6px;cursor:pointer;display:flex}#hc-gpanel .gh span{flex:1}#hc-gpanel .gb{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;align-items:center;gap:14px}#hc-gpanel .gs{font-weight:700;font-size:16px;text-align:center}' +
+'.gp-c{background:#fff;border-radius:20px;box-shadow:0 2px 8px rgba(120,134,175,.22);padding:14px;width:100%;max-width:420px;box-sizing:border-box}.gp-btn{border:0;border-radius:999px;padding:12px 22px;font:700 14px Poppins,system-ui,sans-serif;background:var(--hc-ac,#1ca7e8);color:#fff;cursor:pointer}.gp-btn[disabled]{opacity:.45}.gp-btn.alt{background:#eef3fa;color:#334}.gp-in{width:100%;box-sizing:border-box;border:1px solid #dde3ee;border-radius:14px;padding:12px;font:inherit;font-size:15px}' +
+'.gp-b{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:264px}.gp-b button{aspect-ratio:1;border:0;border-radius:16px;background:#fff;box-shadow:3px 3px 8px rgba(120,134,175,.3),-2px -2px 6px #fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.gp-b button.w{background:#d6f5e0}' +
+'.gp-chip{display:inline-block;border-radius:999px;padding:6px 12px;margin:3px;background:#eef3fa;font-weight:600;font-size:14px}.gp-chip.me{background:#d6ecfb}.gp-t{display:flex;gap:4px;justify-content:center;margin:3px 0}.gp-t i{width:42px;height:42px;border-radius:8px;background:#eef3fa;display:flex;align-items:center;justify-content:center;font:700 20px Poppins,system-ui,sans-serif;font-style:normal;text-transform:uppercase;color:#fff}.gp-t i.e{color:#1f2a44}.gp-t i.g{background:#2fb35a}.gp-t i.y{background:#e0a800}.gp-t i.x{background:#8a95a8}.gp-t.sm i{width:20px;height:20px;border-radius:5px;font-size:0}' +
+'.gp-tap{width:190px;height:190px;border-radius:50%;border:0;background:radial-gradient(circle at 30% 25%,#7fdcff,#1ca7e8 60%,#0a7fbf);color:#fff;font:800 26px Poppins,system-ui,sans-serif;box-shadow:0 14px 26px rgba(10,127,191,.4),inset 0 -8px 14px rgba(0,60,100,.3);touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:pointer}.gp-tap[disabled]{opacity:.5}' +
+'.gp-opt{display:block;width:100%;text-align:left;border:2px solid transparent;border-radius:16px;background:#fff;padding:14px;margin:6px 0;font:600 14px Poppins,system-ui,sans-serif;color:#1f2a44;cursor:pointer;box-shadow:0 2px 8px rgba(120,134,175,.2);overflow-wrap:anywhere}.gp-opt.ok{border-color:#2fb35a;background:#e3f7ea}.gp-opt.bad{border-color:#e53935;background:#fdecec}' +
+'#hc-attach-sheet #hc-at-game::before{content:url("data:image/svg+xml,' + encodeURIComponent(GICON.split('currentColor').join('#1ca7e8').replace('width="18" height="18"', 'width="28" height="28"')) + '");background:linear-gradient(145deg,#ffffff,#dfe7fb) !important;box-shadow:4px 4px 9px rgba(120,134,175,.4),-3px -3px 8px rgba(255,255,255,.9) !important}';
+document.head.appendChild(sty);
+const h = (s) => { const d = document.createElement('div'); d.innerHTML = s; return d.firstElementChild; };
+let P = null;
+const nmOf = () => (openOther && (openOther.display_name || openOther.username)) || 'your friend';
+function gClose() { if (P && P.el) P.el.remove(); P = null; }
+async function gMsgs() { const pend = (await getAll('outbox')).filter((o) => o.conversation_id === P.cid); return [...(await getByCid(P.cid)), ...pend]; }
+async function gSend(ev) { const id = crypto.randomUUID(); await queue({ id, conversation_id: P.cid, body: 'hcg:' + JSON.stringify(ev) }); return id; }
+const again = (type) => { const b = h('<button type="button" class="gp-btn">Play again</button>'); b.onclick = () => gStart(type); return b; };
+function gStart(type) {
+  if (!P) return;
+  P.gid = null; P.type = type; P.drawn = false; P.help = false;
+  if (type === 'wd') { P.busy = true; gSend({ g: 'wd', a: gEnc(WORDS[Math.floor(Math.random() * WORDS.length)]) }).then((id) => { P.gid = id; P.busy = false; gDraw(); }); return; }
+  if (type === 'tp') { P.busy = true; gSend({ g: 'tp' }).then((id) => { P.gid = id; P.busy = false; gDraw(); }); return; }
+  gDraw();
+}
+const UI = {
+  ttt(b, G) {
+    const s = G ? G.st : { A: me.id, b: Array(9).fill(''), turn: me.id, over: false, line: null };
+    b.append(h('<div class="gs">' + esc(G ? gameStatus(G).text : 'Your turn. Pick a square') + '</div>'), h('<div style="font-size:13px;color:#4a566b">You play ' + (s.A === me.id ? 'X' : 'O') + '</div>'));
+    const g = h('<div class="gp-b"></div>');
+    s.b.forEach((v, i) => { const c = document.createElement('button'); c.type = 'button'; c.innerHTML = v === 'X' ? GX : v === 'O' ? GO : ''; if (s.line && s.line.includes(i)) c.className = 'w'; c.onclick = async () => { if (s.over || s.turn !== me.id || v || P.busy) return; P.busy = true; const ev = { g: 'ttt', c: i }; if (G) ev.id = P.gid; const id = await gSend(ev); P.busy = false; if (!G) P.gid = id; gDraw(); }; g.append(c); });
+    b.append(g); if (s.over) b.append(again('ttt'));
+  },
+  wc(b, G) {
+    const s = G ? G.st : { words: [], used: new Set(), turn: me.id, over: false }, last = s.words[s.words.length - 1];
+    b.append(h('<div class="gs">' + esc(G ? gameStatus(G).text : 'Send the first word') + '</div>'));
+    if (last) b.append(h('<div style="font-size:14px;color:#4a566b">Next word starts with <b style="font-size:22px;color:var(--hc-ac,#1ca7e8)">' + esc(last.w.slice(-1).toUpperCase()) + '</b></div>'));
+    const ch = h('<div class="gp-c" style="text-align:center;min-height:56px"></div>');
+    s.words.forEach((x) => ch.append(h('<span class="gp-chip' + (x.by === me.id ? ' me' : '') + '">' + esc(x.w) + '</span>')));
+    if (!s.words.length) ch.textContent = 'No words yet'; b.append(ch);
+    if (s.over) { b.append(again('wc')); return; }
+    if (s.turn !== me.id) return;
+    const row = h('<div style="display:flex;gap:8px;width:100%;max-width:420px"><input class="gp-in" maxlength="20" placeholder="Type a word" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="gp-btn">Send</button></div>');
+    const inp = row.querySelector('input');
+    const go = async () => {
+      const w = inp.value.trim().toLowerCase();
+      if (!/^[a-z]{2,20}$/.test(w)) return toast('Use letters only, at least 2');
+      if (last && w[0] !== last.w.slice(-1)) return toast('The word must start with ' + last.w.slice(-1).toUpperCase());
+      if (s.used.has(w)) return toast('That word is already used');
+      if (P.busy) return; P.busy = true; inp.value = '';
+      const ev = { g: 'wc', w }; if (G) ev.id = P.gid; const id = await gSend(ev); P.busy = false; if (!G) P.gid = id; gDraw();
+    };
+    row.querySelector('button').onclick = go; inp.onkeydown = (e) => { if (e.key === 'Enter') go(); };
+    b.append(row);
+    if (G && s.words.length) { const gu = h('<button type="button" class="gp-btn alt">Give up</button>'); gu.onclick = async () => { await gSend({ g: 'wc', id: P.gid, a: 'end' }); gDraw(); }; b.append(gu); }
+  },
+  ttl(b, G) {
+    if (!G) {
+      b.append(h('<div class="gs">Write 2 truths and 1 lie</div>'));
+      const card = h('<div class="gp-c"></div>'), ins = [0, 1, 2].map((i) => { const x = h('<input class="gp-in" maxlength="80" placeholder="Statement ' + (i + 1) + '" autocomplete="off" style="margin-bottom:8px">'); card.append(x); return x; });
+      let lie = -1; const lb = [0, 1, 2].map((i) => { const c = h('<button type="button" class="gp-btn alt" style="margin:0 4px;padding:10px 18px">' + (i + 1) + '</button>'); c.onclick = () => { lie = i; lb.forEach((q, j) => { q.className = 'gp-btn' + (j === i ? '' : ' alt'); }); }; return c; });
+      const pk = h('<div style="text-align:center;margin-top:6px"><div style="font-size:13px;margin-bottom:8px">Which one is the lie?</div></div>'); lb.forEach((c) => pk.append(c)); card.append(pk); b.append(card);
+      const send = h('<button type="button" class="gp-btn">Send</button>');
+      send.onclick = async () => { const v = ins.map((x) => x.value.trim()); if (v.some((x) => !x)) return toast('Fill all 3 statements'); if (lie < 0) return toast('Pick which one is the lie'); if (P.busy) return; P.busy = true; const id = await gSend({ g: 'ttl', s: v, l: lie }); P.busy = false; P.gid = id; gDraw(); };
+      b.append(send); return;
+    }
+    const s = G.st, creator = s.A === me.id;
+    b.append(h('<div class="gs">' + esc(gameStatus(G).text) + '</div>'));
+    if (creator) b.append(h('<div style="font-size:13px;color:#4a566b;text-align:center">Your lie is marked green</div>'));
+    const box = h('<div style="width:100%;max-width:420px"></div>');
+    s.st.forEach((t, i) => { const o = document.createElement('button'); o.type = 'button'; o.className = 'gp-opt' + ((creator || s.over) && i === s.l ? ' ok' : s.over && i === s.p ? ' bad' : ''); o.textContent = (i + 1) + '. ' + t; o.onclick = async () => { if (creator || s.over || P.busy) return; P.busy = true; await gSend({ g: 'ttl', id: P.gid, p: i }); P.busy = false; gDraw(); }; box.append(o); });
+    b.append(box); if (s.over) b.append(again('ttl'));
+  },
+  wd(b, G) {
+    const s = G.st, mine = s.rows[me.id], opp = s.rows[s.A === me.id ? s.B : s.A];
+    b.append(h('<div class="gs">' + esc(gameStatus(G).text) + '</div>'));
+    const grid = h('<div class="gp-c"></div>');
+    for (let i = 0; i < 6; i++) { const r = mine[i], t = h('<div class="gp-t"></div>'); for (let k = 0; k < 5; k++) { const c = document.createElement('i'); if (r) { c.className = r.p[k]; c.textContent = r.w[k]; } else c.className = 'e'; t.append(c); } grid.append(t); }
+    b.append(grid);
+    const og = h('<div class="gp-c" style="text-align:center"><div style="font-size:12px;color:#4a566b;margin-bottom:4px">' + esc(nmOf()) + ' (' + opp.length + '/6)</div></div>');
+    opp.forEach((r) => { const t = h('<div class="gp-t sm"></div>'); r.p.forEach((q) => { const c = document.createElement('i'); c.className = q; t.append(c); }); og.append(t); }); b.append(og);
+    if (s.over) { b.append(h('<div class="gs">The word was ' + esc(s.ans.toUpperCase()) + '</div>'), again('wd')); return; }
+    if (mine.length >= 6) return;
+    const row = h('<div style="display:flex;gap:8px;width:100%;max-width:420px"><input class="gp-in" maxlength="5" placeholder="5-letter word" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="gp-btn">Guess</button></div>'), inp = row.querySelector('input');
+    const go = async () => { const w = inp.value.trim().toLowerCase(); if (!/^[a-z]{5}$/.test(w)) return toast('Type a 5-letter word'); if (P.busy) return; P.busy = true; inp.value = ''; await gSend({ g: 'wd', id: P.gid, w }); P.busy = false; gDraw(); };
+    row.querySelector('button').onclick = go; inp.onkeydown = (e) => { if (e.key === 'Enter') go(); }; b.append(row);
+  },
+  tp(b, G) {
+    const s = G.st, my = s.sc[me.id], opp = s.sc[s.A === me.id ? s.B : s.A];
+    b.append(h('<div class="gs">' + esc(gameStatus(G).text) + '</div>'));
+    if (my !== undefined) { b.append(h('<div class="gp-c" style="text-align:center">Your score: <b>' + my + '</b> taps' + (opp !== undefined ? '<br>' + esc(nmOf()) + ': <b>' + opp + '</b> taps' : '') + '</div>')); if (s.over) b.append(again('tp')); return; }
+    const btn = h('<button type="button" class="gp-tap">Tap to start</button>'); let n = 0, t0 = 0, tm = null;
+    btn.onpointerdown = (e) => {
+      e.preventDefault(); if (btn.disabled) return;
+      if (!t0) { t0 = Date.now(); P.busy = true; tm = setInterval(async () => { const left = 10 - (Date.now() - t0) / 1000; if (left > 0) { btn.textContent = n + ' taps · ' + left.toFixed(1) + 's'; return; } clearInterval(tm); btn.disabled = true; btn.textContent = n + ' taps'; await gSend({ g: 'tp', id: P.gid, s: n }); P.busy = false; gDraw(); }, 100); }
+      n++; btn.textContent = n + ' taps';
+    };
+    b.append(btn);
+  }
+};
+async function gDraw() {
+  if (!P || P.busy) return;
+  if (P.cid !== openCid || !openOther || openOther.is_group) { gClose(); return; }
+  if (!P.gid && P.drawn) return;
+  const tk = ++P.tk; let G = null;
+  if (P.gid) { G = gameBuild(await gMsgs(), openOther.id).get(P.gid); if (!P || tk !== P.tk) return; if (!G) { toast('This game was deleted'); gClose(); return; } P.type = G.type; }
+  const b = P.body, keep = b.querySelector('input.gp-in'), kv = keep ? keep.value : '', kf = keep && document.activeElement === keep;
+  b.innerHTML = ''; P.drawn = true;
+  P.title.textContent = GNAME[P.type]; P.helpBtn.style.display = '';
+  if (P.help) { b.append(h('<div class="gp-c" style="font-size:14px;line-height:1.6"><b>How to play</b><br>' + esc(GHELP[P.type]) + '</div>')); const ok = h('<button type="button" class="gp-btn">Got it</button>'); ok.onclick = () => { P.help = false; P.drawn = false; gDraw(); }; b.append(ok); return; }
+  UI[P.type](b, G);
+  const ni = b.querySelector('input.gp-in'); if (ni && kv && G) { ni.value = kv; if (kf) ni.focus(); }
+}
+function gOpen(gid, type) {
+  if (!openCid || !openOther || openOther.is_group) { toast('Games work in one-to-one chats'); return null; }
+  gClose();
+  const el = h('<div id="hc-gpanel"><div class="gh"><button type="button" class="gp-back" aria-label="Back"></button><span></span><button type="button" class="gp-help" aria-label="How to play"></button></div><div class="gb"></div></div>');
+  el.querySelector('.gp-back').innerHTML = phIc('arrow-left', 22, '#fff'); el.querySelector('.gp-help').innerHTML = phIc('question', 22, '#fff');
+  P = { el, cid: openCid, gid, type, tk: 0, busy: false, drawn: false, help: false, body: el.querySelector('.gb'), title: el.querySelector('span'), helpBtn: el.querySelector('.gp-help') };
+  el.querySelector('.gp-back').onclick = gClose;
+  el.querySelector('.gp-help').onclick = () => { P.help = !P.help; P.drawn = false; gDraw(); };
+  document.body.appendChild(el); return P;
+}
+function gMenu() {
+  if (!gOpen(null, 'menu')) return;
+  P.title.textContent = 'Games'; P.helpBtn.style.display = 'none';
+  Object.keys(GNAME).forEach((k) => {
+    const c = h('<div class="gp-c"><div style="font-weight:700;font-size:15px"></div><div style="font-size:13px;color:#4a566b;margin:2px 0 10px"></div><div class="gp-r" style="display:flex;gap:8px"><button type="button" class="gp-btn">Play</button><button type="button" class="gp-btn alt">How to play</button></div><div class="gp-how" style="display:none;font-size:13px;line-height:1.6;margin-top:10px"></div></div>');
+    c.children[0].textContent = GNAME[k]; c.children[1].textContent = GDESC[k]; c.querySelector('.gp-how').textContent = GHELP[k];
+    const bs = c.querySelectorAll('button'); bs[0].onclick = () => gStart(k); bs[1].onclick = () => { const x = c.querySelector('.gp-how'); x.style.display = x.style.display === 'none' ? 'block' : 'none'; };
+    P.body.append(c);
+  });
+}
+window.__hcGameRefresh = () => { if (P && P.gid) gDraw(); };
+document.getElementById('hc-msgs').addEventListener('click', (e) => { const c = e.target.closest('.hc-gcard'); if (c && c.dataset.gid && gOpen(c.dataset.gid, '')) gDraw(); });
+const ab = document.createElement('button'); ab.type = 'button'; ab.id = 'hc-at-game'; ab.textContent = 'Games';
+$('hc-at-cancel').before(ab);
+ab.onclick = () => { attachSheet.classList.add('hc-hide'); gMenu(); };
+}
 $('hc-at-cancel').onclick = () => attachSheet.classList.add('hc-hide');
 attachSheet.onclick = (e) => { if (e.target === attachSheet) attachSheet.classList.add('hc-hide'); };
 $('hc-at-cam').onclick = () => { attachSheet.classList.add('hc-hide'); $('hc-cam').click(); };
