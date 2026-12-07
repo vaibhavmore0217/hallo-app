@@ -3770,6 +3770,7 @@ if (!(window.AndroidApp && AndroidApp.setNotifPrefs)) return;
 const s = getSet(), muted = [];
 try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.indexOf('hc-mute:') === 0) muted.push(k.slice(8)); } } catch (e) {}
 AndroidApp.setNotifPrefs(!!s.muteAll, s.preview !== false, s.sound !== false, s.vibrate !== false, s.popup !== false, muted.join(','));
+try { AndroidApp.setFocusUntil(focusUntil()); } catch (e) {}
 }
 const goneSet = () => { try { return new Set(JSON.parse(localStorage.getItem('hc-gone') || '[]')); } catch (e) { return new Set(); } };
 function applySettings() {
@@ -4397,31 +4398,32 @@ _pBack();
 showPop('About saved.', true);
 }, 'hc-pbtn hc-psave'), sg);
 }
-// Focus mode: friends see "Focus" as your mood; alerts and sounds are muted in the app until the timer ends.
+// Busy mode (was Focus mode): friends see "Busy" as your mood; alerts and sounds are muted in the app until the timer ends.
 const focusUntil = () => { try { return +localStorage.getItem('hc-focus') || 0; } catch (e) { return 0; } };
 const focusOn = () => focusUntil() > Date.now();
 function editFocus() {
-const bd = pageOf('Focus mode');
+const bd = pageOf('Busy mode');
 let mins = 60;
 const mi = field('input', { value: '', maxLength: 25, placeholder: 'Reason, for example Exam tomorrow', autocomplete: 'off' });
 const chips = field('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px' });
 const draw = () => { chips.innerHTML = ''; for (const [m, t] of [[30, '30 min'], [60, '1 hour'], [120, '2 hours'], [180, '3 hours'], [360, '6 hours']]) { const c = field('button', { type: 'button', textContent: t, style: 'border:0;border-radius:999px;padding:9px 14px;font-size:14px;font-weight:600;cursor:pointer;background:' + (m === mins ? 'var(--hc-ac,#1ca7e8);color:#fff' : '#eef3fa;color:#334') }); c.onclick = () => { mins = m; draw(); }; chips.appendChild(c); } };
 draw();
 const set = async (on) => {
-const txt = on ? ('📚 Focus' + (mi.value.trim() ? ': ' + mi.value.trim() : ' mode')).slice(0, 45) : '';
+const txt = on ? ('⏳ Busy' + (mi.value.trim() ? ': ' + mi.value.trim() : '')).slice(0, 45) : '';
 const { error } = await sb.rpc('set_mood', { p_mood: txt, p_minutes: on ? mins : 0 });
-if (error) { showPop('Could not change Focus mode. ' + why(error), false); return; }
+if (error) { showPop('Could not change Busy mode. ' + why(error), false); return; }
 meProfile.mood = txt || null; meProfile.mood_until = on ? new Date(Date.now() + mins * 60000).toISOString() : null;
 try { if (on) localStorage.setItem('hc-focus', String(Date.now() + mins * 60000)); else localStorage.removeItem('hc-focus'); } catch (e) {}
+try { AndroidApp.setFocusUntil(on ? Date.now() + mins * 60000 : 0); } catch (e) {} // phone notifications stay silent too (new app builds)
 try { drawMyMood(); } catch (e) {}
 _pBack();
-showPop(on ? 'Focus mode is on.' : 'Focus mode is off.', true);
+showPop(on ? 'Busy mode is on.' : 'Busy mode is off.', true);
 };
 const how = field('div', { style: 'font-size:13px;line-height:1.6;color:#4a566b;margin:0 4px 14px' });
-how.innerHTML = '<b>How it works</b><br>1. Friends see Focus next to your name.<br>2. Message alerts and sounds stay silent in this app. Messages still arrive.<br>3. It ends by itself when the timer ends.';
+how.innerHTML = '<b>How it works</b><br>1. Friends see Busy next to your name.<br>2. Message alerts and sounds stay silent in this app. Messages still arrive.<br>3. It ends by itself when the timer ends.';
 bd.append(how);
-if (focusOn()) bd.append(field('div', { style: 'background:#fff;border-radius:20px;padding:12px 14px;margin:0 0 12px;box-shadow:0 2px 8px rgba(120,134,175,.18);font-size:14px;font-weight:600', textContent: 'Focus mode is on. ' + moodLeft(new Date(focusUntil()).toISOString()) }), btn('End Focus mode', () => set(false), 'hc-pbtn hc-psave'));
-else bd.append(pfield('Reason (optional)', mi, true), field('div', { className: 'hc-ssec', textContent: 'Focus for' }), chips, btn('Start Focus mode', () => set(true), 'hc-pbtn hc-psave'));
+if (focusOn()) bd.append(field('div', { style: 'background:#fff;border-radius:20px;padding:12px 14px;margin:0 0 12px;box-shadow:0 2px 8px rgba(120,134,175,.18);font-size:14px;font-weight:600', textContent: 'Busy mode is on. ' + moodLeft(new Date(focusUntil()).toISOString()) }), btn('End Busy mode', () => set(false), 'hc-pbtn hc-psave'));
+else bd.append(pfield('Reason (optional)', mi, true), field('div', { className: 'hc-ssec', textContent: 'Busy for' }), chips, btn('Start Busy mode', () => set(true), 'hc-pbtn hc-psave'));
 }
 function editMood() {
 const bd = pageOf('Mood');
@@ -5075,7 +5077,7 @@ sPanel.innerHTML = '';
 sPanel.appendChild(sHead('Notifications', settingsMain));
 const body = sBody();
 const s = getSet();
-body.appendChild(srow('timer', 'Focus mode', focusOn() ? 'On \u00b7 ' + moodLeft(new Date(focusUntil()).toISOString()) : 'Silence alerts and show Focus', () => { _pBack = settingsNotif; editFocus(); }));
+body.appendChild(srow('bell-slash', 'Busy mode', focusOn() ? 'On \u00b7 ' + moodLeft(new Date(focusUntil()).toISOString()) : 'Silence alerts and show Busy', () => { _pBack = settingsNotif; editFocus(); }));
 body.appendChild(toggleRow('Mute all notifications', s.muteAll, (v) => setSet('muteAll', v)));
 body.appendChild(toggleRow('Pop-up alerts', s.popup !== false, (v) => setSet('popup', v)));
 body.appendChild(toggleRow('Show message preview', s.preview !== false, (v) => setSet('preview', v)));
@@ -5988,10 +5990,10 @@ if (openCid && meProfile && meProfile.read_receipts !== false && navigator.onLin
 });
 function inAppBanner(m) {
 try {
-if (document.hidden || localStorage.getItem('hc-mute:' + m.conversation_id) || getSet().muteAll || getSet().popup === false || isBlocked(m.sender_id)) return;
+if (document.hidden || focusOn() || localStorage.getItem('hc-mute:' + m.conversation_id) || getSet().muteAll || getSet().popup === false || isBlocked(m.sender_id)) return;
 if (m.kind === 'nudge' && flag('hc-nudge') === '0') return;
 const c = convs.find((x) => x.id === m.conversation_id);
-const name = c ? (c.other.display_name || c.other.username) : 'New message';
+const name = c ? dispName(c.other) : 'New message';
 const txt = m.kind === 'nudge' ? 'Nudge' : m.image_path && !m.body ? 'Photo' : String(plainBody(m.body || '')).slice(0, 80);
 let b = document.getElementById('hc-banner');
 if (!b) { b = document.createElement('div'); b.id = 'hc-banner'; b.style.cssText = 'position:fixed;top:10px;left:10px;right:10px;z-index:100030;background:#fff;color:#111;border-radius:14px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-family:Poppins,system-ui,sans-serif;font-size:14px;cursor:pointer;border-left:5px solid var(--hc-ac,#1ca7e8);transition:transform .25s,opacity .25s'; document.body.appendChild(b); }
@@ -8324,6 +8326,9 @@ stStatus.textContent = '.hc-sgroup{padding:10px 16px;font-size:13px;color:#667;f
 '.hc-once:hover{opacity:.8}.hc-ck:hover{opacity:.8}.hc-lp-card{display:block;text-decoration:none;color:#111;background:rgba(0,0,0,.05);border-radius:8px;overflow:hidden;margin-top:4px;border-left:3px solid var(--hc-ac,#1ca7e8)}.hc-lp-card img{width:100%;max-height:160px;object-fit:cover;display:block}.hc-lp-t{font-weight:600;padding:6px 8px 0;font-size:14px}.hc-lp-d{font-size:12px;color:#555;padding:2px 8px}.hc-lp-s{font-size:11px;color:#1a73e8;padding:2px 8px 6px}.hc-link{color:#1a73e8;text-decoration:underline;word-break:break-all}.hc-viewrow{cursor:pointer;color:#1a73e8;font-weight:600}.hc-doc,.hc-vid{display:block}';
 document.head.appendChild(stStatus);
 })();
+
+// No page zoom (pinch / double-tap): the app should behave like an app, not a web page. Image viewer keeps its own zoom.
+(() => { const c = 'width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover'; let m = document.querySelector('meta[name=viewport]'); if (!m) { m = document.createElement('meta'); m.name = 'viewport'; document.head.appendChild(m); } m.setAttribute('content', c); })();
 
 // Login screen: tidy footer (version, legal links). Sign-up is only the Sign up tab.
 (() => {
