@@ -1433,7 +1433,11 @@ const shown = all;
 const pin = pinnedId(cid);
 const pinned = pin && all.find((m) => m.id === pin);
 let html = '', lastDay = '';
+let bev = []; try { if (openOther && !openOther.is_group) bev = JSON.parse(localStorage.getItem('hc-blkev:' + openOther.id) || '[]'); } catch (e) {}
+const blkNow = !!(openOther && !openOther.is_group && isBlocked(openOther.id));
+const bpill = (until) => { while (bev.length && (!until || bev[0].at <= until)) { const e = bev.shift(); html += e.b ? (!bev.length && blkNow ? '<div class="hc-sys" data-unblk="1" style="cursor:pointer">You blocked this person. Tap to unblock.</div>' : '<div class="hc-sys">You blocked this person.</div>') : '<div class="hc-sys">You unblocked this person.</div>'; } };
 for (const m of shown) {
+bpill(m.created_at);
 const day = new Date(m.created_at).toDateString();
 if (day !== lastDay) { lastDay = day; html += '<div class="hc-day"><span>' + dayLabel(m.created_at) + '</span></div>'; }
 if (m.kind === 'system') { let sb2 = String(m.body || ''); if (m.sender_id === me.id) { const mn = (meProfile && (meProfile.display_name || meProfile.username)) || ''; if (mn && sb2.startsWith(mn + ' turned')) sb2 = 'You' + sb2.slice(mn.length); } html += '<div class="hc-sys">' + HCI('clock', 14) + ' ' + esc(sb2) + '</div>'; continue; }
@@ -1442,6 +1446,8 @@ if (m.kind === 'checklist') { html += checklistHtml(m); continue; }
 if (m.kind === 'nudge') { if (m.sender_id !== me.id && flag('hc-nudge') === '0') continue; html += '<div class="hc-sys">👋 ' + (m.sender_id === me.id ? 'You sent a nudge' : 'Nudge received') + '</div>'; continue; }
 html += bubble(m, byId);
 }
+bpill(null);
+if (blkNow && html.indexOf('data-unblk') < 0) html += '<div class="hc-sys" data-unblk="1" style="cursor:pointer">You blocked this person. Tap to unblock.</div>';
 updatePinBar(pinned || null);
 const full = (html || '<div class="hc-empty">' + ('No messages yet') + '</div>');
 if (full === lastFull && lastFullCid === cid) { if (q && window.__hcSearchHook) window.__hcSearchHook(shown); return; }
@@ -3062,7 +3068,7 @@ function isPinned(cid) { return !!flag('hc-cpin:' + cid); }
 async function togglePinChat(cid) { const on = !isPinned(cid); if (!(await hcPrefSet(cid, { pinned: on }))) return; setFlag('hc-cpin:' + cid, on ? '1' : null); toast(on ? 'Chat pinned' : 'Chat unpinned'); if (!openCid) renderList(); }
 const hcNoNet = () => { toast('No internet connection'); return false; };
 const hcPrefSet = async (cid, patch) => { if (!navigator.onLine) return hcNoNet(); const { error } = await sb.from('chat_prefs').upsert({ user_id: me.id, conversation_id: cid, ...patch, updated_at: new Date().toISOString() }, { onConflict: 'user_id,conversation_id' }); if (error) { toast("Couldn't save. Try again"); return false; } return true; };
-const hcBlockSet = async (uid, block) => { if (!navigator.onLine) return hcNoNet(); const q = block ? sb.from('user_blocks').insert({ blocker_id: me.id, blocked_id: uid }) : sb.from('user_blocks').delete().eq('blocker_id', me.id).eq('blocked_id', uid); const { error } = await q; if (error) { toast("Couldn't save. Try again"); return false; } return true; };
+const hcBlockSet = async (uid, block) => { if (!navigator.onLine) return hcNoNet(); const q = block ? sb.from('user_blocks').insert({ blocker_id: me.id, blocked_id: uid }) : sb.from('user_blocks').delete().eq('blocker_id', me.id).eq('blocked_id', uid); const { error } = await q; if (error) { toast("Couldn't save. Try again"); return false; } try { const k = 'hc-blkev:' + uid, a = JSON.parse(localStorage.getItem(k) || '[]'); a.push({ b: block ? 1 : 0, at: new Date().toISOString() }); localStorage.setItem(k, JSON.stringify(a.slice(-20))); } catch (e) {} if (openCid && openOther && openOther.id === uid) setTimeout(() => renderMessages(openCid), 0); return true; };
 // pull server state into the local cache (other devices' blocks / disappearing / archive show up here)
 // Local encrypted DB backup (Android): Hallo/Databases, once a day. Key is per-user, kept in backup_keys (RLS: own row).
 async function hcBkKey() {
@@ -3110,14 +3116,13 @@ function hcBlkUi() {
   comp.style.setProperty('display', 'none', 'important');
   if (bar) return;
   bar = document.createElement('div'); bar.id = 'hc-blkbar'; bar.style.cssText = 'flex:0 0 auto;background:#e9edfb;box-shadow:0 -4px 14px rgba(29,79,191,.14),inset 0 1px 0 #fff;padding:8px 12px 12px;';
-  const note = document.createElement('div'); note.textContent = 'You blocked this person. Tap to unblock.'; note.style.cssText = 'text-align:center;font-size:13px;color:#4a566b;padding:6px 0 10px;cursor:pointer;';
   const row = document.createElement('div'); row.style.cssText = 'display:flex;justify-content:space-around;';
   const btn = (ic, txt, col, fn) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = ic; b.append(document.createTextNode(' ' + txt)); b.style.cssText = 'display:flex;align-items:center;gap:8px;border:0;background:none;font-size:16px;font-weight:600;padding:8px 14px;cursor:pointer;color:' + col; b.onclick = fn; return b; };
-  const unblock = async () => { if (!openOther || !(await hcBlockSet(openOther.id, false))) return; setFlag('hc-block:' + openOther.id, null); toast('Unblocked'); hcBlkUi(); };
-  note.onclick = unblock;
+  const unblock = hcUnblockOpen;
   row.append(btn(HCI('trash', 20), 'Delete chat', '#d93025', () => { if (openCid) hcDelChats([openCid]); }), btn(HCI('block', 20), 'Unblock', '#1d4fbf', unblock));
-  bar.append(note, row); comp.before(bar);
+  bar.append(row); comp.before(bar);
 }
+async function hcUnblockOpen() { if (!openOther) return; if (!confirm('Unblock ' + (openOther.display_name || openOther.username || 'this contact') + '?')) return; if (!(await hcBlockSet(openOther.id, false))) return; setFlag('hc-block:' + openOther.id, null); hcBlkUi(); }
 function dayLabel(iso) {
 const d = new Date(iso), t = new Date(), y = new Date();
 y.setDate(t.getDate() - 1);
@@ -6197,6 +6202,7 @@ mw.addEventListener('mousedown', pressStart);
 mw.addEventListener('mouseup', pressEnd);
 mw.addEventListener('mouseleave', pressEnd); mw.addEventListener('mousemove', pressMove); mw.addEventListener('dragstart', (e) => e.preventDefault());
 mw.addEventListener('contextmenu', (e) => { if (e.target.closest('.hc-b[data-mid]')) e.preventDefault(); });
+$('hc-msgs').addEventListener('click', (e) => { if (e.target.closest('[data-unblk]')) hcUnblockOpen(); });
 // ---------- Selection mode (long press) + back handling ----------
 const IC = { x: 'x', reply: 'arrow-bend-up-left', star: 'star', fwd: 'share-fat', block: 'prohibit', del: 'trash', bell: 'bell-slash', pin: 'push-pin', hide: 'eye', arch: 'archive', arch0: 'archive', dots: 'dots-three-vertical' };
 const svg = (k) => phIc(IC[k], 24, '#fff');
