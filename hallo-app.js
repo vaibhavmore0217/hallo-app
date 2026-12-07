@@ -3314,7 +3314,7 @@ async function saveBlob(blob, name) {
 try {
 if (window.AndroidApp && AndroidApp.saveFileB64) {
 const fo = blob.type.startsWith('image/') ? 'Images' : blob.type.startsWith('video/') ? 'Video' : blob.type.startsWith('audio/') ? (/^PTT|ogg|opus/i.test(name + blob.type) ? 'Voice Notes' : 'Audio') : 'Documents'; const b64 = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(',')[1] || ''); fr.readAsDataURL(blob); });
-const ok = AndroidApp.saveMediaFile ? AndroidApp.saveMediaFile(fo, name, blob.type || 'application/octet-stream', b64) : AndroidApp.saveFileB64(name, blob.type || 'application/octet-stream', b64); if (ok) { toast('Saved in Hallo/' + fo + ': ' + name); return true; }
+const ok = AndroidApp.saveMediaFile ? AndroidApp.saveMediaFile(fo, name, blob.type || 'application/octet-stream', b64) : AndroidApp.saveFileB64(name, blob.type || 'application/octet-stream', b64); if (ok) { toast('Saved in Hallo/Media/Hallo ' + fo); return true; }
 toast('Save failed. Allow storage access in Settings > Notifications');
 try { AndroidApp.requestStorage(); } catch (e) {}
 return false;
@@ -3325,7 +3325,7 @@ document.body.appendChild(a); a.click(); a.remove();
 return true;
 }
 function saveHtmlFile(name, html) {
-try { if (window.AndroidApp && AndroidApp.saveFile && AndroidApp.saveFile(name, 'text/html', html)) { toast('Saved in Downloads: ' + name); return; } } catch (e) {}
+try { if (window.AndroidApp && AndroidApp.saveFile && AndroidApp.saveFile(name, 'text/html', html)) { toast('Saved in Hallo/Backups: ' + name); return; } } catch (e) {}
 try { if (window.AndroidApp && AndroidApp.shareText) { AndroidApp.shareText(html); return; } } catch (e) {}
 const a = document.createElement('a');
 a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
