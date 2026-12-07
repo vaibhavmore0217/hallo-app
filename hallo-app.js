@@ -1247,12 +1247,16 @@ function editContact(u, done) {
   const save = document.createElement('button'); save.type = 'button'; save.textContent = 'Save';
   save.style.cssText = 'padding:14px;border:0;border-radius:999px;background:var(--hc-ac,#1ca7e8);color:#fff;font:700 16px system-ui,sans-serif;cursor:pointer';
   save.onclick = () => {
-    lsSet('hc-nick:' + u.id, vals.nick.trim().slice(0, 25));
+    const nk = vals.nick.trim().slice(0, 25), was = lsGet('hc-nick:' + u.id), rn = u.display_name || u.username || 'this contact';
+    lsSet('hc-nick:' + u.id, nk);
+    if (nk !== was) { // a note in the chat, visible only to you (kept on this device)
+      try { const k = 'hc-nickev:' + u.id, a = JSON.parse(lsGet(k) || '[]'); a.push({ n: nk ? 'You changed the nickname of ' + rn + ' to "' + nk + '"' : 'You removed the nickname of ' + rn, at: new Date().toISOString() }); lsSet(k, JSON.stringify(a.slice(-20))); } catch (e) {}
+    }
     lsSet('hc-bday:' + u.id, /^\d{4}-\d{2}-\d{2}$/.test(vals.bday) ? vals.bday : '');
     lsSet('hc-bday-day', ''); // re-check today's birthdays
     toast('Saved'); o.remove(); if (done) done();
     if (openCid && openOther && openOther.id === u.id) $('hc-peer').textContent = dispName(openOther);
-    renderList();
+    renderList(); if (openCid && openOther && openOther.id === u.id) renderMessages(openCid);
   };
   body.append(field('nick', 'Add nickname', 'user', 'text', 25), field('bday', 'Add birthday', 'heart', 'date'), note, save);
   o.append(head, body); document.body.appendChild(o);
@@ -1564,9 +1568,9 @@ const pin = pinnedId(cid);
 const pinned = pin && all.find((m) => m.id === pin);
 let html = '', lastDay = '';
 const gOn = !!(openOther && !openOther.is_group), GS = gOn ? gameBuild(all, openOther.id) : new Map();
-let bev = []; try { if (openOther && !openOther.is_group) bev = JSON.parse(localStorage.getItem('hc-blkev:' + openOther.id) || '[]'); } catch (e) {}
+let bev = []; try { if (openOther && !openOther.is_group) bev = JSON.parse(localStorage.getItem('hc-blkev:' + openOther.id) || '[]').concat(JSON.parse(localStorage.getItem('hc-nickev:' + openOther.id) || '[]')).sort((a, b) => (a.at < b.at ? -1 : 1)); } catch (e) {}
 const blkNow = !!(openOther && !openOther.is_group && isBlocked(openOther.id));
-const bpill = (until) => { while (bev.length && (!until || bev[0].at <= until)) { const e = bev.shift(); html += e.b ? (!bev.length && blkNow ? '<div class="hc-sys" data-unblk="1" style="cursor:pointer">You blocked this person. Tap to unblock.</div>' : '<div class="hc-sys">You blocked this person.</div>') : '<div class="hc-sys">You unblocked this person.</div>'; } };
+const bpill = (until) => { while (bev.length && (!until || bev[0].at <= until)) { const e = bev.shift(); html += e.n ? '<div class="hc-sys">' + esc(e.n) + '</div>' : e.b ? (!bev.length && blkNow ? '<div class="hc-sys" data-unblk="1" style="cursor:pointer">You blocked this person. Tap to unblock.</div>' : '<div class="hc-sys">You blocked this person.</div>') : '<div class="hc-sys">You unblocked this person.</div>'; } };
 for (const m of shown) {
 bpill(m.created_at);
 const day = new Date(m.created_at).toDateString();
