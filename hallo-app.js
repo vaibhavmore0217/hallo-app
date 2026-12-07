@@ -824,7 +824,6 @@ function gameFold(type, evs, other) {
     const s = { A, B, words: [], used: new Set(), turn: A, win: '', over: false };
     for (const x of evs) {
       if (s.over) break;
-      if (x.ev.a === 'end') { if (s.words.length && x.by === s.turn) { s.over = true; s.win = x.by === A ? B : A; } continue; }
       const w = String(x.ev.w || '').toLowerCase(), last = s.words[s.words.length - 1];
       if (x.by !== s.turn || !/^[a-z]{2,20}$/.test(w) || s.used.has(w) || (last && w[0] !== last.w.slice(-1))) continue;
       s.words.push({ w, by: x.by }); s.used.add(w); s.turn = x.by === A ? B : A;
@@ -860,13 +859,17 @@ function gameBuild(msgs, other) {
     if (!m || seen.has(m.id) || m.deleted_at) continue;
     const g = gameParse(m.body); if (!g) continue; seen.add(m.id);
     const evs = g.e.map((x, i) => ({ by: i ? x.b : m.sender_id, ev: x, m }));
-    out.set(m.id, { type: g.g, evs, st: gameFold(g.g, evs, other), m });
+    // An 'end' move (End game) stops the game: later moves are ignored. In Tic-Tac-Toe and Word Chain the other player wins.
+    const k = evs.findIndex((x, i) => i && x.ev.a === 'end'), st = gameFold(g.g, k > 0 ? evs.slice(0, k) : evs, other);
+    if (k > 0 && !st.over) { st.over = true; st.ended = evs[k].by; if (g.g === 'ttt' || g.g === 'wc') st.win = st.ended === st.A ? st.B : st.A; }
+    out.set(m.id, { type: g.g, evs, st, m });
   }
   return out;
 }
 function gameStatus(G) {
   const s = G.st, mine = (u) => u === me.id, nm = (openOther && (openOther.display_name || openOther.username)) || 'Your friend';
   const done = (w) => (w ? (mine(w) ? 'You won!' : nm + ' won') : 'Draw');
+  if (s.ended) return { text: mine(s.ended) ? 'You ended the game' : nm + ' ended the game' + (s.win === me.id ? '. You win' : '') };
   if (G.type === 'ttt') return s.over ? { text: done(s.win) } : mine(s.turn) ? { text: 'Your turn', my: 1 } : { text: 'Waiting for ' + nm };
   if (G.type === 'wc') { const n = s.words.length + ' words'; return s.over ? { text: done(s.win) + ' · ' + n } : mine(s.turn) ? { text: 'Your turn · ' + n, my: 1 } : { text: 'Waiting for ' + nm + ' · ' + n }; }
   if (G.type === 'ttl') return s.over ? { text: mine(s.B) ? (s.ok ? 'You caught the lie!' : 'You were fooled') : (s.ok ? nm + ' caught your lie' : 'You fooled ' + nm) } : mine(s.B) ? { text: 'Find the lie', my: 1 } : { text: 'Waiting for ' + nm + ' to guess' };
@@ -5442,8 +5445,8 @@ window.openStatusPicker = () => { const f = $('hc-fab-f'); if (f) f.click(); };
 const WORDS = ('about above actor adult after again agree ahead alarm album alert alive angry apple arena argue arise armor aside asset avoid awake award aware basic beach beard begin being below bench black blame blind block blood board boost brain brand bread break brick bride brief bring broad brown build buyer cable candy carry catch cause chain chair chart chase cheap check chest chief child claim class clean clear clock close cloud coach coast count court cover crack craft crash cream crime cross crowd crown daily dance death delay depth dirty doubt dozen draft drama dream dress drink drive early earth eight elite empty enemy enjoy enter equal error event every exact exist extra faith false fault fiber field fifth fight final first flame flash floor focus force frame fresh front fruit funny ghost giant given glass globe grace grade grain grand grant grass great green group guard guess guest guide happy heart heavy honey horse hotel house human ideal image index inner input issue joint judge juice knife label large laser later laugh layer learn least leave level light limit local logic loose lucky lunch magic major maker march match maybe mayor media mercy metal model money month moral motor mount mouse mouth movie music nerve never newly night noise north novel nurse ocean offer often order other ought owner paint panel paper party pause peace phase phone photo piano pilot pitch place plain plane plant plate point power press price pride prime print prize proof proud queen quick quiet radio raise range rapid ratio reach ready right river robot rough round route royal rural salad scale scene score sense serve seven shade shake shape share sharp sheet shelf shift shine shirt shock shoot short sight silly since skill sleep slide small smart smile smoke snake solid solve sound south space spare speak speed spend spice sport staff stage stair stand start state steam steel stick still stone store storm story strip study stuff style sugar super sweet table taste teach thank their theme there thick thing think third three throw tiger tight title today tooth topic total touch tough tower trace track trade trail train treat trend trial tribe truck trust truth twice uncle under union unity until upper upset urban usage usual valid value video visit vital voice waste watch water wheel where which while white whole whose woman world worry worth would write wrong youth').split(' ').filter((w) => /^[a-z]{5}$/.test(w));
 const GDESC = { ttt: 'Get 3 in a row', wc: 'Chain words by their last letter', ttl: 'Spot the lie among 3 statements', wd: 'Race to solve the same 5-letter word', tp: 'Tap as fast as you can for 10 seconds' };
 const GHELP = {
-  ttt: 'Take turns tapping a square. The first player to get 3 in a row (across, down or diagonal) wins. If the board fills up, it is a draw. The player who starts plays X.',
-  wc: 'Take turns sending a word. Each word must start with the last letter of the previous word. Words must be at least 2 letters, letters only, and cannot repeat. If you cannot think of a word on your turn, tap Give up.',
+  ttt: 'Take turns tapping a square. The first player to get 3 in a row (across, down or diagonal) wins. If the board fills up, it is a draw. The player who starts plays X. Tap End game to quit. The other player wins.',
+  wc: 'Take turns sending a word. Each word must start with the last letter of the previous word. Words must be at least 2 letters, letters only, and cannot repeat. If you cannot think of a word, tap End game.',
   ttl: 'Write 3 statements about yourself: 2 true and 1 lie. Pick which one is the lie and send it. Your friend taps the statement they think is the lie. Then switch roles.',
   wd: 'Guess the secret 5-letter word in 6 tries. Green means the right letter in the right place. Yellow means the right letter in the wrong place. Grey means the letter is not in the word. You both guess the same word at the same time. The first to solve it wins.',
   tp: 'Tap the big button as fast as you can. The 10 second timer starts on your first tap. You both play once. The higher score wins.'
@@ -5464,22 +5467,51 @@ const h = (s) => { const d = document.createElement('div'); d.innerHTML = s; ret
 let P = null;
 const nmOf = () => (openOther && (openOther.display_name || openOther.username)) || 'your friend';
 function gClose() { if (P && P.el) P.el.remove(); P = null; }
-async function gMsgs() { const pend = (await getAll('outbox')).filter((o) => o.conversation_id === P.cid); return [...(await getByCid(P.cid)), ...pend]; }
-async function gNew(type, ev) { const id = crypto.randomUUID(); await queue({ id, conversation_id: P.cid, body: 'hcg:' + JSON.stringify({ g: type, e: [ev] }) }); return id; }
+async function gMsgs() { const pend = (await getAll('outbox')).filter((o) => o.conversation_id === P.cid), now = Date.now(); return [...(await getByCid(P.cid)), ...pend].filter((m) => !(m.expires_at && new Date(m.expires_at).getTime() < now)); }
+const gDone = () => { if (P) { P.busy = false; gDraw(); } };
+// A game is removed 24 hours after its last move (x = the game_move function extends expires_at on every move). If the chat has a disappearing timer, that timer is used instead.
+async function gNew(type, ev) {
+  const id = crypto.randomUUID(), it = { id, conversation_id: P.cid }, own = !flag('hc-disap:' + P.cid);
+  it.body = 'hcg:' + JSON.stringify(own ? { g: type, x: 1, e: [ev] } : { g: type, e: [ev] });
+  if (own) it.expires_at = new Date(Date.now() + 864e5).toISOString();
+  await queue(it); return id;
+}
+function endBtn() {
+  const e = h('<button type="button" class="gp-btn alt">End game</button>'); let t = 0;
+  e.onclick = async () => { if (!t) { e.textContent = 'Tap again to end the game'; t = setTimeout(() => { t = 0; e.textContent = 'End game'; }, 3000); return; } clearTimeout(t); if (P.busy) return; P.busy = true; await gMove({ a: 'end' }); gDone(); };
+  return e;
+}
 async function gMove(ev) {
+  let err = null;
   for (let n = 0; n < 2; n++) {
     const { data, error } = await sb.rpc('game_move', { p_mid: P.gid, p_ev: ev });
     if (!error && data) { const m = await getOne('messages', P.gid); if (m) await put('messages', { ...m, body: data }); if (openCid) renderMessages(openCid); return true; }
+    err = error;
     if (!n) await new Promise((r) => setTimeout(r, 1500));
   }
-  toast('Could not send the move. Check your connection and try again'); return false;
+  const pend = (await getAll('outbox')).some((o) => o.id === P.gid);
+  if (pend) toast('The game is not sent yet. Connect to the internet and try again');
+  else if (err && /not allowed/i.test(err.message || '')) { toast('This game is no longer available'); if (openCid) renderMessages(openCid); gClose(); }
+  else toast(navigator.onLine ? 'Could not send the move. Try again' : 'No internet. Try again when you are online');
+  return false;
+}
+function gBlocked(G, type) {
+  const b = P.body; b.innerHTML = ''; P.drawn = true; P.title.textContent = 'Game already running'; P.helpBtn.style.display = 'none';
+  b.append(h('<div class="gp-c" style="text-align:center"><b>' + esc(GNAME[G.type]) + '</b><div style="font-size:13px;color:#4a566b;margin-top:4px">' + esc(gameStatus(G).text) + '</div><div style="font-size:13px;margin-top:8px">Only one game can run in a chat. Open it, or end it to start a new one.</div></div>'));
+  const o = h('<button type="button" class="gp-btn">Open it</button>'), e = h('<button type="button" class="gp-btn alt">End it and start new</button>');
+  o.onclick = () => { P.gid = G.m.id; P.type = G.type; P.drawn = false; gDraw(); };
+  e.onclick = async () => { if (P.busy) return; P.gid = G.m.id; P.busy = true; const ok = await gMove({ a: 'end' }); if (!P) return; P.busy = false; if (ok) { P.gid = null; gStart(type); } };
+  b.append(o, e);
 }
 const again = (type) => { const b = h('<button type="button" class="gp-btn">Play again</button>'); b.onclick = () => gStart(type); return b; };
-function gStart(type) {
+async function gStart(type) {
   if (!P) return;
+  const act = [...gameBuild(await gMsgs(), openOther.id).values()].filter((G) => !G.st.over);
+  if (!P) return;
+  if (act.length) { gBlocked(act[0], type); return; }
   P.gid = null; P.type = type; P.drawn = false; P.help = false;
-  if (type === 'wd') { P.busy = true; gNew('wd', { a: gEnc(WORDS[Math.floor(Math.random() * WORDS.length)]) }).then((id) => { P.gid = id; P.busy = false; gDraw(); }); return; }
-  if (type === 'tp') { P.busy = true; gNew('tp', {}).then((id) => { P.gid = id; P.busy = false; gDraw(); }); return; }
+  if (type === 'wd') { P.busy = true; gNew('wd', { a: gEnc(WORDS[Math.floor(Math.random() * WORDS.length)]) }).then((id) => { if (P) { P.gid = id; gDone(); } }); return; }
+  if (type === 'tp') { P.busy = true; gNew('tp', {}).then((id) => { if (P) { P.gid = id; gDone(); } }); return; }
   gDraw();
 }
 const UI = {
@@ -5487,7 +5519,7 @@ const UI = {
     const s = G ? G.st : { A: me.id, b: Array(9).fill(''), turn: me.id, over: false, line: null };
     b.append(h('<div class="gs">' + esc(G ? gameStatus(G).text : 'Your turn. Pick a square') + '</div>'), h('<div style="font-size:13px;color:#4a566b">You play ' + (s.A === me.id ? 'X' : 'O') + '</div>'));
     const g = h('<div class="gp-b"></div>');
-    s.b.forEach((v, i) => { const c = document.createElement('button'); c.type = 'button'; c.innerHTML = v === 'X' ? GX : v === 'O' ? GO : ''; if (s.line && s.line.includes(i)) c.className = 'w'; c.onclick = async () => { if (s.over || s.turn !== me.id || v || P.busy) return; P.busy = true; const ev = { c: i }; if (G) await gMove(ev); else P.gid = await gNew('ttt', ev); P.busy = false; gDraw(); }; g.append(c); });
+    s.b.forEach((v, i) => { const c = document.createElement('button'); c.type = 'button'; c.innerHTML = v === 'X' ? GX : v === 'O' ? GO : ''; if (s.line && s.line.includes(i)) c.className = 'w'; c.onclick = async () => { if (s.over || s.turn !== me.id || v || P.busy) return; P.busy = true; const ev = { c: i }; if (G) await gMove(ev); else P.gid = await gNew('ttt', ev); gDone(); }; g.append(c); });
     b.append(g); if (s.over) b.append(again('ttt'));
   },
   wc(b, G) {
@@ -5507,11 +5539,10 @@ const UI = {
       if (last && w[0] !== last.w.slice(-1)) return toast('The word must start with ' + last.w.slice(-1).toUpperCase());
       if (s.used.has(w)) return toast('That word is already used');
       if (P.busy) return; P.busy = true; inp.value = '';
-      const ev = { w }; if (G) await gMove(ev); else P.gid = await gNew('wc', ev); P.busy = false; gDraw();
+      const ev = { w }; if (G) await gMove(ev); else P.gid = await gNew('wc', ev); gDone();
     };
     row.querySelector('button').onclick = go; inp.onkeydown = (e) => { if (e.key === 'Enter') go(); };
     b.append(row);
-    if (G && s.words.length) { const gu = h('<button type="button" class="gp-btn alt">Give up</button>'); gu.onclick = async () => { await gMove({ a: 'end' }); gDraw(); }; b.append(gu); }
   },
   ttl(b, G) {
     if (!G) {
@@ -5520,14 +5551,14 @@ const UI = {
       let lie = -1; const lb = [0, 1, 2].map((i) => { const c = h('<button type="button" class="gp-btn alt" style="margin:0 4px;padding:10px 18px">' + (i + 1) + '</button>'); c.onclick = () => { lie = i; lb.forEach((q, j) => { q.className = 'gp-btn' + (j === i ? '' : ' alt'); }); }; return c; });
       const pk = h('<div style="text-align:center;margin-top:6px"><div style="font-size:13px;margin-bottom:8px">Which one is the lie?</div></div>'); lb.forEach((c) => pk.append(c)); card.append(pk); b.append(card);
       const send = h('<button type="button" class="gp-btn">Send</button>');
-      send.onclick = async () => { const v = ins.map((x) => x.value.trim()); if (v.some((x) => !x)) return toast('Fill all 3 statements'); if (lie < 0) return toast('Pick which one is the lie'); if (P.busy) return; P.busy = true; P.gid = await gNew('ttl', { s: v, l: lie }); P.busy = false; gDraw(); };
+      send.onclick = async () => { const v = ins.map((x) => x.value.trim()); if (v.some((x) => !x)) return toast('Fill all 3 statements'); if (lie < 0) return toast('Pick which one is the lie'); if (P.busy) return; P.busy = true; P.gid = await gNew('ttl', { s: v, l: lie }); gDone(); };
       b.append(send); return;
     }
     const s = G.st, creator = s.A === me.id;
     b.append(h('<div class="gs">' + esc(gameStatus(G).text) + '</div>'));
     if (creator) b.append(h('<div style="font-size:13px;color:#4a566b;text-align:center">Your lie is marked green</div>'));
     const box = h('<div style="width:100%;max-width:420px"></div>');
-    s.st.forEach((t, i) => { const o = document.createElement('button'); o.type = 'button'; o.className = 'gp-opt' + ((creator || s.over) && i === s.l ? ' ok' : s.over && i === s.p ? ' bad' : ''); o.textContent = (i + 1) + '. ' + t; o.onclick = async () => { if (creator || s.over || P.busy) return; P.busy = true; await gMove({ p: i }); P.busy = false; gDraw(); }; box.append(o); });
+    s.st.forEach((t, i) => { const o = document.createElement('button'); o.type = 'button'; o.className = 'gp-opt' + ((creator || s.over) && i === s.l ? ' ok' : s.over && i === s.p ? ' bad' : ''); o.textContent = (i + 1) + '. ' + t; o.onclick = async () => { if (creator || s.over || P.busy) return; P.busy = true; await gMove({ p: i }); gDone(); }; box.append(o); });
     b.append(box); if (s.over) b.append(again('ttl'));
   },
   wd(b, G) {
@@ -5541,7 +5572,7 @@ const UI = {
     if (s.over) { b.append(h('<div class="gs">The word was ' + esc(s.ans.toUpperCase()) + '</div>'), again('wd')); return; }
     if (mine.length >= 6) return;
     const row = h('<div style="display:flex;gap:8px;width:100%;max-width:420px"><input class="gp-in" maxlength="5" placeholder="5-letter word" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="gp-btn">Guess</button></div>'), inp = row.querySelector('input');
-    const go = async () => { const w = inp.value.trim().toLowerCase(); if (!/^[a-z]{5}$/.test(w)) return toast('Type a 5-letter word'); if (P.busy) return; P.busy = true; inp.value = ''; await gMove({ w }); P.busy = false; gDraw(); };
+    const go = async () => { const w = inp.value.trim().toLowerCase(); if (!/^[a-z]{5}$/.test(w)) return toast('Type a 5-letter word'); if (P.busy) return; P.busy = true; inp.value = ''; await gMove({ w }); gDone(); };
     row.querySelector('button').onclick = go; inp.onkeydown = (e) => { if (e.key === 'Enter') go(); }; b.append(row);
   },
   tp(b, G) {
@@ -5551,7 +5582,7 @@ const UI = {
     const btn = h('<button type="button" class="gp-tap">Tap to start</button>'); let n = 0, t0 = 0, tm = null;
     btn.onpointerdown = (e) => {
       e.preventDefault(); if (btn.disabled) return;
-      if (!t0) { t0 = Date.now(); P.busy = true; tm = setInterval(async () => { const left = 10 - (Date.now() - t0) / 1000; if (left > 0) { btn.textContent = n + ' taps · ' + left.toFixed(1) + 's'; return; } clearInterval(tm); btn.disabled = true; btn.textContent = n + ' taps'; await gMove({ s: n }); P.busy = false; gDraw(); }, 100); }
+      if (!t0) { t0 = Date.now(); P.busy = true; tm = setInterval(async () => { const left = 10 - (Date.now() - t0) / 1000; if (left > 0) { btn.textContent = n + ' taps · ' + left.toFixed(1) + 's'; return; } clearInterval(tm); btn.disabled = true; btn.textContent = n + ' taps'; const sendScore = async () => { btn.disabled = true; const ok = await gMove({ s: n }); if (ok || !P) { gDone(); return; } btn.disabled = false; btn.textContent = 'Score ' + n + ' not sent. Tap to retry'; btn.onpointerdown = (ev) => { ev.preventDefault(); sendScore(); }; }; await sendScore(); }, 100); }
       n++; btn.textContent = n + ' taps';
     };
     b.append(btn);
@@ -5568,6 +5599,7 @@ async function gDraw() {
   P.title.textContent = GNAME[P.type]; P.helpBtn.style.display = '';
   if (P.help) { b.append(h('<div class="gp-c" style="font-size:14px;line-height:1.6"><b>How to play</b><br>' + esc(GHELP[P.type]) + '</div>')); const ok = h('<button type="button" class="gp-btn">Got it</button>'); ok.onclick = () => { P.help = false; P.drawn = false; gDraw(); }; b.append(ok); return; }
   UI[P.type](b, G);
+  if (G && !G.st.over) b.append(endBtn());
   const ni = b.querySelector('input.gp-in'); if (ni && kv && G) { ni.value = kv; if (kf) ni.focus(); }
 }
 function gOpen(gid, type) {
