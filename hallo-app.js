@@ -2435,7 +2435,7 @@ function vUiOn() {
   vui.style.cssText = 'position:absolute;left:8px;right:64px;top:4px;bottom:4px;background:#fff;border-radius:22px;display:flex;align-items:center;gap:10px;padding:0 14px;z-index:5;font:500 14px Poppins,system-ui,sans-serif;color:#111;box-shadow:0 1px 6px rgba(0,0,0,.15)';
   const dot = document.createElement('span'); dot.style.cssText = 'width:10px;height:10px;border-radius:50%;background:#e53935;flex:none;animation:hcvblink 1s infinite';
   const tm = document.createElement('span'); tm.textContent = '0:00'; tm.style.cssText = 'min-width:38px';
-  const hint = document.createElement('span'); hint.id = 'hc-vhint'; hint.innerHTML = HCI('back', 14) + ' Slide to cancel'; hint.style.cssText = 'flex:1;color:#667781;text-align:center;font-size:13px';
+  const hint = document.createElement('span'); hint.id = 'hc-vhint'; hint.innerHTML = HCI('back', 14) + ' Slide to cancel' + (vfxGet() !== 'normal' ? ' \u00b7 ' + VFX[vfxGet()] : ''); hint.style.cssText = 'flex:1;color:#667781;text-align:center;font-size:13px';
   vui.append(dot, tm, hint);
   if (!document.getElementById('hc-vst')) { const st = document.createElement('style'); st.id = 'hc-vst'; st.textContent = '@keyframes hcvblink{50%{opacity:.2}}'; document.head.appendChild(st); }
   comp.appendChild(vui);
@@ -2449,6 +2449,41 @@ function vLockUi() {
   h.textContent = 'Cancel'; h.style.cssText = 'flex:1;color:#e53935;text-align:center;font-weight:600;cursor:pointer';
   h.onclick = () => vStop(true);
   micBtn.innerHTML = HCI('send', 22);
+}
+const VFX = { normal: 'Normal', chip: 'Chipmunk', deep: 'Deep', robot: 'Robot', echo: 'Echo' };
+const vfxGet = () => { try { const k = localStorage.getItem('hc-vfx'); return VFX[k] ? k : 'normal'; } catch (e) { return 'normal'; } };
+// Voice effect: decode, render offline with the effect, return a 16-bit mono WAV (plays everywhere; ~1.9 MB per minute).
+async function vfxApply(blob, fx) {
+  const AC = window.AudioContext || window.webkitAudioContext, OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  if (fx === 'normal' || !AC || !OAC) return blob;
+  const dc = new AC(); let buf;
+  try { buf = await dc.decodeAudioData(await blob.arrayBuffer()); } finally { try { dc.close(); } catch (e) {} }
+  const rate = fx === 'chip' ? 1.5 : fx === 'deep' ? 0.75 : 1, sr = 24000;
+  const o = new OAC(1, Math.ceil(buf.duration / rate * sr) + (fx === 'echo' ? sr : 0), sr);
+  const src = o.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate;
+  if (fx === 'robot') { const g = o.createGain(); g.gain.value = 0; const osc = o.createOscillator(); osc.frequency.value = 55; osc.connect(g.gain); osc.start(); src.connect(g); g.connect(o.destination); }
+  else if (fx === 'echo') { const d = o.createDelay(1), fb = o.createGain(); d.delayTime.value = 0.25; fb.gain.value = 0.4; src.connect(o.destination); src.connect(d); d.connect(fb); fb.connect(d); d.connect(o.destination); }
+  else src.connect(o.destination);
+  src.start();
+  const ch = (await o.startRendering()).getChannelData(0);
+  let pk = 0; for (let i = 0; i < ch.length; i++) { const a = Math.abs(ch[i]); if (a > pk) pk = a; }
+  const k = pk > 0.01 ? 0.9 / pk : 1, n = ch.length, ab = new ArrayBuffer(44 + n * 2), v = new DataView(ab);
+  const w = (x, t) => { for (let i = 0; i < t.length; i++) v.setUint8(x + i, t.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) { const x = Math.max(-1, Math.min(1, ch[i] * k)); v.setInt16(44 + i * 2, x < 0 ? x * 32768 : x * 32767, true); }
+  return new Blob([ab], { type: 'audio/wav' });
+}
+// Tap on the mic (not hold) opens the effect picker.
+function vfxPick() {
+  const comp = $('hc-send').parentElement; document.getElementById('hc-vfxp')?.remove();
+  if (getComputedStyle(comp).position === 'static') comp.style.position = 'relative';
+  const cur = vfxGet(), p = document.createElement('div'); p.id = 'hc-vfxp';
+  p.style.cssText = 'position:absolute;right:8px;bottom:100%;margin-bottom:8px;background:#fff;border-radius:18px;padding:8px;display:flex;gap:6px;flex-wrap:wrap;max-width:270px;z-index:30;box-shadow:0 6px 20px rgba(0,0,0,.2);font:600 13px Poppins,system-ui,sans-serif';
+  const hd = document.createElement('div'); hd.style.cssText = 'width:100%;font-size:11px;color:#667781;padding:2px 6px'; hd.textContent = 'Voice effect. Hold the mic to record';
+  p.append(hd);
+  for (const k in VFX) { const b = document.createElement('button'); b.type = 'button'; b.textContent = VFX[k]; b.style.cssText = 'border:0;border-radius:999px;padding:8px 12px;cursor:pointer;font:inherit;' + (k === cur ? 'background:var(--hc-ac,#1ca7e8);color:#fff' : 'background:#eef3fa;color:#334'); b.onclick = () => { try { localStorage.setItem('hc-vfx', k); } catch (e) {} p.remove(); toast('Voice effect: ' + VFX[k]); }; p.append(b); }
+  comp.appendChild(p);
+  setTimeout(() => { const off = (e) => { if (!p.contains(e.target)) { p.remove(); document.removeEventListener('pointerdown', off, true); } }; document.addEventListener('pointerdown', off, true); }, 0);
 }
 function vStop(cancel) { vcancel = !!cancel; if (vrec) { try { vrec.stop(); } catch (e) {} } }
 async function vStart() {
@@ -2468,13 +2503,15 @@ async function vStart() {
     vrec.ondataavailable = (e) => { if (e.data && e.data.size) vchunks.push(e.data); };
     vrec.onstop = async () => {
       stream.getTracks().forEach((t) => t.stop());
-      const vtype = (vrec && vrec.mimeType) || 'audio/webm';
+      let vtype = (vrec && vrec.mimeType) || 'audio/webm';
       const dur = Date.now() - vt0;
       vrec = null; vlock = false; vUiOff();
       if (vcancel) { vcancel = false; return; }
-      const ab = new Blob(vchunks, { type: vtype });
+      let ab = new Blob(vchunks, { type: vtype });
       if (dur < 800 || ab.size < 200) { toast('Recording is too short. Hold the button longer'); return; }
-      await queue({ id: crypto.randomUUID(), conversation_id: openCid, body: null, blob: ab, file_name: 'voice-' + Date.now() + (/mp4/.test(vtype) ? '.m4a' : /ogg/.test(vtype) ? '.ogg' : '.webm'), file_type: String(vtype).split(';')[0], file_size: ab.size });
+      const fx = vfxGet();
+      if (fx !== 'normal') { try { ab = await vfxApply(ab, fx); vtype = 'audio/wav'; } catch (e) { toast('Voice effect failed. Sending the normal voice'); } }
+      await queue({ id: crypto.randomUUID(), conversation_id: openCid, body: null, blob: ab, file_name: 'voice-' + Date.now() + (/wav/.test(vtype) ? '.wav' : /mp4/.test(vtype) ? '.m4a' : /ogg/.test(vtype) ? '.ogg' : '.webm'), file_type: String(vtype).split(';')[0], file_size: ab.size });
     };
     vrec.start(); vUiOn();
     try { navigator.vibrate && navigator.vibrate(30); } catch (e) {}
@@ -2505,7 +2542,7 @@ holdBtn.addEventListener('pointerdown', (e) => {
     const was = vp; vp = null;
     if (!was) return;
     if (vrec && !vlock) vStop(false);
-    else if (!vrec && !vstarting) toast('Hold to record, release to send');
+    else if (!vrec && !vstarting) vfxPick();
   };
   holdBtn.addEventListener('pointerup', vEnd);
 }
@@ -4198,6 +4235,32 @@ _pBack();
 showPop('About saved.', true);
 }, 'hc-pbtn hc-psave'), sg);
 }
+// Focus mode: friends see "Focus" as your mood; alerts and sounds are muted in the app until the timer ends.
+const focusUntil = () => { try { return +localStorage.getItem('hc-focus') || 0; } catch (e) { return 0; } };
+const focusOn = () => focusUntil() > Date.now();
+function editFocus() {
+const bd = pageOf('Focus mode');
+let mins = 60;
+const mi = field('input', { value: '', maxLength: 25, placeholder: 'Reason, for example Exam tomorrow', autocomplete: 'off' });
+const chips = field('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px' });
+const draw = () => { chips.innerHTML = ''; for (const [m, t] of [[30, '30 min'], [60, '1 hour'], [120, '2 hours'], [180, '3 hours'], [360, '6 hours']]) { const c = field('button', { type: 'button', textContent: t, style: 'border:0;border-radius:999px;padding:9px 14px;font-size:14px;font-weight:600;cursor:pointer;background:' + (m === mins ? 'var(--hc-ac,#1ca7e8);color:#fff' : '#eef3fa;color:#334') }); c.onclick = () => { mins = m; draw(); }; chips.appendChild(c); } };
+draw();
+const set = async (on) => {
+const txt = on ? ('📚 Focus' + (mi.value.trim() ? ': ' + mi.value.trim() : ' mode')).slice(0, 45) : '';
+const { error } = await sb.rpc('set_mood', { p_mood: txt, p_minutes: on ? mins : 0 });
+if (error) { showPop('Could not change Focus mode. ' + why(error), false); return; }
+meProfile.mood = txt || null; meProfile.mood_until = on ? new Date(Date.now() + mins * 60000).toISOString() : null;
+try { if (on) localStorage.setItem('hc-focus', String(Date.now() + mins * 60000)); else localStorage.removeItem('hc-focus'); } catch (e) {}
+try { drawMyMood(); } catch (e) {}
+_pBack();
+showPop(on ? 'Focus mode is on.' : 'Focus mode is off.', true);
+};
+const how = field('div', { style: 'font-size:13px;line-height:1.6;color:#4a566b;margin:0 4px 14px' });
+how.innerHTML = '<b>How it works</b><br>1. Friends see Focus next to your name.<br>2. Message alerts and sounds stay silent in this app. Messages still arrive.<br>3. It ends by itself when the timer ends.';
+bd.append(how);
+if (focusOn()) bd.append(field('div', { style: 'background:#fff;border-radius:20px;padding:12px 14px;margin:0 0 12px;box-shadow:0 2px 8px rgba(120,134,175,.18);font-size:14px;font-weight:600', textContent: 'Focus mode is on. ' + moodLeft(new Date(focusUntil()).toISOString()) }), btn('End Focus mode', () => set(false), 'hc-pbtn hc-psave'));
+else bd.append(pfield('Reason (optional)', mi, true), field('div', { className: 'hc-ssec', textContent: 'Focus for' }), chips, btn('Start Focus mode', () => set(true), 'hc-pbtn hc-psave'));
+}
 function editMood() {
 const bd = pageOf('Mood');
 const cur = moodOf(meProfile);
@@ -4499,6 +4562,7 @@ body.append(
 prow('\ud83d\udc64', 'Name', nm, editName),
 prow('\u2139\ufe0f', 'About', about || 'Set About', editAbout, !about),
 prow('\ud83d\ude0a', 'Mood', moodOf(meProfile) ? moodOf(meProfile) + ' \u00b7 ' + moodLeft(meProfile.mood_until) : 'Set Mood', editMood, !moodOf(meProfile)),
+prow('timer', 'Focus mode', focusOn() ? 'On \u00b7 ' + moodLeft(new Date(focusUntil()).toISOString()) : 'Silence alerts and show Focus', editFocus, !focusOn()),
 prow('@', 'Username', meProfile.username || '', editUsername),
 prow('\ud83d\udd17', 'Links', ((meLinks().length) ? meLinks().length + ' link' + (meLinks().length > 1 ? 's' : '') : 'Add a link'), editLinks));
 sPanel.appendChild(body);
@@ -5604,6 +5668,7 @@ o.start(t); o.stop(t + 0.4);
 }
 function showBrowserNotice(m) {
 try {
+if (focusOn()) return;
 if (!('Notification' in window) || Notification.permission !== 'granted') return;
 if (localStorage.getItem('hc-mute:' + m.conversation_id) || getSet().muteAll || getSet().popup === false || getSet().desk === false) return;
 const showPrev = getSet().preview !== false;
