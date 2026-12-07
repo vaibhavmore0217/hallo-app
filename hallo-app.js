@@ -3558,6 +3558,9 @@ q('#tp-x').onclick = () => hcw.remove(); applyBStyle(Number(flag('hc-bstyle') ||
 q('#tp-ok').onclick = () => { setSet('acc', bk);  setFlag('hc-bstyle', String(bk)); setFlag('hc-theme', String(bk)); applyBStyle(bk); setSet('wall', ''); hcw.remove(); applyBStyle(Number(flag('hc-bstyle') || 0)); toast('Theme applied'); settingsChats(); };
 paint();
 }
+// Header menu: everyday options first; the rest sit behind 'More settings' (Back returns to the everyday list).
+let cmMore = false;
+const CM_MORE = /^(Chat theme|Chat wallpaper|Clear chat|Delete chat|Unblock user|Block user|Export chat)$/;
 function renderCm() {
 const cid = openCid;
 if (!cid) return;
@@ -3607,6 +3610,7 @@ const self = !!(openOther && me && openOther.id === me.id);
 cmEl.innerHTML = '';
 for (const [label, fn, danger] of items) {
 if (self && (label === 'Block user' || label === 'Unblock user' || label === 'Delete chat')) continue;
+if (CM_MORE.test(label) !== cmMore) continue;
 const b = document.createElement('button');
 b.type = 'button';
 b.className = 'hc-cm-i' + (danger ? ' hc-cm-d' : '');
@@ -3614,10 +3618,14 @@ b.textContent = label;
 b.onclick = (e) => { e.stopPropagation(); cmEl.style.display = 'none'; fn(); };
 cmEl.appendChild(b);
 }
+const sw = document.createElement('button');
+sw.type = 'button'; sw.className = 'hc-cm-i'; sw.textContent = cmMore ? 'Back' : 'More settings';
+sw.onclick = (e) => { e.stopPropagation(); cmMore = !cmMore; renderCm(); };
+cmEl.appendChild(sw);
 }
 cmBtn.onclick = (e) => {
 e.stopPropagation();
-if (cmEl.style.display === 'none') { renderCm(); cmEl.style.display = 'block'; } else cmEl.style.display = 'none';
+if (cmEl.style.display === 'none') { cmMore = false; renderCm(); cmEl.style.display = 'block'; } else cmEl.style.display = 'none';
 };
 document.addEventListener('click', (e) => { if (!cmEl.contains(e.target)) cmEl.style.display = 'none'; });
 const dTimer = document.createElement('button');
