@@ -7938,8 +7938,8 @@ document.head.appendChild(stStatus);
   w.dataset.art = '1';
   const base = 'https://vaibhavmore0217.github.io/hallo-app/';
   const SETS = {
-    mobile: { src: base + 'mobile-welcome.webp', max: '420px', box: 'left:21.2%;width:57.6%;top:78.9%;height:7.2%' },
-    desktop: { src: base + 'desktop-welcome.webp', max: '1000px', box: 'left:52.8%;width:35.3%;top:57.8%;height:12.9%' }
+    mobile: { src: base + 'mobile-welcome.webp?v=2', max: '420px', box: 'left:21.2%;width:57.6%;top:84.9%;height:5.2%' },
+    desktop: { src: base + 'desktop-welcome.webp?v=2', max: '1000px', box: 'left:52.8%;width:35.3%;top:57.8%;height:12.9%' }
   };
   w.style.cssText = 'position:relative;padding:0;min-height:0;background:#E8ECFC;display:flex;flex-direction:column;justify-content:center;overflow:hidden';
   Array.from(w.children).forEach((c) => { if (c !== start) c.style.display = 'none'; });
