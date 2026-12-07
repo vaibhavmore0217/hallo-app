@@ -3118,6 +3118,7 @@ return b;
 };
 list.append(
 nrow,
+row('Disappearing messages', () => { o.remove(); pickDisap(cid); }, false, HCI('clock', 20), (() => { const dv = Number(flag('hc-disap:' + cid) || 0); return dv ? 'On \u00b7 ' + disLabelAll(dv) : 'Off'; })()),
 row(isLocked(cid) ? 'Remove chat lock' : 'Lock chat (PIN)', async () => {
 o.remove();
 if (isLocked(cid)) { if (!(await askPin('To remove lock', 'hc-lock:' + cid))) return; setFlag('hc-lock:' + cid, null); unlockedSet.delete(cid); toast('Lock removed'); return; }
@@ -3131,17 +3132,6 @@ if (isHid(cid)) { setFlag('hc-hid:' + cid, null); toast('Chat will show again');
 else { setFlag('hc-hid:' + cid, '1'); toast('Chat hidden. Tap "Hallo Chat" to see hidden chats'); }
 }, false, HCI('eyeoff', 20), isHid(cid) ? 'Show in the chat list again' : 'Remove from the chat list'),
 (() => { const dr = document.createElement('div'); dr.style.cssText = 'margin:6px 0 12px'; dr.append(
-row('Clear chat', async () => {
-if (!(await askConfirm('Remove all messages in this chat?', 'Clear', true))) return;
-o.remove();
-await hcClearChat(cid);
-}, true, HCI('sweep', 20), 'Remove all messages from this chat'),
-row('Delete chat', async () => {
-if (!(await hcDelChats([cid]))) return;
-o.remove();
-if (convs.some((c) => c.id === cid)) return;
-$('hc-back').click();
-}, true, HCI('trash', 20), 'Delete this chat from your list'),
 row(isBlocked(other.id) ? 'Unblock user' : 'Block user', async () => {
 const bl = isBlocked(other.id);
 if (!(await askConfirm((bl ? 'Unblock ' : 'Block ') + (other.display_name || other.username) + '?', bl ? 'Unblock' : 'Block', !bl))) return;
