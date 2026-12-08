@@ -1796,7 +1796,7 @@ toast('Share is not supported here');
 };
 const ttlEl = () => { const c = convs.find((x) => x.id === openCid); const d = document.createElement('div'); d.style.cssText = 'flex:1;min-width:0;display:flex;flex-direction:column;color:#fff;line-height:1.2;'; const nm = document.createElement('b'); nm.textContent = c && c.other ? (c.other.display_name || c.other.username || '') : ''; nm.style.cssText = 'font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'; const tm = document.createElement('small'); tm.textContent = m && m.created_at ? timeStr(m.created_at) : ''; tm.style.cssText = 'font-size:12px;opacity:.85;'; d.append(nm, tm); return d; };
 bar.append(btn(phIc('arrow-left', 24, '#fff'), () => history.back()), ttlEl(),
-btn(phIc('download-simple', 24, '#fff'), async () => { try { const b = await (await fetch(src)).blob(); saveBlob(b, 'photo-' + Date.now() + '.jpg'); } catch (e) { toast('Download failed. Check your internet and try again'); } }),
+btn(phIc('download-simple', 24, '#fff'), async () => { try { const b = await (await fetch(src)).blob(); await saveBlob(b, 'photo-' + Date.now() + '.jpg'); } catch (e) { toast('Download failed. Check your internet and try again'); } }),
 btn(phIc('share-fat', 24, '#fff'), () => pickForward(m)),
 btn(phIc('dots-three-vertical', 24, '#fff'), () => { menu.style.display = menu.style.display === 'none' ? 'block' : 'none'; })
 );
@@ -1918,7 +1918,7 @@ const mi = (txt, fn) => { const it = mk('display:block;width:100%;text-align:lef
 const RATES = [1, 1.5, 2]; let ri = 0, drag = false;
 const toggle = () => { if (vd.paused) vd.play().catch(() => {}); else vd.pause(); };
 const setRate = () => { ri = (ri + 1) % RATES.length; vd.playbackRate = RATES[ri]; speed.textContent = RATES[ri].toFixed(1) + 'x'; };
-const save = () => { try { saveBlob(blob, fname); toast('Saved'); } catch (e) { toast('Could not save. Try again'); } };
+const save = async () => { try { await saveBlob(blob, fname); } catch (e) { toast('Could not save. Try again'); } };
 const share = async () => {
 try {
 const file = new File([blob], fname, { type: blob.type || 'video/mp4' });
@@ -2068,7 +2068,7 @@ for (const d of document.querySelectorAll('#hc-msgs .hc-doc')) {
 d.onclick = async () => {
 const blob = await getFileBlob(d.dataset.mid, d.dataset.path);
 if (!blob) { toast(d.dataset.path ? 'File is not available yet' : 'Removed from file server'); return; }
-saveBlob(blob, d.dataset.name);
+try { await saveBlob(blob, d.dataset.name); } catch (e) { toast('Download failed. Try again'); }
 };
 }
 }
@@ -2914,7 +2914,7 @@ function __mediaAll(cid, msgs) {
       const tx = mkd('flex:1;min-width:0');
       tx.append(mkd('font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', m.file_name || 'Document'), mkd('font-size:12px;color:#7a8791', sz + ' \u00B7 ' + fdate(m.created_at)));
       r.append(mkd('font-size:24px', '\uD83D\uDCC4'), tx);
-      r.onclick = async () => { try { const b = await getFile(m); saveBlob(b, m.file_name || 'document'); toast('Saved'); } catch (e) { toast('Could not download. ' + why(e)); } };
+      r.onclick = async () => { try { const b = await getFile(m); await saveBlob(b, m.file_name || 'document'); } catch (e) { toast('Could not download. ' + why(e)); } };
       body.appendChild(r);
     });
   };
@@ -3538,11 +3538,22 @@ applyWall(cid); toast('Wallpaper changed');
 };
 inp.click();
 }
+// WhatsApp-style media name: IMG-YYYYMMDD-HA0001.jpg (VID / PTT / AUD likewise). Documents keep their own name.
+function waName(blob, name) {
+const t = blob.type || '', voice = /^PTT|ogg|opus/i.test(name + t);
+const px = t.startsWith('image/') ? 'IMG' : t.startsWith('video/') ? 'VID' : t.startsWith('audio/') ? (voice ? 'PTT' : 'AUD') : '';
+if (!px) return name;
+const d = new Date(), ds = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+const k = 'hc-dlseq:' + px + ds; let n = 1; try { n = (+localStorage.getItem(k) || 0) + 1; localStorage.setItem(k, String(n)); } catch (e) {}
+const m = /\.([A-Za-z0-9]{2,5})$/.exec(name), ext = m ? m[1].toLowerCase() : ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'video/mp4': 'mp4', 'video/webm': 'webm', 'audio/ogg': 'opus', 'audio/webm': 'opus', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a' }[t.split(';')[0]] || 'bin');
+return px + '-' + ds + '-HA' + String(n).padStart(4, '0') + '.' + ext;
+}
 async function saveBlob(blob, name) {
+name = waName(blob, name);
 try {
 if (window.AndroidApp && AndroidApp.saveFileB64) {
 const fo = blob.type.startsWith('image/') ? 'Images' : blob.type.startsWith('video/') ? 'Video' : blob.type.startsWith('audio/') ? (/^PTT|ogg|opus/i.test(name + blob.type) ? 'Voice Notes' : 'Audio') : 'Documents'; const b64 = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(',')[1] || ''); fr.readAsDataURL(blob); });
-const ok = AndroidApp.saveMediaFile ? AndroidApp.saveMediaFile(fo, name, blob.type || 'application/octet-stream', b64) : AndroidApp.saveFileB64(name, blob.type || 'application/octet-stream', b64); if (ok) { toast('Saved in Hallo/Media/Hallo ' + fo); return true; }
+const ok = AndroidApp.saveMediaFile ? AndroidApp.saveMediaFile(fo, name, blob.type || 'application/octet-stream', b64) : AndroidApp.saveFileB64(name, blob.type || 'application/octet-stream', b64); if (ok) { toast('Downloaded: ' + name + ' (Hallo/Media/Hallo ' + fo + ')'); return true; }
 toast('Save failed. Allow storage access in Settings > Notifications');
 try { AndroidApp.requestStorage(); } catch (e) {}
 return false;
@@ -3550,6 +3561,7 @@ return false;
 } catch (e) {}
 const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
 document.body.appendChild(a); a.click(); a.remove();
+toast('Downloaded: ' + name);
 return true;
 }
 function saveHtmlFile(name, html) {
