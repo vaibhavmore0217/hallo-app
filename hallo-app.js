@@ -7451,7 +7451,7 @@ async function loadCalls() {
   const note = (t) => list.append(field('div', { className: 'hc-pnote', textContent: t }));
   const paint = (data, pm) => {
   list.replaceChildren();
-  if (!data.length) { const e = field('div', { style: 'display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:30px 20px;color:#5b6478' }); e.innerHTML = phIc('phone', 44, '#3b82f6') + '<b style="font-size:16px;color:#1d2433">No calls yet</b><small>Tap the call button to start one.</small>'; return list.append(e); }
+  if (!data.length) { const e = field('div', { style: 'display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:calc(100vh - 240px);gap:6px;text-align:center;padding:0 20px;color:#5b6478' }); e.innerHTML = phIc('phone', 44, '#3b82f6') + '<b style="font-size:16px;color:#1d2433">No calls yet</b><small>Tap the call button to start one.</small>'; return list.append(e); }
   data.forEach((c) => {
     const out = c.caller_id === me.id, oid = out ? c.callee_id : c.caller_id, o = pm[oid] || {};
     const name = o.display_name || o.username || 'Unknown', missed = !out && !c.answered_at;
@@ -7589,7 +7589,7 @@ html += mine.length
 
 const ids = Object.keys(groups);
 html += ids.length ? ids.map((id) => row('u:' + id, nameOf(id), `${groups[id].length} update`, null, (nameOf(id) || '?')[0].toUpperCase(), (profCache[id] || {}).avatar_data, true)).join('') : '';
-html += '</div>' + (ids.length ? '' : '<div style="display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:30px 20px;color:#5b6478">' + phIc('circle-dashed', 44, '#3b82f6') + '<b style="font-size:16px">No updates yet</b><small>When your contacts post a status, it shows up here.</small></div>') + '<div class="hc-fabs"><button type="button" class="hc-fab" id="hc-fab-t" aria-label="Text status">' + phIc('pencil-simple', 22, '#334') + '</button><button type="button" class="hc-fab hc-fab-main" id="hc-fab-m" aria-label="Photo or video status">' + phIc('camera', 26, '#fff') + '</button><input type="file" id="hc-fab-f" accept="image/*,video/*" multiple hidden></div>';
+html += '</div><div style="height:1px;background:rgba(120,134,175,.3);margin:4px 0 0"></div>' + (ids.length ? '' : '<div style="display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:30px 20px;color:#5b6478">' + phIc('circle-dashed', 44, '#3b82f6') + '<b style="font-size:16px">No updates yet</b><small>When your contacts post a status, it shows up here.</small></div>') + '<div class="hc-fabs"><button type="button" class="hc-fab" id="hc-fab-t" aria-label="Text status">' + phIc('pencil-simple', 22, '#334') + '</button><button type="button" class="hc-fab hc-fab-main" id="hc-fab-m" aria-label="Photo or video status">' + phIc('camera', 26, '#fff') + '</button><input type="file" id="hc-fab-f" accept="image/*,video/*" multiple hidden></div>';
 $('hc-statusview').innerHTML = html;
 $('hc-fab-t').onclick = () => openTextEditor();
 $('hc-fab-m').onclick = () => openStatusPicker();
