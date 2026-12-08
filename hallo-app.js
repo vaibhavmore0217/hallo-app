@@ -543,6 +543,14 @@ let first = '';
 for (const id of Object.keys(SU_RULES)) { const m = suCheck(id, true); if (m && !first) { first = m; $(id).focus(); } }
 return first;
 }
+(() => { // Gender select, added after the names (the form markup lives in the Blogger page)
+const m = $('su-mobile'); if (!m || $('su-gender')) return;
+const lb = document.createElement('label'); lb.className = 'hc-label'; lb.textContent = 'Gender';
+const g = document.createElement('select'); g.id = 'su-gender';
+g.style.cssText = 'border:0;border-radius:12px;padding:12px 14px;width:100%;background:#f0f2f5;font:inherit;color:inherit;box-sizing:border-box';
+[['', 'Select gender'], ['male', 'Male'], ['female', 'Female'], ['other', 'Other']].forEach(([v, t]) => g.add(new Option(t, v)));
+m.previousElementSibling.before(lb, g);
+})();
 $('hc-signupForm').onsubmit = async (e) => {
 e.preventDefault();
 const err = (m) => { $('su-err').textContent = m; };
@@ -553,6 +561,8 @@ const mobile = $('su-mobile').value.trim(), email = $('su-email').value.trim();
 const username = $('su-user').value.trim().toLowerCase();
 const p1 = $('su-pass').value, p2 = $('su-pass2').value;
 if (!first || !last) return err('First name and last name are both required');
+const gender = $('su-gender').value;
+if (!gender) return err('Select your gender');
 if (mobile && !/^[6-9][0-9]{9}$/.test(mobile.replace(/[ -]/g, ''))) return err('Enter a valid 10-digit mobile number (starts with 6, 7, 8 or 9)');
 if (!email) return err('Email is required');
 if (!/^[a-z0-9_]{3,20}$/.test(username)) return err('Username: 3-20 characters, only a-z, 0-9 and _');
@@ -565,7 +575,7 @@ if (!free) return err('This username is already taken');
 $('su-btn').disabled = true;
 const { data, error } = await sb.auth.signUp({
 email, password: p1,
-options: { data: { username, first_name: first, last_name: last, mobile } }
+options: { data: { username, first_name: first, last_name: last, mobile, gender } }
 });
 $('su-btn').disabled = false;
 if (error) return err(error.message);
