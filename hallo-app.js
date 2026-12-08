@@ -1,6 +1,10 @@
 // App version shown in UI. Keep equal to versionName in build.gradle.kts.
 const APP_VERSION_NAME = '1.2';
 const PHI = {
+'facebook': '<path d="M156 36h-20c-28 0-44 17-44 46v26H68v36h24v76h36v-76h26l6-36h-32V86c0-9 4-14 14-14h18Z"/>',
+'youtube': '<path fill-rule="evenodd" d="M44 60h168a28 28 0 0 1 28 28v80a28 28 0 0 1-28 28H44a28 28 0 0 1-28-28V88a28 28 0 0 1 28-28ZM108 100v56l48-28Z"/>',
+'x': '<path fill-rule="evenodd" d="M188 40h32l-70 80 82 96h-64l-50-60-52 60H34l76-88L32 40h66l45 54ZM176 198h18L80 58H61Z"/>',
+'linkedin': '<path fill-rule="evenodd" d="M48 24h160a24 24 0 0 1 24 24v160a24 24 0 0 1-24 24H48a24 24 0 0 1-24-24V48a24 24 0 0 1 24-24Zm4 88v84h28v-84Zm14-40a16 16 0 1 0 0 32 16 16 0 0 0 0-32Zm34 40v84h28v-46c0-14 8-20 18-20s16 6 16 20v46h28v-52c0-28-15-38-34-38-14 0-22 6-28 14v-12Z"/>',
 'instagram': '<path fill-rule="evenodd" d="M80,28H176A52,52,0,0,1,228,80V176A52,52,0,0,1,176,228H80A52,52,0,0,1,28,176V80A52,52,0,0,1,80,28ZM80,52A28,28,0,0,0,52,80V176A28,28,0,0,0,80,204H176A28,28,0,0,0,204,176V80A28,28,0,0,0,176,52ZM128,80A48,48,0,1,1,128,176A48,48,0,1,1,128,80ZM128,104A24,24,0,1,0,128,152A24,24,0,1,0,128,104ZM180,64A12,12,0,1,1,180,88A12,12,0,1,1,180,64Z"/>',
 'devices': '<path d="M208,48H48A24,24,0,0,0,24,72V152a24,24,0,0,0,24,24H112v24H88a12,12,0,0,0,0,24h80a12,12,0,0,0,0-24H144V176h64a24,24,0,0,0,24-24V72A24,24,0,0,0,208,48Zm0,104H48V72H208Z"/>',
 'export': '<path d="M228,144v64a12,12,0,0,1-12,12H40a12,12,0,0,1-12-12V144a12,12,0,0,1,24,0v52H204V144a12,12,0,0,1,24,0ZM96.49,80.49,116,61v83a12,12,0,0,0,24,0V61l19.51,19.52a12,12,0,1,0,17-17l-40-40a12,12,0,0,0-17,0l-40,40a12,12,0,1,0,17,17Z"/>',
@@ -4386,37 +4390,51 @@ showPop('Name saved.', true);
 }, 'hc-pbtn hc-psave'));
 }
 const meLinks = () => { try { const l = (me && me.user_metadata && me.user_metadata.links) || []; return Array.isArray(l) ? l : []; } catch (e) { return []; } };
+const LINK_K = { instagram: ['Instagram', '#e1306c', 'instagram'], facebook: ['Facebook', '#1877f2', 'facebook'], youtube: ['YouTube', '#ff0000', 'youtube'], x: ['X', '#111', 'x'], linkedin: ['LinkedIn', '#0a66c2', 'linkedin'], telegram: ['Telegram', '#229ed9', 'paper-plane-right'], whatsapp: ['WhatsApp', '#25d366', 'phone'], web: ['Website', '#3b82f6', 'link'] };
+// social profile link -> platform + user id only; anything else shows the site name
+function linkInfo(url) {
+let u; try { u = new URL(url); } catch (e) { return null; }
+if (!/^https?:$/.test(u.protocol)) return null;
+const h = u.hostname.replace(/^(www|m|mobile)\./, '').toLowerCase(), p = u.pathname.split('/').filter(Boolean), id = /^@?[\w.\-]{1,40}$/;
+const bad = ['p', 'reel', 'reels', 'stories', 'explore', 'profile.php', 'watch', 'groups', 'share', 'pages', 'hashtag', 'i', 'intent'];
+const pick = (v, k, pre) => (v && id.test(v) && !bad.includes(v) ? { k, handle: (pre || '') + v.replace(/^@/, '') } : null);
+const r = /(^|\.)instagram\.com$/.test(h) ? pick(p[0], 'instagram', '@') : /(^|\.)(facebook|fb)\.com$/.test(h) ? pick(p[0], 'facebook') : /(^|\.)youtube\.com$/.test(h) ? pick(p[0] && p[0][0] === '@' ? p[0] : ['c', 'channel', 'user'].includes(p[0]) ? p[1] : '', 'youtube', '@') : /^(x|twitter)\.com$/.test(h) ? pick(p[0], 'x', '@') : /(^|\.)linkedin\.com$/.test(h) ? pick(p[0] === 'in' ? p[1] : '', 'linkedin') : /^(t|telegram)\.me$/.test(h) ? pick(p[0], 'telegram', '@') : h === 'wa.me' ? pick(p[0], 'whatsapp', '+') : null;
+return Object.assign({ url: u.href }, r || { k: 'web', handle: h });
+}
+const linkIc = (k) => { const K = LINK_K[k] || LINK_K.web, w = field('span', { innerHTML: phIc(K[2], 18, '#fff') }); w.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;flex:none;background:' + K[1]; return w; };
+const openLink = (url) => window.open(url, '_blank', 'noopener'); // phone opens the installed app for profile links
 function editLinks() {
 const bd = pageOf('Links');
-let links = meLinks().slice();
+let links = meLinks().slice(0, 3);
 const save = async (arr) => {
 const { data, error } = await sb.auth.updateUser({ data: { links: arr } });
 if (error) { showPop('Could not save the link. Check your internet and try again', false); return false; }
 if (data && data.user) me = data.user;
 return true;
 };
-const li = field('input', { maxLength: 40, placeholder: 'Label (e.g. Instagram)', autocomplete: 'off' });
-const ui = field('input', { maxLength: 300, placeholder: 'https://...', autocomplete: 'off', type: 'url' });
+const ui = field('input', { maxLength: 300, placeholder: 'Paste a profile link', autocomplete: 'off', type: 'url' });
 const list = field('div', {});
 const draw = () => {
 list.innerHTML = '';
-for (let i = 0; i < links.length; i++) {
-const r = field('div', { className: 'hc-tg' });
-const t = field('span', { textContent: links[i].label + ' \u00b7 ' + links[i].url });
-t.style.cssText = 'flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
-r.append(t, btn('Remove', async () => { const n = links.filter((_, k) => k !== i); if (await save(n)) { links = n; draw(); } }));
+links.forEach((l, i) => {
+const f = linkInfo(l.url) || { k: 'web', handle: l.url }, r = field('div', { className: 'hc-tg' }), t = field('span', { textContent: f.handle });
+t.style.cssText = 'flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:10px';
+r.append(linkIc(f.k), t, btn('Remove', async () => { const n = links.filter((_, k) => k !== i); if (await save(n)) { links = n; draw(); } }));
+r.style.alignItems = 'center';
 list.appendChild(r);
-}
+});
 };
 draw();
-bd.append(list, pfield('Label', li, true), pfield('Link', ui, false), btn('Add link', async () => {
-const label = li.value.trim(); let url = ui.value.trim();
-if (!label || !url) { showPop('Enter both a label and a link.', false); return; }
+bd.append(list, pfield('Link (up to 3)', ui, false), btn('Add link', async () => {
+let url = ui.value.trim();
+if (!url) { showPop('Paste a link first.', false); return; }
 if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
-try { new URL(url); } catch (e) { showPop('This link is not valid.', false); return; }
-if (links.length >= 5) { showPop('You can add up to 5 links.', false); return; }
-const n = links.concat([{ label, url }]);
-if (await save(n)) { links = n; li.value = ''; ui.value = ''; draw(); toast('Link added'); }
+const f = linkInfo(url);
+if (!f) { showPop('This link is not valid.', false); return; }
+if (links.length >= 3) { showPop('You can add up to 3 links.', false); return; }
+if (links.some((l) => l.url === f.url)) { showPop('This link is already added.', false); return; }
+const n = links.concat([{ url: f.url }]);
+if (await save(n)) { links = n; ui.value = ''; draw(); toast('Link added'); }
 }, 'hc-pbtn hc-psave'));
 }
 function editAbout() {
@@ -4766,7 +4784,8 @@ prow('\ud83d\udc64', 'Name', nm, editName),
 prow('\u2139\ufe0f', 'About', about || 'Set About', editAbout, !about),
 prow('\ud83d\ude0a', 'Mood', moodOf(meProfile) ? moodOf(meProfile) + ' \u00b7 ' + moodLeft(meProfile.mood_until) : 'Set Mood', editMood, !moodOf(meProfile)),
 prow('@', 'Username', meProfile.username || '', editUsername),
-prow('\ud83d\udd17', 'Links', ((meLinks().length) ? meLinks().length + ' link' + (meLinks().length > 1 ? 's' : '') : 'Add a link'), editLinks));
+prow('\ud83d\udd17', 'Links', meLinks().length ? 'Edit links' : 'Add links', editLinks, !meLinks().length));
+meLinks().slice(0, 3).forEach((l) => { const f = linkInfo(l.url); if (!f) return; const r = srow('link', f.handle, LINK_K[f.k][0], () => openLink(f.url)); r.firstChild.replaceChildren(linkIc(f.k)); body.append(r); });
 sPanel.appendChild(body);
 }
 // ---------- Two-step verification (authenticator app, TOTP) ----------
