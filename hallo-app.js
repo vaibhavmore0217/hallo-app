@@ -4059,12 +4059,15 @@ window.__apprTimer = setInterval(() => { if (!document.hidden) apprCheck(); }, 6
 }
 function showApprovalPopup(ap) {
 const ov = document.createElement('div');
-ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:99999;padding:16px';
+ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:100200;padding:16px';
 const box = document.createElement('div');
 box.style.cssText = 'background:#fff;color:#111;border-radius:14px;padding:20px;max-width:340px;width:100%;font-family:Poppins,system-ui,sans-serif';
-const msg = document.createElement('p');
-msg.style.cssText = 'margin:0 0 16px;font-size:15px;line-height:1.4';
-msg.textContent = 'Login request from a new device: ' + (ap.device_label || 'Unknown device') + '. Allow it?';
+const msg = document.createElement('div');
+msg.style.cssText = 'margin:0 0 16px;font-size:14px;line-height:1.4';
+const ti = document.createElement('b'); ti.style.cssText = 'display:block;font-size:16px;margin-bottom:10px'; ti.textContent = 'New login request'; msg.append(ti);
+const pt = String(ap.device_label || 'Unknown device').split(' | '), tz = pt.find((x, i) => i > 0 && /^[A-Za-z_]+\/[\w\/+-]+$/.test(x)), isp = pt.find((x, i) => i > 0 && x !== tz);
+[['Device', pt[0]], ['Network', isp], ['Timezone', tz], ['Time', ap.created_at ? new Date(ap.created_at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '']].forEach(([k, v]) => { if (!v) return; const r = document.createElement('div'); r.style.cssText = 'display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid #eee'; const a = document.createElement('span'); a.style.color = '#5b6478'; a.textContent = k; const b = document.createElement('span'); b.style.cssText = 'text-align:right;word-break:break-word'; b.textContent = v; r.append(a, b); msg.append(r); });
+const q = document.createElement('div'); q.style.marginTop = '10px'; q.textContent = 'Allow this login?'; msg.append(q);
 const row = document.createElement('div');
 row.style.cssText = 'display:flex;gap:10px;justify-content:flex-end';
 const mk = (t, ok) => {
@@ -4176,7 +4179,7 @@ const { data } = await sb.rpc('my_alerts');
 const old = document.getElementById('hc-secban'); if (old) old.remove();
 if (!Array.isArray(data) || !data.some((d) => !d.seen && (d.type === 'new_device' || d.type === 'blocked'))) return;
 const b = field('div', { id: 'hc-secban', textContent: 'New device logged in, check now' });
-b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#e53935;color:#fff;font-weight:700;font-size:15px;text-align:center;padding:14px 44px 14px 14px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25)';
+b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:100200;background:#e53935;color:#fff;font-weight:700;font-size:15px;text-align:center;padding:14px 44px 14px 14px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25)';
 const x = field('span', { innerHTML: phIc('x', 16) });
 x.style.cssText = 'position:absolute;right:0;top:0;bottom:0;width:44px;display:flex;align-items:center;justify-content:center';
 x.onclick = (ev) => { ev.stopPropagation(); sb.rpc('mark_alerts_seen').then(() => {}); b.remove(); };
