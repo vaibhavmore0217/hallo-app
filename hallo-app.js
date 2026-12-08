@@ -7386,6 +7386,32 @@ setTimeout(() => document.addEventListener('click', () => { pop.style.display = 
 });
 return btnEl;
 }
+const fmtDur = (s) => (s >= 60 ? Math.floor(s / 60) + 'm ' + (s % 60) + 's' : s + 's');
+function openCallInfo(oid, o, name) {
+  const ov = field('div', { id: 'hc-cpick' }), top = field('div', { className: 'hc-chd' }), hero = field('div', { style: 'text-align:center;padding:6px 0 4px' });
+  top.append(iconBtn('caret-left', 'Back', () => ov.remove()), field('b', { textContent: 'Call info' }), field('span'));
+  const av = avEl(o, name); av.style.cssText += ';width:110px;height:110px;font-size:44px;margin:6px auto 10px';
+  hero.append(av, field('div', { className: 'hc-cname', textContent: name, style: 'font-size:20px' }));
+  if (o.username && o.username !== name) hero.append(field('div', { className: 'hc-cmeta', textContent: '@' + o.username, style: 'justify-content:center' }));
+  const acts = field('div', { style: 'display:flex;justify-content:center;gap:28px;margin:14px 0 8px' });
+  [['Voice', ICO.call, 'audio'], ['Video', VID, 'video']].forEach(([t, ic, k]) => {
+    const b = iconBtn(ic, t + ' call', () => { ov.remove(); dial(k, { id: oid, username: o.username, display_name: o.display_name }); }), w = field('div', { style: 'text-align:center;font-size:13px;color:#5b6478' });
+    b.style.cssText = 'width:64px;height:44px;border-radius:22px;background:#fff;color:#3b82f6;box-shadow:6px 6px 14px rgba(120,134,175,.2);margin-bottom:4px';
+    w.append(b, field('div', { textContent: t })); acts.append(w);
+  });
+  const box = field('div'); let day = '';
+  ((callsCache && callsCache.data) || []).filter((c) => (c.caller_id === me.id ? c.callee_id : c.caller_id) === oid).forEach((c) => {
+    const d = new Date(c.created_at), dl = d.toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' });
+    if (dl !== day) { day = dl; box.append(field('div', { className: 'hc-cmeta', textContent: dl, style: 'margin:14px 4px 4px;font-weight:600' })); }
+    const out = c.caller_id === me.id, none = !c.answered_at, miss = none && !out, r = field('div', { className: 'hc-crow' }), tx = field('div', { style: 'flex:1;min-width:0' }), ar = field('span', { className: 'hc-car' });
+    ar.style.color = miss ? '#e53935' : '#1fa855'; ar.innerHTML = svg2(out ? 'arrow-up-right' : 'arrow-down-left', 22);
+    tx.append(field('div', { className: 'hc-cname' + (miss ? ' hc-cmiss' : ''), textContent: (miss ? 'Missed ' : out ? 'Outgoing ' : 'Incoming ') + (c.kind === 'video' ? 'video' : 'voice') + ' call' }), field('div', { className: 'hc-cmeta', textContent: d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }));
+    const sec = c.answered_at && c.ended_at ? Math.round((new Date(c.ended_at) - new Date(c.answered_at)) / 1000) : -1;
+    r.append(ar, tx, field('div', { className: 'hc-cmeta', textContent: sec >= 0 ? fmtDur(sec) : none && out ? 'No answer' : '' }));
+    box.append(r);
+  });
+  ov.append(top, hero, acts, box); $('hc').appendChild(ov);
+}
 let callsCache = null; // last calls list + profiles, so the tab opens instantly
 async function loadCalls() {
   cv.replaceChildren();
@@ -7412,6 +7438,7 @@ async function loadCalls() {
     ar.style.color = missed ? '#e53935' : '#1fa855'; ar.innerHTML = svg2(out ? 'arrow-up-right' : 'arrow-down-left', 16);
     meta.append(ar, field('span', { textContent: (missed ? 'Missed \u00b7 ' : '') + when })); tx.append(meta);
     row.append(avEl(o, name), tx, iconBtn(c.kind === 'video' ? VID : ICO.call, c.kind === 'video' ? 'Video call back' : 'Voice call back', () => dial(c.kind === 'video' ? 'video' : 'audio', { id: oid, username: o.username, display_name: o.display_name })));
+    row.style.cursor = 'pointer'; row.onclick = (ev) => { if (!ev.target.closest('.hc-cbtn')) openCallInfo(oid, o, name); };
     list.appendChild(row);
   });
   };
@@ -7423,12 +7450,12 @@ async function loadCalls() {
     const { data: cl } = await sb.from('call_log_clears').select('cleared_at').eq('user_id', me.id).maybeSingle();
     since = (cl && cl.cleared_at) || '1970-01-01T00:00:00Z';
   }
-  const { data, error } = await sb.from('calls').select('id,caller_id,callee_id,kind,status,created_at,answered_at').or('caller_id.eq.' + me.id + ',callee_id.eq.' + me.id).gt('created_at', since).order('created_at', { ascending: false }).limit(50);
+  const { data, error } = await sb.from('calls').select('id,caller_id,callee_id,kind,status,created_at,answered_at,ended_at').or('caller_id.eq.' + me.id + ',callee_id.eq.' + me.id).gt('created_at', since).order('created_at', { ascending: false }).limit(50);
   if (error || !data) return cc ? undefined : note("Couldn't load calls. Check your internet and open this tab again.");
   const pm = cc ? Object.assign({}, cc.pm) : {};
   const miss = [...new Set(data.flatMap((c) => [c.caller_id, c.callee_id]))].filter((x) => x !== me.id && !pm[x]);
   if (miss.length) { const { data: ps } = await sb.from('profiles').select('id,username,display_name,avatar_data').in('id', miss); (ps || []).forEach((p) => { pm[p.id] = p; }); }
-  const sig = JSON.stringify(data.map((c) => [c.id, c.status, c.answered_at]));
+  const sig = JSON.stringify(data.map((c) => [c.id, c.status, c.answered_at, c.ended_at]));
   callsCache = { uid: me.id, since, data, pm, sig };
   if (!cc || cc.sig !== sig || miss.length) paint(data, pm);
 }
