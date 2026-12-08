@@ -1728,7 +1728,7 @@ async function hcRcLoad(cid) {
     k.classList.toggle('read', s.r >= s.t);
   });
 }
-// ticks refresh only when this group is opened, the app comes back, or a new message arrives (no timer)
+// ticks refresh only when this group is opened, the app comes back, or a new message arrives and nothing else (no timer, no per-message refresh)
 const hcRcNow = () => { if (!document.hidden && openCid && convs.some(c => c.id === openCid && c.is_group)) hcRcLoad(openCid); };
 document.addEventListener('visibilitychange', hcRcNow);
 // Photo: first time server se, phir hamesha local copy se.
@@ -6413,7 +6413,6 @@ channel = sb.channel('hallo-msgs', { config: { presence: { key: me.id } } })
 .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, async (payload) => {
 const m = payload.new;
 await put('messages', m);
-if (m.conversation_id === openCid) setTimeout(() => { try { hcRcNow(); } catch (e) {} }, 800);
 if (m.kind === 'system' && /disappearing messages/.test(m.body || '')) hcPullPrefs();
 if (m.sender_id !== me.id) { const g = goneSet(); if (g.delete(m.conversation_id)) { try { localStorage.setItem('hc-gone', JSON.stringify([...g])); } catch (e) {} } }
 if (m.kind === 'nudge' && m.sender_id !== me.id && flag('hc-nudge') !== '0') {
