@@ -7444,7 +7444,7 @@ async function loadCalls() {
   sr.style.display = 'none';
   const filt = () => { const t = sr.value.trim().toLowerCase(); list.querySelectorAll('.hc-crow').forEach((r) => { r.style.display = (r.dataset.n || '').includes(t) ? '' : 'none'; }); };
   sr.oninput = filt;
-  hd.append(field('b', { textContent: 'Calls' }), iconBtn('magnifying-glass', 'Search calls', () => { const on = sr.style.display === 'none'; sr.style.display = on ? '' : 'none'; if (on) sr.focus(); else { sr.value = ''; filt(); } }));
+  hd.append(field('b', { textContent: 'Hallo Chat' }), iconBtn('magnifying-glass', 'Search calls', () => { const on = sr.style.display === 'none'; sr.style.display = on ? '' : 'none'; if (on) sr.focus(); else { sr.value = ''; filt(); } }));
   const fab = field('button', { type: 'button', className: 'hc-cfab' }); fab.setAttribute('aria-label', 'New call'); fab.innerHTML = svg2('phone-plus', 26); fab.onclick = openPicker;
   hd.append(callMoreBtn());
   cv.append(hd, sr, list, fab);
