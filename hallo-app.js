@@ -683,6 +683,7 @@ show('hc-deact');
 // ---------- Push token (Android app calls this) ----------
 // Logout: server must forget this phone's push token, and the app must drop its session + token.
 async function logoutCleanup() {
+try { await sb.rpc('logout_cleanup'); } catch (e) {} // server: drop this session + every ghost/duplicate session, keep one per logged-in device
 try { if (window.__dscPushToken) await sb.rpc('unregister_push_token', { p_token: window.__dscPushToken }); } catch (e) {}
 try { if (window.AndroidApp && AndroidApp.onLogout) AndroidApp.onLogout(); } catch (e) {}
 window.__dscPushToken = null;

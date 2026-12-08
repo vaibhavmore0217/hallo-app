@@ -1,0 +1,3 @@
+-- logout_cleanup(): called by the app before sign-out. Deletes the caller's current session, ghost sessions
+-- (no session_devices row) and duplicate sessions of the same device, so sessions == logged-in devices.
+-- (Applied in Supabase; see the function body there.)
