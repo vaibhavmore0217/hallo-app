@@ -1304,7 +1304,7 @@ function paintStrip() {
   const mid = document.createElement('div'); mid.style.cssText = 'flex:1;min-width:0';
   const t = document.createElement('div'); t.className = 'hc-cname'; const sub = document.createElement('div'); sub.className = 'hc-cprev';
   if (bk) { t.textContent = 'Restoring chats'; sub.textContent = window.__bkPct + '% done. Keep the app open'; }
-  else if (fin) { t.textContent = 'Backup done'; sub.textContent = window.__bkDone + (window.__bkDone === 1 ? ' chat' : ' chats') + ' restored'; }
+  else if (fin) { t.textContent = 'Backup Restored Done'; sub.textContent = window.__bkDone + (window.__bkDone === 1 ? ' chat' : ' chats') + ' restored'; }
   else { t.textContent = bn.length === 1 ? 'Today is ' + bn[0] + "'s birthday" : 'Today is the birthday of ' + bn.join(', '); sub.textContent = 'Birthday reminder'; }
   mid.append(t, sub); st.append(av, mid);
   { const x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.style.cssText = 'display:inline-flex;flex:0 0 auto;border:0;background:transparent;color:#667;padding:8px;cursor:pointer;width:auto;height:auto'; x.innerHTML = phIc('x', 18); x.onclick = () => { if (bk) window.__bkHide = 1; else if (fin) window.__bkDone = null; else lsSet('hc-bday-closed', ymd()); st.remove(); }; st.append(x); }
