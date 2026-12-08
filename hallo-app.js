@@ -725,13 +725,13 @@ async function HC_BK() {
   if (window.__bkRun || !navigator.onLine || !me) return; window.__bkRun = true;
   var K = 'hc-bk:' + me.id, N = window.__bkN || 100, st = {};
   try { st = JSON.parse(localStorage.getItem(K) || '{}'); } catch (e) {}
-  var b = document.getElementById('hc-lbar'), tx = b && b.querySelector('.tx');
+  var b = document.getElementById('hc-lbar'), tx = b && b.querySelector('.tx'), fail = 0, tot = 0;
   try {
     var n0 = 0; while (convsMore && n0++ < 100) await loadMoreConvs();
     var ids = convs.map(function (c) { return c.id; }).filter(function (i) { return /^[0-9a-f-]{36}$/.test(i); });
     var need = await HC_NEED(ids), free = await HC_FREE(); if (need > free) { toast('Backup needs ~' + HC_MB(need) + ', free storage ' + HC_MB(free) + '. Free ' + HC_MB(need - free) + ' more.'); return; }
-    var done = 0, tot = ids.length;
-    if (b && tx && ids.some(function (i) { return st[i] !== 'done'; })) { window.__bkPct = 0; paintStrip(); }
+    var done = 0; tot = ids.length;
+    if (b && tx && ids.some(function (i) { return st[i] !== 'done'; })) { window.__bkPct = 0; window.__bkShow = 1; window.__bkHide = 0; window.__bkDone = null; paintStrip(); }
     for (var cid of ids) {
       while (st[cid] !== 'done') {
         var q = sb.from('messages').select('*').eq('conversation_id', cid), cl = HC_CLR()[cid];
@@ -746,8 +746,8 @@ async function HC_BK() {
       }
       done++; window.__bkPct = Math.round(100 * done / tot); paintStrip();
     }
-  } catch (e) { window.__bkErr = String((e && e.message) || e).slice(0, 200); }
-  finally { window.__bkRun = false; window.__bkPct = null; paintStrip(); }
+  } catch (e) { fail = 1; window.__bkErr = String((e && e.message) || e).slice(0, 200); }
+  finally { window.__bkRun = false; window.__bkPct = null; if (window.__bkShow && !fail) window.__bkDone = tot; window.__bkShow = 0; paintStrip(); }
 }
 window.hcBackup = HC_BK;
 // Mark delivered only for chats whose last incoming message is new since last mark (saves one call per chat on every open).
@@ -1297,16 +1297,17 @@ function paintStrip() {
   const box = $('hc-convs'); if (!box) return;
   const old = document.getElementById('hc-strip'); if (old) old.remove();
   if (openCid || archView || hidView) return;
-  const bk = window.__bkPct != null, bn = bk ? [] : bdayNames();
-  if (!bk && !bn.length) return;
+  const bk = window.__bkPct != null, fin = !bk && window.__bkDone != null, bn = bk || fin ? [] : bdayNames();
+  if ((bk && window.__bkHide) || (!bk && !fin && !bn.length)) return;
   const st = document.createElement('div'); st.id = 'hc-strip'; st.className = 'hc-conv'; st.style.cssText = 'display:flex;align-items:center;gap:12px;cursor:default';
-  const av = document.createElement('div'); av.className = 'hc-av'; av.style.cssText = 'display:flex;align-items:center;justify-content:center;background:' + (bk ? '#e8f6fd;color:var(--hc-ac,#1ca7e8)' : 'linear-gradient(145deg,#fff0f6,#ffd6e8);color:#d6336c'); av.innerHTML = phIc(bk ? 'download-simple' : 'cake', 24);
+  const av = document.createElement('div'); av.className = 'hc-av'; av.style.cssText = 'display:flex;align-items:center;justify-content:center;background:' + (bk || fin ? '#e8f6fd;color:var(--hc-ac,#1ca7e8)' : 'linear-gradient(145deg,#fff0f6,#ffd6e8);color:#d6336c'); av.innerHTML = phIc(bk ? 'download-simple' : fin ? 'check' : 'cake', 24);
   const mid = document.createElement('div'); mid.style.cssText = 'flex:1;min-width:0';
   const t = document.createElement('div'); t.className = 'hc-cname'; const sub = document.createElement('div'); sub.className = 'hc-cprev';
   if (bk) { t.textContent = 'Restoring chats'; sub.textContent = window.__bkPct + '% done. Keep the app open'; }
+  else if (fin) { t.textContent = 'Backup done'; sub.textContent = window.__bkDone + (window.__bkDone === 1 ? ' chat' : ' chats') + ' restored'; }
   else { t.textContent = bn.length === 1 ? 'Today is ' + bn[0] + "'s birthday" : 'Today is the birthday of ' + bn.join(', '); sub.textContent = 'Birthday reminder'; }
   mid.append(t, sub); st.append(av, mid);
-  if (!bk) { const x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.style.cssText = 'display:inline-flex;flex:0 0 auto;border:0;background:transparent;color:#667;padding:8px;cursor:pointer;width:auto;height:auto'; x.innerHTML = phIc('x', 18); x.onclick = () => { lsSet('hc-bday-closed', ymd()); st.remove(); }; st.append(x); }
+  { const x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.style.cssText = 'display:inline-flex;flex:0 0 auto;border:0;background:transparent;color:#667;padding:8px;cursor:pointer;width:auto;height:auto'; x.innerHTML = phIc('x', 18); x.onclick = () => { if (bk) window.__bkHide = 1; else if (fin) window.__bkDone = null; else lsSet('hc-bday-closed', ymd()); st.remove(); }; st.append(x); }
   box.insertBefore(st, box.firstChild);
 }
 function addViewRows() {
