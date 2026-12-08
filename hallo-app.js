@@ -1513,6 +1513,9 @@ box.querySelectorAll('.hc-conv').forEach((el) => {
 }
 // ---------- Open chat ----------
 const drafts = new Map();
+const hcAv = {}; // peer avatars fetched this session; chat list rows may already carry avatar_data
+const hcAvGet = (o) => { const v = o.avatar_data !== undefined ? o.avatar_data : hcAv[o.id]; if (v !== undefined) return Promise.resolve({ data: { avatar_data: v } }); if (o.is_group || !navigator.onLine) return Promise.resolve({ data: null }); return sb.from('profiles').select('avatar_data').eq('id', o.id).maybeSingle().then((r) => { if (r.data) hcAv[o.id] = r.data.avatar_data || ''; return r; }); };
+const hcSyncAt = {};
 async function openChat(cid, other) { if (window.__hcBusy) { toast('Loading chats…'); return; }
 commitDel(); msgSel.clear(); refreshMsgSel();
 if (isLocked(cid) && !unlockedSet.has(cid)) {
@@ -1530,14 +1533,14 @@ $('hc-statusview').classList.add('hc-hide');
 $('hc-chat').classList.remove('hc-hide');
 $('hc-peer').textContent = dispName(other);
 { const av = $('hc-peer-av'); av.innerHTML = ''; av.textContent = (other.display_name || other.username || '?')[0].toUpperCase(); if (other.is_group && typeof other.group_icon === 'string' && /^data:image\//.test(other.group_icon)) { const gi = document.createElement('img'); gi.src = other.group_icon; gi.style.cssText = 'width:100%;height:100%;object-fit:cover;'; av.textContent = ''; av.appendChild(gi); }
-sb.from('profiles').select('avatar_data').eq('id', other.id).maybeSingle().then(({ data }) => {
+hcAvGet(other).then(({ data }) => {
 if (data && data.avatar_data && !hcBlkMe.has(other.id) && openOther && openOther.id === other.id) { const im = document.createElement('img'); im.src = data.avatar_data; im.style.cssText = 'width:100%;height:100%;object-fit:cover'; av.textContent = ''; av.appendChild(im); }
 }); }
 updatePeerSub();
 if (other.is_group) loadGroupNames(cid);
 await renderMessages(cid);
-await syncMessages(cid);
-if (navigator.onLine && meProfile.read_receipts !== false) await sb.rpc('mark_read', { p_cid: cid });
+if (!(channel && channel.state === 'joined' && Date.now() - (hcSyncAt[cid] || 0) < 60000)) await syncMessages(cid); // realtime keeps the local DB current; skip the fetch if synced <60s ago
+if (navigator.onLine && meProfile.read_receipts !== false && (await getByCid(cid)).some((m) => m.sender_id !== me.id && !m.read_at)) await sb.rpc('mark_read', { p_cid: cid });
 markSeen(cid);
 focusPending = null;
 clearInterval(window.__hcPoll);
@@ -1581,6 +1584,7 @@ async function hcOlder(cid) { const lo = window.__hcLo && window.__hcLo[cid]; if
 document.addEventListener('scroll', function (ev) { var b = ev.target; if (b && b.id === 'hc-msgs') { window.__hcWhy = [Math.round(b.scrollTop), String(typeof openCid === 'undefined' ? 'undef' : openCid).slice(0, 4), !!(window.__hcLo && window.__hcLo[openCid]), !!window.AndroidApp, !!window.__hcLoadingOld]; if (b.scrollTop < 120 && openCid) hcOlder(openCid); } }, true);
 async function syncMessages(cid) { localStorage.setItem('hc-t:msgs', String(Date.now()));
 if (!navigator.onLine) return;
+hcSyncAt[cid] = Date.now();
 await flushDeletes();
 const lazy = !window.AndroidApp; let bq = sb.from('messages').select('*').eq('conversation_id', cid); const cl0 = HC_CLR()[cid]; if (cl0) bq = bq.gt('created_at', cl0.at); let { data } = lazy ? await bq.order('created_at', { ascending: false }).limit(50) : await bq.order('created_at', { ascending: false }).limit(100); if (lazy) { data = data || []; window.__hcLo = window.__hcLo || {}; window.__hcLo[cid] = data.length >= 50 ? data[data.length - 1].created_at : null; }
 const have = new Set((await getByCid(cid)).map((m) => m.id));
