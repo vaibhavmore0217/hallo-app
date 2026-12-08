@@ -3350,7 +3350,6 @@ let ch = false;
 (data || []).forEach((p) => convs.forEach((c) => { if (c.other.id === p.id && (c.other.mood !== p.mood || c.other.mood_until !== p.mood_until)) { c.other.mood = p.mood; c.other.mood_until = p.mood_until; ch = true; } }));
 if (ch) renderList();
 }
-setInterval(() => { try { refreshMoods().catch(() => {}); } catch (e) {} }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { if (stale('moods', 60000)) refreshMoods().catch(() => {}); } catch (e) {} if (openOther) loadSeen(openOther.id); } });
 { const lenisMark = (el) => { if (el.nodeType === 1 && el.id && el.id.indexOf('hc-') === 0) el.setAttribute('data-lenis-prevent', ''); };
 document.querySelectorAll('[id^="hc-"]').forEach(lenisMark);
@@ -3816,8 +3815,6 @@ setInterval(() => { try { if (channel && channel.state === 'joined' && !document
 function startHeartbeat() {
 const beat = () => { if (navigator.onLine && me && !document.hidden) sb.rpc('touch_last_seen').then(() => {}); };
 if (stale('beat', 30000)) beat();
-clearInterval(window.__hb);
-window.__hb = setInterval(beat, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && stale('beat', 30000)) beat(); });
 }
 async function loadSeen(uid) {
