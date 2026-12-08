@@ -7451,7 +7451,7 @@ async function loadCalls() {
   const note = (t) => list.append(field('div', { className: 'hc-pnote', textContent: t }));
   const paint = (data, pm) => {
   list.replaceChildren();
-  if (!data.length) return note('No calls yet. Tap the call button to start one.');
+  if (!data.length) { const e = field('div', { style: 'display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:30px 20px;color:#5b6478' }); e.innerHTML = phIc('phone', 44, '#3b82f6') + '<b style="font-size:16px;color:#1d2433">No calls yet</b><small>Tap the call button to start one.</small>'; return list.append(e); }
   data.forEach((c) => {
     const out = c.caller_id === me.id, oid = out ? c.callee_id : c.caller_id, o = pm[oid] || {};
     const name = o.display_name || o.username || 'Unknown', missed = !out && !c.answered_at;
