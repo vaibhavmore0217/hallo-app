@@ -4036,20 +4036,23 @@ const items = [
 ];
 for (const [i, t, sub, fn] of items) sPanel.appendChild(srow(i, t, sub, fn));
 }
-function watchApprovals() {
-if (window.__apprTimer) return;
-window.__apprTimer = setInterval(async () => {
+let apprPrim = null; // my_is_primary cached 10 min (per user)
+async function apprCheck() {
 try {
 if (!me) return;
-const { data: isP } = await sb.rpc('my_is_primary');
-if (!isP) return;
+if (!apprPrim || apprPrim.uid !== me.id || Date.now() - apprPrim.t > 600000) { const { data: isP } = await sb.rpc('my_is_primary'); apprPrim = { uid: me.id, v: !!isP, t: Date.now() }; }
+if (!apprPrim.v) return;
 const since = new Date(Date.now() - 120000).toISOString();
 const { data } = await sb.from('device_approvals').select('id,device_label,created_at').eq('status', 'pending').gt('created_at', since).order('created_at', { ascending: false }).limit(1);
 if (!data || !data.length || window.__apprShown === data[0].id) return;
 window.__apprShown = data[0].id;
 showApprovalPopup(data[0]);
 } catch (e) {}
-}, 5000);
+}
+window.hcApprCheck = apprCheck; // realtime INSERT on device_approvals calls this at once
+function watchApprovals() {
+if (window.__apprTimer) return;
+window.__apprTimer = setInterval(() => { if (!document.hidden) apprCheck(); }, 60000); // slow fallback if realtime is down
 }
 function showApprovalPopup(ap) {
 const ov = document.createElement('div');
@@ -6406,6 +6409,8 @@ if (channel) return;
 askNotifyOnce();
 channel = sb.channel('hallo-msgs', { config: { presence: { key: me.id } } })
 .on('postgres_changes', { event: '*', schema: 'public', table: 'device_blocks', filter: 'user_id=eq.' + me.id }, (p) => { if (p.new && p.new.device_id === deviceId()) window.forceLogoutHere(); })
+.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'device_approvals' }, () => { try { if (window.hcApprCheck) window.hcApprCheck(); } catch (e) {} })
+.on('postgres_changes', { event: '*', schema: 'public', table: 'statuses' }, () => { window.__stDirty = true; try { if (window.hcStRefresh) window.hcStRefresh(); } catch (e) {} })
 .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, async (payload) => {
 const m = payload.new;
 await put('messages', m);
@@ -7451,6 +7456,7 @@ return data ? data.signedUrl : null;
 }
 async function loadStatuses() {
 if (!navigator.onLine) return;
+if (!window.__stDirty && window.__stAt && Date.now() - window.__stAt < 60000) return; // cached; realtime or own post/delete marks it dirty
 const { data } = await sb.from('statuses').select('*').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: true });
 allStatuses = data || [];
 const ids = [...new Set(allStatuses.map((s) => s.user_id))].filter((id) => id !== me.id);
@@ -7462,6 +7468,7 @@ const { data: au } = ids.length ? await sb.from('status_audience').select('owner
 const am = {};
 (au || []).forEach((a) => { am[a.owner_id] = { mode: a.mode, ids: a.viewer_ids || [] }; });
 allStatuses = allStatuses.filter((s) => s.user_id === me.id || !am[s.user_id] || canSeeStatus(am[s.user_id]));
+window.__stAt = Date.now(); window.__stDirty = false;
 }
 const profCache = {};
 function nameOf(id) {
@@ -7516,6 +7523,7 @@ body.appendChild(row);
 });
 sPanel.appendChild(body);
 }
+window.hcStRefresh = () => { if (!$('hc-statusview').classList.contains('hc-hide')) renderStatusList(); };
 async function renderStatusList() {
 await loadStatuses();
 const mine = allStatuses.filter((s) => s.user_id === me.id);
@@ -8177,7 +8185,7 @@ if (upErr) throw upErr;
 }
 const tagIds = [...new Set([...String(text || '').matchAll(/@([A-Za-z0-9_.]+)/g)].map((m) => { const c = convs.find((x) => x.other && !x.other.is_group && x.other.id !== me.id && String(x.other.username || '').toLowerCase() === m[1].toLowerCase()); return c && c.other.id; }).filter(Boolean))].slice(0,5);
 await loadStatusAud().catch(() => {});
-const { error } = await sb.from('statuses').insert({ id, user_id: me.id, allow_download: !!statusAud.allow_download, allow_reshare: !!statusAud.allow_reshare, kind, body: text || null, tagged_user_ids: tagIds.length ? tagIds : null, bg, file_path, file_type, expires_at: new Date(Date.now() + STATUS_HOURS_MS).toISOString() });
+window.__stDirty = true; const { error } = await sb.from('statuses').insert({ id, user_id: me.id, allow_download: !!statusAud.allow_download, allow_reshare: !!statusAud.allow_reshare, kind, body: text || null, tagged_user_ids: tagIds.length ? tagIds : null, bg, file_path, file_type, expires_at: new Date(Date.now() + STATUS_HOURS_MS).toISOString() });
 if (error) throw error;
 pendingFile = null;
 $('hc-scomp').classList.add('hc-hide');
@@ -8337,7 +8345,7 @@ if (!rows.length) { const e = document.createElement('div'); e.className = 'hc-v
 function expandPeek() { const vf = $('hc-vfoot'); if (vf.classList.contains('hc-vexp')) return; renderPeek(window.hcPeekRows || [], true); pauseS('v'); }
 async function deleteStatus(s) {
 if (!(await askConfirm('Delete this status?', 'Delete', true))) return;
-await sb.from('statuses').delete().eq('id', s.id);
+window.__stDirty = true; await sb.from('statuses').delete().eq('id', s.id);
 if (s.file_path) await sb.storage.from('status-media').remove([s.file_path]);
 toast('Status deleted');
 const di = allStatuses.findIndex((x) => x.id === s.id); if (di >= 0) allStatuses.splice(di, 1);
