@@ -7381,6 +7381,7 @@ setTimeout(() => document.addEventListener('click', () => { pop.style.display = 
 });
 return btnEl;
 }
+let callsCache = null; // last calls list + profiles, so the tab opens instantly
 async function loadCalls() {
   cv.replaceChildren();
   const hd = field('div', { className: 'hc-chd' }), sr = field('input', { className: 'hc-csr', placeholder: 'Search calls', maxLength: 40, type: 'text' }), list = field('div');
@@ -7392,16 +7393,9 @@ async function loadCalls() {
   hd.append(callMoreBtn());
   cv.append(hd, sr, list, fab);
   const note = (t) => list.append(field('div', { className: 'hc-pnote', textContent: t }));
-  if (!navigator.onLine) return note('No internet connection');
-  const { data: cl } = await sb.from('call_log_clears').select('cleared_at').eq('user_id', me.id).maybeSingle();
-  const since = (cl && cl.cleared_at) || '1970-01-01T00:00:00Z';
-  const { data, error } = await sb.from('calls').select('id,caller_id,callee_id,kind,status,created_at,answered_at').or('caller_id.eq.' + me.id + ',callee_id.eq.' + me.id).gt('created_at', since).order('created_at', { ascending: false }).limit(50);
-  if (error || !data) return note("Couldn't load calls. Check your internet and open this tab again.");
+  const paint = (data, pm) => {
+  list.replaceChildren();
   if (!data.length) return note('No calls yet. Tap the call button to start one.');
-  const ids = [...new Set(data.flatMap((c) => [c.caller_id, c.callee_id]))].filter((x) => x !== me.id);
-  const { data: ps } = await sb.from('profiles').select('id,username,display_name,avatar_data').in('id', ids);
-  const pm = {};
-  (ps || []).forEach((p) => { pm[p.id] = p; });
   data.forEach((c) => {
     const out = c.caller_id === me.id, oid = out ? c.callee_id : c.caller_id, o = pm[oid] || {};
     const name = o.display_name || o.username || 'Unknown', missed = !out && !c.answered_at;
@@ -7415,13 +7409,30 @@ async function loadCalls() {
     row.append(avEl(o, name), tx, iconBtn(c.kind === 'video' ? VID : ICO.call, c.kind === 'video' ? 'Video call back' : 'Voice call back', () => dial(c.kind === 'video' ? 'video' : 'audio', { id: oid, username: o.username, display_name: o.display_name })));
     list.appendChild(row);
   });
+  };
+  const cc = callsCache && callsCache.uid === me.id ? callsCache : null;
+  if (cc) paint(cc.data, cc.pm); // show the last list instantly, refresh below
+  if (!navigator.onLine) return cc ? undefined : note('No internet connection');
+  let since = cc ? cc.since : null;
+  if (since === null) {
+    const { data: cl } = await sb.from('call_log_clears').select('cleared_at').eq('user_id', me.id).maybeSingle();
+    since = (cl && cl.cleared_at) || '1970-01-01T00:00:00Z';
+  }
+  const { data, error } = await sb.from('calls').select('id,caller_id,callee_id,kind,status,created_at,answered_at').or('caller_id.eq.' + me.id + ',callee_id.eq.' + me.id).gt('created_at', since).order('created_at', { ascending: false }).limit(50);
+  if (error || !data) return cc ? undefined : note("Couldn't load calls. Check your internet and open this tab again.");
+  const pm = cc ? Object.assign({}, cc.pm) : {};
+  const miss = [...new Set(data.flatMap((c) => [c.caller_id, c.callee_id]))].filter((x) => x !== me.id && !pm[x]);
+  if (miss.length) { const { data: ps } = await sb.from('profiles').select('id,username,display_name,avatar_data').in('id', miss); (ps || []).forEach((p) => { pm[p.id] = p; }); }
+  const sig = JSON.stringify(data.map((c) => [c.id, c.status, c.answered_at]));
+  callsCache = { uid: me.id, since, data, pm, sig };
+  if (!cc || cc.sig !== sig || miss.length) paint(data, pm);
 }
 async function clearCallLog() {
 if (!(await askConfirm('Clear call log? This removes calls from your call log only.', 'Clear', true))) return;
 if (!navigator.onLine) { toast('No internet connection'); return; }
 const { error } = await sb.from('call_log_clears').upsert({ user_id: me.id, cleared_at: new Date().toISOString() });
 if (error) { toast("Couldn't clear. Try again"); return; }
-loadCalls();
+callsCache = null; loadCalls();
 }
 window.clearCallLog = clearCallLog;
 })();
