@@ -1519,7 +1519,7 @@ if (isLocked(cid) && !unlockedSet.has(cid)) {
 if (!(await askPin('Chat lock', 'hc-lock:' + cid))) return;
 unlockedSet.add(cid);
 }
-openCid = cid; $('hc-input').value = drafts.get(cid) || ''; if (drafts.get(cid)) $('hc-input').dispatchEvent(new Event('input'));
+openCid = cid; setTimeout(() => { try { hcRcNow(); } catch (e) {} }, 0); $('hc-input').value = drafts.get(cid) || ''; if (drafts.get(cid)) $('hc-input').dispatchEvent(new Event('input'));
 openOther = other; hcBlkUi();
 if (other.is_group) giLoad(cid).catch(() => {});
 lastFull = ''; lastFullCid = null; focusPending = cid; if (window.__updDisap) setTimeout(window.__updDisap, 0); seenBefore = new Date(flag('hc-seen:' + cid) || 0).getTime();
@@ -1728,7 +1728,9 @@ async function hcRcLoad(cid) {
     k.classList.toggle('read', s.r >= s.t);
   });
 }
-setInterval(() => { if (!document.hidden && openCid && convs.some(c => c.id === openCid && c.is_group)) hcRcLoad(openCid); }, 20000);
+// ticks refresh only when this group is opened, the app comes back, or a new message arrives (no timer)
+const hcRcNow = () => { if (!document.hidden && openCid && convs.some(c => c.id === openCid && c.is_group)) hcRcLoad(openCid); };
+document.addEventListener('visibilitychange', hcRcNow);
 // Photo: first time server se, phir hamesha local copy se.
 function showPhoto(src, m) {
 let o = document.getElementById('hc-photo');
@@ -6411,6 +6413,7 @@ channel = sb.channel('hallo-msgs', { config: { presence: { key: me.id } } })
 .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, async (payload) => {
 const m = payload.new;
 await put('messages', m);
+if (m.conversation_id === openCid) setTimeout(() => { try { hcRcNow(); } catch (e) {} }, 800);
 if (m.kind === 'system' && /disappearing messages/.test(m.body || '')) hcPullPrefs();
 if (m.sender_id !== me.id) { const g = goneSet(); if (g.delete(m.conversation_id)) { try { localStorage.setItem('hc-gone', JSON.stringify([...g])); } catch (e) {} } }
 if (m.kind === 'nudge' && m.sender_id !== me.id && flag('hc-nudge') !== '0') {
