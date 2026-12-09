@@ -5054,7 +5054,7 @@ const { error } = await sb.auth.mfa.unenroll({ factorId: fac.id });
 if (error) { showPop('Could not remove it. Check your internet and try again', false); return; }
 settingsTwoStep(); return;
 }
-if ((ts.qa || []).length < 4) { showPop('Pehle Security questions set karein (4 questions), phir authenticator on hoga', false); return; }
+if ((ts.qa || []).length < 4) { showPop('Set up security questions (4) first, then you can set up the authenticator app', false); return; }
 if (await mfaEnroll()) { await saveTS(Object.assign({}, ts, { on: true })); }
 settingsTwoStep();
 }));
