@@ -2823,7 +2823,9 @@ function schedItem(text, at, sub, onCancel) {
 // Pinned strip above messages: next pending scheduled message in this chat. Tap opens the form; x cancels it.
 async function renderSchedBar(cid) {
   let bar = document.getElementById('hc-schbar');
-  if (!bar) { bar = document.createElement('div'); bar.id = 'hc-schbar'; const mw = document.getElementById('hc-msgs'); if (mw) mw.before(bar); }
+  if (!bar) { bar = document.createElement('div'); bar.id = 'hc-schbar'; }
+  const pb = document.getElementById('hc-pinbar2'), mw = document.getElementById('hc-msgs');
+  if (pb) pb.after(bar); else if (mw) mw.before(bar);
   bar.style.display = 'none'; bar.textContent = '';
   const { data } = await sb.from('scheduled_messages').select('id,body,send_at').eq('conversation_id', cid).eq('status', 'pending').order('send_at').limit(1);
   const n = data && data[0];
@@ -2831,7 +2833,7 @@ async function renderSchedBar(cid) {
   bar.style.display = 'flex';
   const t = document.createElement('span'); t.className = 'hc-rbt';
   t.innerHTML = HCI('clock', 16) + ' '; t.append(document.createTextNode(n.body + ' \u00b7 ' + schedFmt(Date.parse(n.send_at))));
-  bar.onclick = () => openScheduleForm(cid);
+  bar.onclick = () => { showProfile(); openScheduleForm(cid); };
   const x = document.createElement('button'); x.setAttribute('aria-label', 'Cancel scheduled'); x.innerHTML = HCI('close', 16);
   x.onclick = async (e) => { e.stopPropagation(); const { error } = await sb.rpc('cancel_scheduled', { p_id: n.id }); if (error) return toast('Could not cancel: ' + error.message); toast('Cancelled'); renderSchedBar(cid); };
   bar.append(t, x);
