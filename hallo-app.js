@@ -600,12 +600,12 @@ if (!$('su-agree').checked) return err('You must agree to the disclaimer');
 const { data: free, error: fe } = await sb.rpc('is_username_available', { p_username: username });
 if (fe) return err('Could not check username. Check your connection and try again');
 if (!free) return err('This username is already taken');
-$('su-btn').disabled = true;
+$('su-btn').disabled = true; $('su-btn').classList.add('hc-spin');
 const { data, error } = await sb.auth.signUp({
 email, password: p1,
 options: { data: { username, first_name: first, last_name: last, mobile, gender } }
 });
-$('su-btn').disabled = false;
+$('su-btn').disabled = false; $('su-btn').classList.remove('hc-spin');
 if (error) return err(error.message);
 if (data.session) { await issueBackupCode(); await start(); return; }
 showSignupOtp(email);
@@ -8676,7 +8676,7 @@ document.head.appendChild(stStatus);
   const st = document.createElement('style');
   st.textContent = '.hc-spin{pointer-events:none}.hc-spin::before{content:"";display:inline-block;width:14px;height:14px;margin-right:8px;vertical-align:-2px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:hcspin .7s linear infinite}@keyframes hcspin{to{transform:rotate(360deg)}}';
   document.head.appendChild(st);
-  const SKIP = '#hc-tab-login,#hc-tab-signup,#hc-forgot,#rs-back,#hc-eye,.hc-eyebtn,#hc-start,#hc-loginBtn';
+  const SKIP = '#hc-tab-login,#hc-tab-signup,#hc-forgot,#rs-back,#hc-eye,.hc-eyebtn,#hc-start,#hc-loginBtn,#su-btn';
   const watch = (b) => {
     let t;
     const done = () => { b.classList.remove('hc-spin'); mo.disconnect(); clearTimeout(t); b.dataset.hcWasDis = ''; };
@@ -8686,7 +8686,7 @@ document.head.appendChild(stStatus);
     setTimeout(() => { if (!b.dataset.hcWasDis) done(); }, 400);
   };
   document.addEventListener('click', (e) => {
-    const b = e.target.closest('#hc-login button, #hc-signupForm button');
+    const b = e.target.closest('#hc-login button');
     if (!b || b.matches(SKIP) || b.disabled || b.classList.contains('hc-spin')) return;
     b.classList.add('hc-spin');
     watch(b);
