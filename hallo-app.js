@@ -1860,7 +1860,7 @@ o.append(im, bar, menu, cb);
 function fileHtml(m) {
 const size = m.file_size ? (m.file_size / 1048576).toFixed(1) + ' MB' : '';
 if ((m.file_type || '').startsWith('audio/')) {
-return '<div class="hc-ap"><button type="button" class="hc-ap-b" aria-label="Play audio">' + phIc('play', 18, '#fff') + '</button><div class="hc-ap-bar"><i></i></div><span class="hc-ap-t">0:00</span><button type="button" class="hc-ap-s">1x</button><audio class="hc-aud" data-mid="' + m.id + '" data-path="' + esc(m.file_path || '') + '" preload="metadata" style="display:none"></audio></div>' + trBlock(m);
+return '<div class="hc-ap"><button type="button" class="hc-ap-b" aria-label="Play audio">' + phIc('play', 18, '#fff') + '</button><div class="hc-ap-bar"><i></i></div><span class="hc-ap-t">0:00</span><button type="button" class="hc-ap-s">1x</button><audio class="hc-aud" data-mid="' + m.id + '" data-path="' + esc(m.file_path || '') + '" preload="metadata" style="display:none"></audio></div>';
 }
 if ((m.file_type || '').startsWith('video/')) {
 return '<div class="hc-vcard" data-mid="' + m.id + '" data-path="' + esc(m.file_path || '') + '" data-size="' + (Number(m.file_size) || 0) + '" data-mine="' + ((typeof me !== 'undefined' && me && m.sender_id === me.id) ? '1' : '0') + '" data-ts="' + esc(m.created_at || '') + '" data-name="' + esc(m.file_name || 'video.mp4') + '" style="position:relative;width:260px;max-width:100%;height:180px;border-radius:8px;overflow:hidden;background:#0b141a;cursor:pointer"><video class="hc-vth" muted playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover;display:block;pointer-events:none"></video><button type="button" class="hc-vbtn" aria-label="Download" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:56px;height:56px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0">' + phIc('arrow-down', 26) + '</button><span class="hc-vbadge" style="position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.55);color:#fff;font:600 11px system-ui,sans-serif;padding:3px 8px;border-radius:10px">' + size + '</span></div>';
@@ -8629,23 +8629,3 @@ function okFlash(box, text, next) {
   if (err && err.id === 'su-recovery-e') err.remove();
   sr.remove();
 })();
-
-// Voice note transcript: runs on this device only (Whisper tiny in the browser), nothing sent to the DB.
-function trBlock(m) { return /^voice-/.test(m.file_name || '') ? '<div class="hc-tr" data-mid="' + m.id + '" data-path="' + esc(m.file_path || '') + '" style="margin-top:4px"><button type="button" class="hc-tr-b" style="border:0;background:none;color:#0b5c8a;font:600 13px system-ui;cursor:pointer;padding:0">Transcript</button><div class="hc-tr-t" style="font-size:14px;margin-top:4px;white-space:pre-wrap"></div></div>' : ''; }
-var trDone = {}, trAsr = null;
-document.addEventListener('click', async function (e) {
-  const b = e.target.closest && e.target.closest('.hc-tr-b'); if (!b) return;
-  const w = b.closest('.hc-tr'), out = w.querySelector('.hc-tr-t'), mid = w.dataset.mid;
-  if (trDone[mid]) { out.textContent = trDone[mid]; return; }
-  b.disabled = true; out.textContent = 'Transcribing on this device...';
-  try {
-    const blob = await getFileBlob(mid, w.dataset.path);
-    if (!blob) throw new Error('no audio');
-    if (!trAsr) { const T = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js'); trAsr = await T.pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny'); }
-    const ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
-    const pcm = (await ctx.decodeAudioData(await blob.arrayBuffer())).getChannelData(0);
-    ctx.close();
-    const txt = String((await trAsr(pcm, { chunk_length_s: 30 })).text || '').trim() || 'No speech found';
-    trDone[mid] = txt; out.textContent = txt;
-  } catch (err) { out.textContent = 'Transcript not available on this device'; b.disabled = false; }
-});
