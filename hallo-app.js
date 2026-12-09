@@ -4918,7 +4918,7 @@ function askSecondStep(ctx) {
 return new Promise((res) => {
 const methods = [];
 if (ctx.fac) methods.push('totp');
-if ((ctx.qa || []).length >= 3) methods.push('qa');
+if ((ctx.qa || []).length >= 4) methods.push('qa');
 const names = { totp: 'Authenticator app', qa: 'Security questions' };
 const o = mfaOverlay('hc-mfagate', '<div id="g-body"></div>');
 const body = o.querySelector('#g-body');
@@ -4935,7 +4935,7 @@ if (m === 'totp') inner += '<div style="font-size:14px;color:#58647a">Enter the 
 else {
 const pool = ctx.qa.map((x, i) => i);
 for (let i = pool.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [pool[i], pool[k]] = [pool[k], pool[i]]; }
-show.picked = pool.slice(0, 3);
+show.picked = pool.slice(0, 4);
 inner += '<div style="font-size:14px;color:#58647a;margin-bottom:6px">Answer these questions.</div>' + show.picked.map((idx, n) => '<div style="text-align:left;font-size:13px;font-weight:600;margin:10px 4px 6px">' + esc(ctx.qa[idx].q) + '</div><input class="g-a" data-i="' + idx + '" autocomplete="off" style="' + inCss.replace('letter-spacing:6px;', '').replace('font-size:20px', 'font-size:16px').replace('margin:14px 0 10px', 'margin:0') + '">').join('');
 }
 inner += '<div id="g-e" style="color:#e53935;font-size:13px;min-height:18px;margin-top:8px"></div>';
@@ -4997,7 +4997,7 @@ async function qaSetup(ts) {
 const { u } = await getTS();
 return new Promise((res) => {
 const ic = mfaInputCss.replace('letter-spacing:6px;', '').replace('font-size:20px', 'font-size:15px').replace('text-align:center', 'text-align:left').replace('margin:14px 0 10px', 'margin:0');
-const o = mfaOverlay('hc-qaset', '<div style="font-weight:700;font-size:19px;margin-bottom:4px">Security questions</div><div style="font-size:13px;color:#58647a;margin-bottom:6px">Choose 4 questions and answer them. At login you will be asked 3 of them. Answers are not case-sensitive.</div>' +
+const o = mfaOverlay('hc-qaset', '<div style="font-weight:700;font-size:19px;margin-bottom:4px">Security questions</div><div style="font-size:13px;color:#58647a;margin-bottom:6px">Choose 4 questions and answer them. At login you will be asked all 4. Answers are not case-sensitive.</div>' +
 [1, 2, 3, 4].map((n) => '<div style="text-align:left;font-size:13px;font-weight:600;margin:12px 4px 6px">' + n + '. Question ' + n + '</div><select class="qa-s" style="' + ic + '"></select><input class="qa-i" autocomplete="off" placeholder="Answer" style="' + ic + ';margin-top:8px">').join('') +
 '<div id="qa-e" style="color:#e53935;font-size:13px;min-height:18px;margin-top:8px"></div><button type="button" id="qa-ok" class="hc-pbtn" style="width:100%">Save</button><button type="button" id="qa-x2" style="background:none !important;border:0;color:#58647a !important;margin-top:10px;padding:8px !important;box-shadow:none !important">Cancel</button>');
 const q = (i) => o.querySelector(i);
