@@ -1659,6 +1659,7 @@ if (!box._ancL) { box._ancL = true; box.addEventListener('load', () => { if (box
 box._ancUntil = Date.now() + 4000;
 } else box._ancUntil = 0;
 renderReplyBar();
+renderSchedBar(cid);
 hydratePhotos();
 hydrateFiles();
 hydrateLinks();
@@ -2819,6 +2820,22 @@ function schedItem(text, at, sub, onCancel) {
   if (onCancel) { const k = document.createElement('button'); k.type = 'button'; k.title = 'Cancel'; k.innerHTML = HCI('trash', 18); k.style.cssText = 'border:0;background:none;cursor:pointer;color:#d33;padding:4px'; k.onclick = onCancel; r.append(k); }
   return r;
 }
+// Pinned strip above messages: next pending scheduled message in this chat. Tap opens the form; x cancels it.
+async function renderSchedBar(cid) {
+  let bar = document.getElementById('hc-schbar');
+  if (!bar) { bar = document.createElement('div'); bar.id = 'hc-schbar'; const mw = document.getElementById('hc-msgs'); if (mw) mw.before(bar); }
+  bar.style.display = 'none'; bar.textContent = '';
+  const { data } = await sb.from('scheduled_messages').select('id,body,send_at').eq('conversation_id', cid).eq('status', 'pending').order('send_at').limit(1);
+  const n = data && data[0];
+  if (!n || cid !== openCid) return;
+  bar.style.display = 'flex';
+  const t = document.createElement('span'); t.className = 'hc-rbt';
+  t.innerHTML = HCI('clock', 16) + ' '; t.append(document.createTextNode(n.body + ' \u00b7 ' + schedFmt(Date.parse(n.send_at))));
+  bar.onclick = () => openScheduleForm(cid);
+  const x = document.createElement('button'); x.setAttribute('aria-label', 'Cancel scheduled'); x.innerHTML = HCI('close', 16);
+  x.onclick = async (e) => { e.stopPropagation(); const { error } = await sb.rpc('cancel_scheduled', { p_id: n.id }); if (error) return toast('Could not cancel: ' + error.message); toast('Cancelled'); renderSchedBar(cid); };
+  bar.append(t, x);
+}
 async function renderSched(cid, c) {
   const pl = c.querySelector('.sch-pend'), sl = c.querySelector('.sch-sent');
   const { data, error } = await sb.from('scheduled_messages').select('id,body,send_at').eq('conversation_id', cid).eq('status', 'pending').order('send_at');
@@ -2844,7 +2861,7 @@ async function openScheduleForm(cid) {
   const hd = document.createElement('div'); hd.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:10px';
   hd.innerHTML = '<b style="font-size:17px;color:#111">Scheduled messages</b>';
   const x = document.createElement('button'); x.type = 'button'; x.innerHTML = HCI('close', 18); x.style.cssText = 'border:0;background:none;cursor:pointer;padding:4px';
-  x.onclick = () => o.remove(); hd.append(x);
+  x.onclick = () => { o.remove(); renderSchedBar(cid); }; hd.append(x);
   const ta = document.createElement('textarea'); ta.rows = 3; ta.maxLength = 4000; ta.placeholder = 'Message'; ta.value = ($('hc-input').value || '').trim();
   ta.style.cssText = 'width:100%;box-sizing:border-box;border:1px solid #d8e0e6;border-radius:12px;padding:10px;font:inherit;resize:none';
   const d0 = new Date(Date.now() + 3600000), pad = (n) => String(n).padStart(2, '0');
@@ -2863,7 +2880,7 @@ async function openScheduleForm(cid) {
     const { data, error } = await sb.rpc('schedule_message', { p_conv: cid, p_body: body, p_send_at: new Date(at).toISOString() });
     go.disabled = false;
     if (error) return toast('Could not schedule: ' + error.message);
-    ta.value = ''; toast('Scheduled for ' + schedFmt(at)); renderSched(cid, c);
+    ta.value = ''; toast('Scheduled for ' + schedFmt(at)); renderSched(cid, c); renderSchedBar(cid);
   };
   const h1 = document.createElement('div'); h1.textContent = 'Pending'; h1.style.cssText = 'font-weight:700;color:#223;margin:14px 0 2px';
   const pl = document.createElement('div'); pl.className = 'sch-pend';
@@ -6571,10 +6588,10 @@ setTimeout(() => { if (typingFor && Date.now() - typingFor >= 2900) { typingFor 
 const st = document.createElement('style');
 st.textContent = '.hc-q{border-left:3px solid #7aa;padding:4px 8px;margin-bottom:4px;font-size:13px;opacity:.8;background:rgba(0,0,0,.05);border-radius:6px}' +
 '#hc-msgs .hc-b:has(.hc-rx){position:relative;overflow:visible!important}#hc-msgs .hc-msgrow:has(.hc-rx){margin-bottom:18px}.hc-rx{position:absolute;bottom:-14px;right:10px;margin:0;z-index:2;font-size:13px;line-height:1.4;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);display:inline-block;padding:1px 7px;border-radius:12px}.hc-b:not(.me) .hc-rx{right:auto;left:10px}body.hc-dark .hc-rx{background:#202c33;color:#fff}' +
-'#hc-replybar{display:none;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;background:#eef;font-size:13px}' +
-'body.hc-dark #hc-replybar{background:#202c33;color:#e9edef}' +
+'#hc-replybar,#hc-schbar{display:none;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;background:#eef;font-size:13px}' +
+'body.hc-dark #hc-replybar,body.hc-dark #hc-schbar{background:#202c33;color:#e9edef}' +
 'body.hc-dark #hc-replybar button{color:#e9edef}' +
-'#hc-replybar button{border:none;background:none;font-size:16px;cursor:pointer}.hc-rbt{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}' +
+'#hc-replybar button,#hc-schbar button{border:none;background:none;font-size:16px;cursor:pointer}.hc-rbt{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}' +
 '#hc-act{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center}' +
 '.hc-sheet{background:#fff;color:#111;width:100%;max-width:480px;border-radius:16px 16px 0 0;padding:12px;display:flex;flex-direction:column;gap:6px}' +
 '.hc-erow{display:flex;justify-content:space-around;font-size:26px;padding-bottom:6px}.hc-erow button{background:none;border:none;cursor:pointer}' +
