@@ -387,7 +387,7 @@ const del = async (store, key) => {
 if (useN(store)) { try { if (AndroidApp.dbDelete(store, String(key))) return; } catch (e) {} nFail(); }
 return run(store, 'readwrite', (s) => s.delete(key));
 };
-const HCI_N = {back:'arrow-left',down:'download-simple',fwd:'share-fat',more:'dots-three-vertical',play:'play',pause:'pause',send:'paper-plane-right',stop:'stop',retry:'arrow-counter-clockwise',close:'x',clock:'clock',pin:'push-pin',eye:'eye',lock:'lock',eyeoff:'eye-slash',trash:'trash',sweep:'broom',block:'prohibit',bell:'bell',pushpin:'push-pin',video:'video-camera',image:'image',doc:'file-text',check:'check'};
+const HCI_N = {back:'caret-left',down:'download-simple',fwd:'share-fat',more:'dots-three-vertical',play:'play',pause:'pause',send:'paper-plane-right',stop:'stop',retry:'arrow-counter-clockwise',close:'x',clock:'clock',pin:'push-pin',eye:'eye',lock:'lock',eyeoff:'eye-slash',trash:'trash',sweep:'broom',block:'prohibit',bell:'bell',pushpin:'push-pin',video:'video-camera',image:'image',doc:'file-text',check:'check'};
 const HCI = (n, s) => phIc(HCI_N[n], s || 20);
 const getAll = async (store) => {
 if (useN(store)) { try { return JSON.parse(AndroidApp.dbGetAll(store)); } catch (e) { nFail(); } }
@@ -1178,7 +1178,7 @@ o.style.background = 'var(--lbg)';
 const st = document.createElement('style');
 st.textContent = '#hc-locsheet{--lbg:#e9eefb;--lcard:#fff;--link:#14202b;--lmut:#6a7686;--lac:var(--hc-ac,#1ca7e8)}body.hc-dark #hc-locsheet{--lbg:#111b21;--lcard:#202c33;--link:#e9edef;--lmut:#8696a0}' +
 '#hc-locsheet .lh{display:flex;align-items:center;gap:12px;background:var(--lac);color:#fff;padding:12px 14px;font-weight:700;font-size:19px;border-radius:0 0 26px 26px;box-shadow:0 10px 22px rgba(0,0,0,.2),inset 0 -5px 10px rgba(0,0,0,.14),inset 0 5px 10px rgba(255,255,255,.3);position:relative;z-index:3}' +
-'#hc-lx{width:40px;height:40px;min-width:40px;border-radius:50%;border:0;background:rgba(255,255,255,.22);box-shadow:inset 0 1px 2px rgba(255,255,255,.4),0 3px 8px rgba(0,60,100,.25);cursor:pointer;position:relative;padding:0}#hc-lx::before{content:"";position:absolute;left:16px;top:14px;width:11px;height:11px;border-left:2.5px solid #fff;border-bottom:2.5px solid #fff;transform:rotate(45deg)}' +
+'#hc-lx{width:40px;height:40px;min-width:40px;border-radius:50%;border:0;background:none;box-shadow:none;cursor:pointer;position:relative;padding:0}#hc-lx::before{content:"";position:absolute;left:16px;top:14px;width:11px;height:11px;border-left:2.5px solid #fff;border-bottom:2.5px solid #fff;transform:rotate(45deg)}' +
 '#hc-lmapw{flex:0 0 42%;position:relative;margin:-14px 0 0;z-index:1;overflow:hidden}#hc-lmap{position:absolute;inset:0;background:#dfe6f3;display:flex;align-items:center;justify-content:center;color:#58626b;font-size:15px;text-align:center;padding:20px;transition:opacity .3s}' +
 '#hc-lloc{position:absolute;top:26px;right:14px;width:46px;height:46px;border-radius:50%;border:0;background:linear-gradient(145deg,#fff,#d9e3f8);color:var(--lac);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:5px 5px 12px rgba(0,0,0,.3),-2px -2px 6px rgba(255,255,255,.5),inset 0 -3px 6px rgba(120,134,175,.3);z-index:2}#hc-lloc:active{transform:scale(.92)}' +
 '#hc-lmain,#hc-llivep{flex:1;overflow:auto;padding:12px 0 18px;animation:hcRise .3s ease}#hc-llivep{display:none;padding:18px 16px;background:var(--lcard);border-radius:26px 26px 0 0;box-shadow:0 -10px 24px rgba(60,72,110,.2);margin-top:-18px;position:relative;z-index:2;flex:1}' +
@@ -1278,7 +1278,7 @@ function editContact(u, done) {
   o.style.cssText = 'position:fixed;inset:0;z-index:100001;background:#f4f6f8;overflow:auto;font:15px/1.4 system-ui,-apple-system,sans-serif;color:#111';
   const head = document.createElement('div');
   head.style.cssText = 'display:flex;align-items:center;gap:16px;padding:12px 14px;background:var(--hc-ac,#1ca7e8);color:#fff;font-weight:600;font-size:18px';
-  head.innerHTML = '<button type="button" aria-label="Back" style="display:inline-flex;border:0;background:transparent;padding:6px;cursor:pointer">' + phIc('arrow-left', 22, '#fff') + '</button><span>Edit contact</span>';
+  head.innerHTML = '<button type="button" aria-label="Back" style="display:inline-flex;border:0;background:transparent;padding:6px;cursor:pointer">' + phIc('caret-left', 22, '#fff') + '</button><span>Edit contact</span>';
   head.firstChild.onclick = () => o.remove();
   const body = document.createElement('div'); body.style.cssText = 'max-width:520px;margin:0 auto;padding:22px 0 28px';
   const rn = u.display_name || u.username || 'Contact';
@@ -1343,7 +1343,7 @@ function paintStrip() {
 function addViewRows() {
 if (openCid) return;
 const box = $('hc-convs');
-if (hidView) { box.insertAdjacentHTML('afterbegin', '<div class="hc-hidhead"><button type="button" class="hc-hh-back" aria-label="Back">&#8592;</button><span>Hidden chats</span><button type="button" class="hc-hh-menu" aria-label="Menu">' + phIc('dots-three-vertical', 22) + '</button></div>');
+if (hidView) { box.insertAdjacentHTML('afterbegin', '<div class="hc-hidhead"><button type="button" class="hc-hh-back" aria-label="Back">' + phIc('caret-left', 22) + '</button><span>Hidden chats</span><button type="button" class="hc-hh-menu" aria-label="Menu">' + phIc('dots-three-vertical', 22) + '</button></div>');
 box.querySelector('.hc-hh-back').onclick = () => { hidView = false; renderList(); };
 box.querySelector('.hc-hh-menu').onclick = (e) => { e.stopPropagation(); hidMenu(e.currentTarget); };
 return; }
@@ -1437,7 +1437,7 @@ function drawChips() {
   nc.onclick = () => {
     const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:100600;background:#e9edfb;display:flex;flex-direction:column;font-family:Poppins,system-ui,sans-serif;color:#111';
     const hd = document.createElement('div'); hd.className = 'hc-top'; hd.style.cssText = 'display:flex;align-items:center;gap:12px;padding:0 14px;min-height:56px;background:var(--hc-ac,#1ca7e8);color:#fff;font-size:18px;font-weight:700;flex:0 0 auto';
-    const bk = document.createElement('button'); bk.type = 'button'; bk.innerHTML = phIc('caret-left', 22, '#fff'); bk.setAttribute('aria-label', 'Back'); bk.style.cssText = 'background:rgba(255,255,255,.22);border:none;width:36px;height:36px;border-radius:50%;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:none'; bk.onclick = () => o.remove();
+    const bk = document.createElement('button'); bk.type = 'button'; bk.innerHTML = phIc('caret-left', 22, '#fff'); bk.setAttribute('aria-label', 'Back'); bk.style.cssText = 'background:none;border:none;cursor:pointer;padding:4px;display:flex;align-items:center;justify-content:center;box-shadow:none'; bk.onclick = () => o.remove();
     const ti = document.createElement('span'); ti.textContent = 'New chat'; hd.append(bk, ti);
     const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 40; inp.placeholder = 'Search username'; inp.autocomplete = 'off'; inp.style.cssText = 'margin:14px;border:0;border-radius:999px;padding:12px 18px;font-size:15px;background:#f4f6fd;color:#111;outline:0;box-shadow:inset 4px 4px 9px rgba(120,134,175,.3),inset -4px -4px 9px rgba(255,255,255,.9);flex:0 0 auto';
     const box = document.createElement('div'); box.style.cssText = 'flex:1;overflow:auto;padding-bottom:20px';
@@ -1834,7 +1834,7 @@ toast('Share is not supported here');
 } catch (e) { toast('Could not share. Try again'); }
 };
 const ttlEl = () => { const c = convs.find((x) => x.id === openCid); const d = document.createElement('div'); d.style.cssText = 'flex:1;min-width:0;display:flex;flex-direction:column;color:#fff;line-height:1.2;'; const nm = document.createElement('b'); nm.textContent = c && c.other ? (c.other.display_name || c.other.username || '') : ''; nm.style.cssText = 'font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'; const tm = document.createElement('small'); tm.textContent = m && m.created_at ? timeStr(m.created_at) : ''; tm.style.cssText = 'font-size:12px;opacity:.85;'; d.append(nm, tm); return d; };
-bar.append(btn(phIc('arrow-left', 24, '#fff'), () => history.back()), ttlEl(),
+bar.append(btn(phIc('caret-left', 22, '#fff'), () => history.back()), ttlEl(),
 btn(phIc('download-simple', 24, '#fff'), async () => { try { const b = await (await fetch(src)).blob(); await saveBlob(b, 'photo-' + Date.now() + '.jpg'); } catch (e) { toast('Download failed. Check your internet and try again'); } }),
 btn(phIc('share-fat', 24, '#fff'), () => pickForward(m)),
 btn(phIc('dots-three-vertical', 24, '#fff'), () => { menu.style.display = menu.style.display === 'none' ? 'block' : 'none'; })
@@ -1930,7 +1930,7 @@ tb.append(t1, t2);
 const dl = mk(IB, 'down', 'Download');
 const fw = mk(IB, 'fwd', 'Forward');
 const more = mk(IB, 'more', 'More');
-back.innerHTML = phIc('arrow-left', 24, '#fff'); dl.innerHTML = phIc('download-simple', 24, '#fff'); fw.innerHTML = phIc('share-fat', 24, '#fff'); more.innerHTML = phIc('dots-three-vertical', 24, '#fff'); top.append(back, tb, dl, fw, more);
+back.innerHTML = phIc('caret-left', 22, '#fff'); dl.innerHTML = phIc('download-simple', 24, '#fff'); fw.innerHTML = phIc('share-fat', 24, '#fff'); more.innerHTML = phIc('dots-three-vertical', 24, '#fff'); top.append(back, tb, dl, fw, more);
 const stage = document.createElement('div'); stage.style.cssText = 'position:relative;flex:1;min-height:0;background:#000';
 const vd = document.createElement('video');
 vd.src = url; vd.autoplay = true; vd.playsInline = true; vd.controls = false;
@@ -3142,7 +3142,7 @@ return p;
 }
 async function openGroupInfo(cid) {
 document.getElementById('hc-ginfo')?.remove();
-const BACK = phIc('caret-left', 20, '#fff');
+const BACK = phIc('caret-left', 22, '#fff');
 const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
 const o = mk('div', 'position:fixed;inset:0;z-index:100006;background:#e9f6fd;overflow:auto;font-family:Poppins,system-ui,sans-serif;color:#1d2330;');
 o.id = 'hc-ginfo';
@@ -3770,7 +3770,7 @@ let bk = Number(flag('hc-bstyle') || 2);
 const o = document.createElement('div');
 o.id = 'hc-themeprev';
 o.style.cssText = 'position:fixed;inset:0;z-index:100010;display:flex;flex-direction:column;font-family:Poppins,system-ui,sans-serif;background:#fff';
-o.innerHTML = '<div id="tp-h" style="display:flex;align-items:center;gap:10px;padding:12px 14px;color:#fff;font-weight:700;font-size:18px"><button type="button" id="tp-x" style="background:none;border:0;color:#fff;font-size:24px;line-height:1;padding:0 6px;cursor:pointer">' + phIc('arrow-left', 24) + '</button>Chat theme</div>' +
+o.innerHTML = '<div id="tp-h" style="display:flex;align-items:center;gap:10px;padding:12px 14px;color:#fff;font-weight:700;font-size:18px"><button type="button" id="tp-x" style="background:none;border:0;color:#fff;font-size:24px;line-height:1;padding:0 6px;cursor:pointer">' + phIc('caret-left', 22) + '</button>Chat theme</div>' +
 '<div id="tp-b" style="flex:1;padding:14px;display:flex;flex-direction:column;gap:10px;justify-content:flex-start;overflow:hidden"></div>' +
 '<div id="tp-in" style="margin:0 12px 10px;padding:12px 16px;border-radius:999px;background:#fff;color:#8a949c;box-shadow:0 1px 4px rgba(0,0,0,.15);font-size:14px">Type a message</div>' +
 '<div style="padding:12px 14px 18px;background:#fff;box-shadow:0 -6px 18px rgba(0,0,0,.12)"><div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><button type="button" id="tp-p" style="width:46px;height:46px;border:0;border-radius:50%;font-size:22px;color:#fff;cursor:pointer">‹</button><div id="tp-n" style="flex:1;text-align:center;font-weight:700;font-size:16px;color:#223"></div><button type="button" id="tp-nx" style="width:46px;height:46px;border:0;border-radius:50%;font-size:22px;color:#fff;cursor:pointer">›</button></div>' +
@@ -4102,7 +4102,7 @@ const sBody = () => field('div', { className: 'hc-sbody' });
 const hcOffline = (title, back) => { sPanel.innerHTML = ''; sPanel.appendChild(sHead(title, back)); const b = sBody(); b.appendChild(pnote('No internet connection')); sPanel.appendChild(b); };
 const sHead = (title, back) => {
 const h = field('div', { className: 'hc-sh' });
-const b = field('button', { innerHTML: phIc('arrow-left', 22) });
+const b = field('button', { innerHTML: phIc('caret-left', 22) });
 b.onclick = back;
 h.append(b, field('span', { textContent: title }));
 return h;
@@ -5409,7 +5409,7 @@ document.head.appendChild(st);
 const ov = field('div', { id: 'hc-scan', style: 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:100200;background:#0b1a24;display:flex;flex-direction:column;color:#fff;font-family:inherit' });
 const top = field('div', { style: 'display:flex;align-items:center;gap:14px;padding:14px 16px;font-size:20px;font-weight:500' });
 const back = field('button', { type: 'button', style: 'background:none;border:0;color:#fff;font-size:26px;line-height:1;padding:4px 8px;cursor:pointer' });
-back.innerHTML = '&larr;'; back.setAttribute('aria-label', 'Back');
+back.innerHTML = phIc('caret-left', 22, '#fff'); back.setAttribute('aria-label', 'Back');
 top.append(back, field('span', { textContent: 'Scan QR code' }));
 const sub = field('div', { style: 'padding:6px 22px 16px;text-align:center;font-size:16px;line-height:1.5;color:#b8cddb' });
 sub.innerHTML = 'On your computer open<br><b style="color:#4fc8ff;font-size:19px">hallo.dreamsuhani.xyz</b><br>and scan the QR code shown there.';
@@ -5485,8 +5485,8 @@ o.style.cssText = 'position:fixed;inset:0;z-index:100005;background:#e9f6fd;disp
 const h = document.createElement('div');
 h.style.cssText = 'display:flex;align-items:center;gap:10px;background:var(--hc-ac,#1ca7e8);color:#fff;padding:12px 16px;font-weight:700;font-size:17px;';
 const bk = document.createElement('button');
-bk.innerHTML = phIc('arrow-left', 24);
-bk.style.cssText = 'background:rgba(255,255,255,.22);border:none;color:#fff;width:36px;height:36px;border-radius:50%;font-size:18px;cursor:pointer;padding:0;flex:0 0 auto;';
+bk.innerHTML = phIc('caret-left', 22);
+bk.style.cssText = 'background:none;border:none;color:#fff;cursor:pointer;padding:4px;display:flex;flex:0 0 auto;';
 bk.onclick = () => o.remove();
 const ttl = document.createElement('span');
 ttl.textContent = 'Starred messages';
@@ -5524,8 +5524,8 @@ const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) 
 const o = mk('div', 'position:fixed;inset:0;z-index:100005;background:#e9f6fd;display:flex;flex-direction:column;font-family:Poppins,system-ui,sans-serif;');
 o.id = 'hc-newgrp';
 const h = mk('div', 'display:flex;align-items:center;gap:10px;background:var(--hc-ac,#1ca7e8);color:#fff;padding:12px 16px;font-weight:700;font-size:17px;box-shadow:0 4px 12px rgba(0,60,100,.25);');
-const bk = mk('button', 'background:rgba(255,255,255,.22);border:none;color:#fff;width:36px;height:36px;border-radius:50%;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;flex:0 0 auto;');
-bk.innerHTML = phIc('caret-left', 20, '#fff');
+const bk = mk('button', 'background:none;border:none;color:#fff;cursor:pointer;padding:4px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;');
+bk.innerHTML = phIc('caret-left', 22, '#fff');
 bk.onclick = () => o.remove();
 const ttl = mk('span', '', 'New group');
 h.append(bk, ttl);
@@ -5619,7 +5619,7 @@ o.style.cssText = 'position:fixed;inset:0;z-index:100300;background:#fff;color:#
 const head = document.createElement('div'); head.style.cssText = 'display:flex;align-items:center;gap:12px;padding:12px;background:var(--hc-ac,#1ca7e8);color:#fff';
 const bk = document.createElement('button'); bk.type = 'button'; bk.setAttribute('aria-label', 'Back');
 bk.style.cssText = 'background:none;border:0;padding:4px;display:flex';
-bk.innerHTML = phIc('arrow-left', 24, '#fff');
+bk.innerHTML = phIc('caret-left', 22, '#fff');
 const tt = document.createElement('div'); tt.style.cssText = 'display:flex;flex-direction:column;line-height:1.2';
 const t1 = document.createElement('b'); t1.textContent = 'Forward to...'; t1.style.fontSize = '17px';
 const t2 = document.createElement('span'); t2.style.cssText = 'font-size:12px;opacity:.85'; t2.textContent = 'Select up to 5 chats';
@@ -5860,7 +5860,7 @@ function gOpen(gid, type) {
   if (!openCid || !openOther || openOther.is_group) { toast('Games work in one-to-one chats'); return null; }
   gClose();
   const el = h('<div id="hc-gpanel"><div class="gh"><button type="button" class="gp-back" aria-label="Back"></button><span></span><button type="button" class="gp-help" aria-label="How to play"></button></div><div class="gb"></div></div>');
-  el.querySelector('.gp-back').innerHTML = phIc('arrow-left', 22, '#fff'); el.querySelector('.gp-help').innerHTML = phIc('question', 22, '#fff');
+  el.querySelector('.gp-back').innerHTML = phIc('caret-left', 22, '#fff'); el.querySelector('.gp-help').innerHTML = phIc('question', 22, '#fff');
   P = { el, cid: openCid, gid, type, tk: 0, busy: false, drawn: false, help: false, body: el.querySelector('.gb'), title: el.querySelector('span'), helpBtn: el.querySelector('.gp-help') };
   el.querySelector('.gp-back').onclick = gClose;
   el.querySelector('.gp-help').onclick = () => { P.help = !P.help; P.drawn = false; gDraw(); };
@@ -5987,7 +5987,7 @@ if (u) el.src = u;
 });
 const upd = () => { cnt.textContent = (Math.round(track.scrollLeft / Math.max(1, track.clientWidth)) + 1) + " / " + items.length; };
 track.addEventListener("scroll", upd); upd();
-const top = document.createElement("div"); top.style.cssText = "position:absolute;top:0;left:0;right:0;height:60px;display:flex;align-items:center;gap:10px;padding:0 12px;background:linear-gradient(180deg,rgba(0,0,0,.65),rgba(0,0,0,0));z-index:3;box-sizing:border-box"; const bk = document.createElement("button"); bk.type = "button"; bk.setAttribute("aria-label", "Back"); bk.style.cssText = "width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.2);flex:0 0 auto;display:flex;align-items:center;justify-content:center;cursor:pointer"; bk.innerHTML = phIc('arrow-left', 22, '#fff'); bk.onclick = () => history.back(); const tt = document.createElement("div"); tt.style.cssText = "min-width:0;flex:1;line-height:1.25"; const t1 = document.createElement("div"); t1.style.cssText = "font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"; t1.textContent = meta.n || ""; const t2 = document.createElement("div"); t2.style.cssText = "font-size:12px;opacity:.85"; t2.textContent = meta.t || ""; tt.append(t1, t2); const dl = document.createElement("button"); dl.type = "button"; dl.setAttribute("aria-label", "Download"); dl.style.cssText = "width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.2);flex:0 0 auto;display:flex;align-items:center;justify-content:center;cursor:pointer"; dl.innerHTML = phIc('download-simple', 22, '#fff'); dl.onclick = async () => { const k = Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); const b = await getOne("blobs", mid + "_" + k); if (b) saveBlob(b, "photo-" + (k + 1) + ".jpg"); else toast("Open again after it loads to download"); }; const mb = document.createElement("button"); mb.type = "button"; mb.setAttribute("aria-label", "More"); mb.style.cssText = "width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.2);flex:0 0 auto;display:flex;align-items:center;justify-content:center;cursor:pointer"; mb.innerHTML = phIc('dots-three-vertical', 22, '#fff'); const menu = document.createElement("div"); menu.style.cssText = "display:none;position:absolute;top:58px;right:12px;background:#fff;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.25);overflow:hidden;z-index:4"; const del = document.createElement("button"); del.type = "button"; del.textContent = "Delete for me"; del.style.cssText = "display:block;padding:12px 18px;border:0;background:#fff;color:#d32f2f;font:600 15px Poppins,system-ui,sans-serif;cursor:pointer;white-space:nowrap"; mb.onclick = () => { menu.style.display = menu.style.display === "none" ? "block" : "none"; }; del.onclick = () => { const set = hiddenSet(); set.add(mid); try { localStorage.setItem("hc-hidden", JSON.stringify([...set])); } catch (e) {} ov.remove(); if (openCid) renderMessages(openCid); toast("Deleted for you"); }; menu.append(del); top.append(bk, tt, cnt, dl, mb, menu); const bot = document.createElement("div"); bot.style.cssText = "position:absolute;left:0;right:0;bottom:0;display:flex;align-items:flex-end;gap:10px;padding:10px 14px;background:linear-gradient(0deg,rgba(0,0,0,.65),rgba(0,0,0,0));z-index:3;box-sizing:border-box"; cap.style.cssText = "flex:1;min-width:0;color:#fff;padding:0;word-break:break-word"; const fw = document.createElement("button"); fw.type = "button"; fw.setAttribute("aria-label", "Forward"); fw.style.cssText = "width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.2);flex:0 0 auto;display:flex;align-items:center;justify-content:center;cursor:pointer"; fw.innerHTML = phIc('share-fat', 22, '#fff'); fw.onclick = () => getOne("messages", mid).then((mm) => { if (mm) pickForward(mm); }); bot.append(cap, fw); ov.append(track, top, bot); document.body.appendChild(ov);
+const top = document.createElement("div"); top.style.cssText = "position:absolute;top:0;left:0;right:0;height:60px;display:flex;align-items:center;gap:10px;padding:0 12px;background:linear-gradient(180deg,rgba(0,0,0,.65),rgba(0,0,0,0));z-index:3;box-sizing:border-box"; const bk = document.createElement("button"); bk.type = "button"; bk.setAttribute("aria-label", "Back"); bk.style.cssText = "width:40px;height:40px;border-radius:50%;border:0;background:none;flex:0 0 auto;display:flex;align-items:center;justify-content:center;cursor:pointer"; bk.innerHTML = phIc('caret-left', 22, '#fff'); bk.onclick = () => history.back(); const tt = document.createElement("div"); tt.style.cssText = "min-width:0;flex:1;line-height:1.25"; const t1 = document.createElement("div"); t1.style.cssText = "font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"; t1.textContent = meta.n || ""; const t2 = document.createElement("div"); t2.style.cssText = "font-size:12px;opacity:.85"; t2.textContent = meta.t || ""; tt.append(t1, t2); const dl = document.createElement("button"); dl.type = "button"; dl.setAttribute("aria-label", "Download"); dl.style.cssText = "width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.2);flex:0 0 auto;display:flex;align-items:center;justify-content:center;cursor:pointer"; dl.innerHTML = phIc('download-simple', 22, '#fff'); dl.onclick = async () => { const k = Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); const b = await getOne("blobs", mid + "_" + k); if (b) saveBlob(b, "photo-" + (k + 1) + ".jpg"); else toast("Open again after it loads to download"); }; const mb = document.createElement("button"); mb.type = "button"; mb.setAttribute("aria-label", "More"); mb.style.cssText = "width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.2);flex:0 0 auto;display:flex;align-items:center;justify-content:center;cursor:pointer"; mb.innerHTML = phIc('dots-three-vertical', 22, '#fff'); const menu = document.createElement("div"); menu.style.cssText = "display:none;position:absolute;top:58px;right:12px;background:#fff;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.25);overflow:hidden;z-index:4"; const del = document.createElement("button"); del.type = "button"; del.textContent = "Delete for me"; del.style.cssText = "display:block;padding:12px 18px;border:0;background:#fff;color:#d32f2f;font:600 15px Poppins,system-ui,sans-serif;cursor:pointer;white-space:nowrap"; mb.onclick = () => { menu.style.display = menu.style.display === "none" ? "block" : "none"; }; del.onclick = () => { const set = hiddenSet(); set.add(mid); try { localStorage.setItem("hc-hidden", JSON.stringify([...set])); } catch (e) {} ov.remove(); if (openCid) renderMessages(openCid); toast("Deleted for you"); }; menu.append(del); top.append(bk, tt, cnt, dl, mb, menu); const bot = document.createElement("div"); bot.style.cssText = "position:absolute;left:0;right:0;bottom:0;display:flex;align-items:flex-end;gap:10px;padding:10px 14px;background:linear-gradient(0deg,rgba(0,0,0,.65),rgba(0,0,0,0));z-index:3;box-sizing:border-box"; cap.style.cssText = "flex:1;min-width:0;color:#fff;padding:0;word-break:break-word"; const fw = document.createElement("button"); fw.type = "button"; fw.setAttribute("aria-label", "Forward"); fw.style.cssText = "width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.2);flex:0 0 auto;display:flex;align-items:center;justify-content:center;cursor:pointer"; fw.innerHTML = phIc('share-fat', 22, '#fff'); fw.onclick = () => getOne("messages", mid).then((mm) => { if (mm) pickForward(mm); }); bot.append(cap, fw); ov.append(track, top, bot); document.body.appendChild(ov);
 }
 document.addEventListener("click", (e) => { const a = e.target.closest && e.target.closest(".hc-album"); if (!a) return; e.preventDefault(); e.stopPropagation(); const b = a.closest(".hc-b"); if (b && b.dataset.mid) openAlbum(b.dataset.mid, { n: (b.querySelector(".hc-snd") || {}).textContent, t: (b.querySelector(".hc-t") || {}).textContent }); }, true);
 function showMultiPreview(files) {
@@ -8196,7 +8196,7 @@ const openPick = window.hcOpenPick = () => {
   top.style.cssText = 'display:flex;align-items:center;gap:12px;padding:12px 14px;background:' + ACC + ';color:#fff;';
   const back = document.createElement('button');
   back.type = 'button';
-  back.innerHTML = phIc('arrow-left', 24);
+  back.innerHTML = phIc('caret-left', 22);
   back.style.cssText = 'background:none;border:0;color:inherit;display:flex;align-items:center;padding:0 4px;cursor:pointer;';
   back.onclick = () => wrap.remove();
   const ttl = document.createElement('div');
@@ -8401,7 +8401,7 @@ sOwnerId = ownerId; sIdx = 0;
 const v = $('hc-sviewer');
 v.innerHTML = `<div class="hc-vwrap">
 <div class="hc-vbars" id="hc-vbars"></div>
-<div class="hc-vhead"><button type="button" id="hc-vback" aria-label="Back">${phIc('arrow-left', 22)}</button><div class="hc-vwho"><span id="hc-vname"></span></div><span class="hc-vsp"></span><button type="button" id="hc-vdel" class="hc-hide">${phIc('trash', 17)}</button><button type="button" id="hc-vdl" class="hc-hide" aria-label="Download">${phIc('download-simple', 20)}</button><button type="button" id="hc-vclose" aria-label="Close">${phIc('x', 20)}</button></div>
+<div class="hc-vhead"><button type="button" id="hc-vback" aria-label="Back">${phIc('caret-left', 22)}</button><div class="hc-vwho"><span id="hc-vname"></span></div><span class="hc-vsp"></span><button type="button" id="hc-vdel" class="hc-hide">${phIc('trash', 17)}</button><button type="button" id="hc-vdl" class="hc-hide" aria-label="Download">${phIc('download-simple', 20)}</button><button type="button" id="hc-vclose" aria-label="Close">${phIc('x', 20)}</button></div>
 <div class="hc-vstage" id="hc-vstage"></div>
 <div class="hc-vtap"><div id="hc-vprev"></div><div id="hc-vnext"></div></div>
 <div class="hc-vfoot" id="hc-vfoot"></div>
