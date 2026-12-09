@@ -200,7 +200,7 @@ t.textContent = msg;
 t.style.cssText = 'font-size:16px;color:#111;line-height:1.4;margin-bottom:18px;word-break:break-word';
 const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:10px';
 const mk = (label, bg, col, v) => { const b = document.createElement('button'); b.textContent = label; b.style.cssText = 'flex:1;border:0;border-radius:999px;padding:12px;font-size:15px;font-weight:700;cursor:pointer;background:' + bg + ';color:' + col; b.onclick = () => { o.remove(); res(v); }; return b; };
-row.append(mk('Cancel', '#eef3f6', '#334', false), mk(okLabel || 'OK', danger ? '#e53935' : '#3b82f6', '#fff', true));
+row.append(mk('Cancel', '#e8f3ff', '#3b82f6', false), mk(okLabel || 'OK', danger ? '#e53935' : '#3b82f6', '#fff', true));
 c.append(t, row); o.appendChild(c); document.body.appendChild(o);
 });
 }
@@ -210,7 +210,7 @@ const o = document.createElement('div');
 o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100020;display:flex;align-items:center;justify-content:center;padding:20px';
 const c = document.createElement('div');
 c.style.cssText = 'background:#eef3fb;border-radius:24px;padding:16px 8px 8px;max-width:320px;width:100%;box-shadow:10px 14px 30px rgba(60,72,110,.32),-4px -4px 12px rgba(255,255,255,.7);font-family:Poppins,system-ui,sans-serif';
-const t = document.createElement('div'); t.textContent = title; t.style.cssText = 'font-size:17px;font-weight:700;color:#1d2330;margin:0 10px 8px;text-align:center';
+const t = document.createElement('div'); t.textContent = title; t.style.cssText = 'font-size:17px;font-weight:700;color:#3b82f6;margin:0 10px 8px;text-align:center';
 c.appendChild(t);
 const icOf = (l, v) => /^off$/i.test(l) ? 'prohibit' : /day|week|month/i.test(l) ? 'clock' : /^rename/i.test(l) ? 'pencil-simple' : /add or remove/i.test(l) ? 'plus-circle' : /^(delete|remove)/i.test(l) ? 'trash' : /gallery|photo/i.test(l) ? 'image' : /html|text|json/i.test(l) ? 'file-text' : String(v).charAt(0) === '#' ? 'palette' : 'image';
 const row = (ic, label, col, fn) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = phIc(ic, 22, col) + '<span style="flex:1;text-align:left">' + esc(label) + '</span>'; b.style.cssText = 'display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:12px 14px;font-size:15px;font-weight:600;cursor:pointer;color:' + col; b.onclick = fn; return b; };
@@ -220,7 +220,7 @@ const b = row(icOf(label, val), label, col, () => { o.remove(); res(val); });
 if (on) b.insertAdjacentHTML('beforeend', phIc('check', 20, '#3b82f6'));
 c.appendChild(b);
 }
-c.appendChild(row('x', 'Cancel', '#58626b', () => { o.remove(); res(undefined); }));
+{ const cb = row('x', 'Cancel', '#3b82f6', () => { o.remove(); res(undefined); }); cb.style.cssText += 'justify-content:center;width:auto;margin:8px auto 4px;padding:10px 28px;border-radius:999px;background:#e8f3ff;box-shadow:4px 4px 10px rgba(120,134,175,.28),-3px -3px 8px rgba(255,255,255,.9)'; cb.firstElementChild.style.flex = '0 0 auto'; cb.lastElementChild.style.flex = '0 0 auto'; c.appendChild(cb); }
 o.onclick = (e) => { if (e.target === o) { o.remove(); res(undefined); } };
 o.appendChild(c); document.body.appendChild(o);
 });
@@ -287,14 +287,14 @@ o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:1006
 const c = document.createElement('div');
 c.style.cssText = 'background:#eef3fb;border-radius:24px;padding:22px 20px;max-width:320px;width:100%;box-shadow:10px 14px 30px rgba(60,72,110,.32),-4px -4px 12px rgba(255,255,255,.7);font-family:Poppins,system-ui,sans-serif';
 const t = document.createElement('div'); t.textContent = L.length > 1 ? 'Delete ' + L.length + ' chats?' : 'Delete this group?';
-t.style.cssText = 'font-size:17px;font-weight:700;color:#111;margin-bottom:16px;text-align:left';
+t.style.cssText = 'font-size:17px;font-weight:700;color:#3b82f6;margin-bottom:16px;text-align:left';
 const lb = document.createElement('label'); lb.style.cssText = 'display:flex;align-items:center;gap:10px;font-size:15px;color:#111;margin-bottom:20px;cursor:pointer';
 const cb = document.createElement('input'); cb.type = 'checkbox'; cb.style.cssText = 'width:20px;height:20px;accent-color:#e53935;flex:none';
 const sp = document.createElement('span'); sp.textContent = G.length > 1 ? 'Also leave ' + G.length + ' groups' : 'Also leave group';
 lb.append(cb, sp);
 const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:10px';
 const mk = (label, bg, col, v) => { const b = document.createElement('button'); b.textContent = label; b.style.cssText = 'flex:1;border:0;border-radius:999px;padding:12px;font-size:15px;font-weight:700;cursor:pointer;background:' + bg + ';color:' + col; b.onclick = () => { o.remove(); res(v ? { leave: cb.checked } : null); }; return b; };
-row.append(mk('Cancel', '#eef3f6', '#334', false), mk(L.length > 1 ? 'Delete' : 'Delete group', '#e53935', '#fff', true));
+row.append(mk('Cancel', '#e8f3ff', '#3b82f6', false), mk(L.length > 1 ? 'Delete' : 'Delete group', '#e53935', '#fff', true));
 c.append(t, lb, row); o.appendChild(c); document.body.appendChild(o);
 });
 if (!r) return false;
@@ -967,15 +967,15 @@ return new Promise((res) => {
 const o = document.createElement('div');
 o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100030;display:flex;align-items:center;justify-content:center;padding:20px';
 const c = document.createElement('div');
-c.style.cssText = 'background:#fff;border-radius:16px;padding:22px 20px;max-width:330px;width:100%;box-shadow:0 14px 40px rgba(0,0,0,.3),inset 0 1px 2px #fff;font-family:Poppins,system-ui,sans-serif;color:#111;animation:hcpop .2s ease';
-const t = document.createElement('div'); t.textContent = title; t.style.cssText = 'font-size:18px;font-weight:700;text-align:center;margin-bottom:14px';
+c.style.cssText = 'background:#eef3fb;border-radius:24px;padding:22px 20px;max-width:330px;width:100%;box-shadow:10px 14px 30px rgba(60,72,110,.32),-4px -4px 12px rgba(255,255,255,.7);font-family:Poppins,system-ui,sans-serif;color:#111;animation:hcpop .2s ease';
+const t = document.createElement('div'); t.textContent = title; t.style.cssText = 'font-size:18px;font-weight:700;text-align:center;margin-bottom:14px;color:#3b82f6';
 c.appendChild(t);
 if (info) { const n = document.createElement('div'); n.textContent = info; n.style.cssText = 'font-size:13px;line-height:1.45;color:#556;background:#eef6fb;border-radius:12px;padding:10px 12px;margin-bottom:12px'; c.appendChild(n); }
 const ins = fields.map((f) => { const i = document.createElement('input'); i.type = 'password'; i.placeholder = f.ph; i.autocomplete = 'off'; if (f.pin) { i.inputMode = 'numeric'; i.maxLength = 4; } i.style.cssText = 'width:100%;box-sizing:border-box;margin-bottom:10px;padding:12px 14px;border:0;border-radius:14px;background:#eef3f6;box-shadow:inset 0 2px 5px rgba(0,50,90,.15);font-size:16px;text-align:center;' + (f.pin ? 'letter-spacing:8px;' : ''); c.appendChild(i); return i; });
 const err = document.createElement('div'); err.style.cssText = 'color:#e53935;font-size:13px;text-align:center;min-height:16px;margin-bottom:6px'; c.appendChild(err);
 const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:10px';
 const mk = (l, bg, col) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = l; b.style.cssText = 'flex:1;border:0;border-radius:999px;padding:12px;font-size:15px;font-weight:700;cursor:pointer;background:' + bg + ';color:' + col; return b; };
-const cb = mk('Cancel', '#eef3f6', '#334'), ok = mk('OK', 'var(--hc-ac,#1ca7e8)', '#fff');
+const cb = mk('Cancel', '#e8f3ff', '#3b82f6'), ok = mk('OK', 'var(--hc-ac,#1ca7e8)', '#fff');
 row.append(cb, ok); c.appendChild(row);
 const done = (v) => { o.remove(); res(v); };
 cb.onclick = () => done(null);
@@ -1386,7 +1386,7 @@ function listDlg(title, name, ids, withChats) {
   return new Promise((res) => {
     const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100600;display:flex;align-items:center;justify-content:center;padding:20px';
     const c = document.createElement('div'); c.style.cssText = 'background:#eef3fb;border-radius:24px;padding:18px;max-width:340px;width:100%;max-height:80vh;display:flex;flex-direction:column;gap:10px;box-shadow:10px 14px 30px rgba(60,72,110,.32),-4px -4px 12px rgba(255,255,255,.7);font-family:Poppins,system-ui,sans-serif;color:#111';
-    const t = document.createElement('div'); t.textContent = title; t.style.cssText = 'font-size:17px;font-weight:700;text-align:center';
+    const t = document.createElement('div'); t.textContent = title; t.style.cssText = 'font-size:17px;font-weight:700;text-align:center;color:#3b82f6';
     const inp = document.createElement('input'); inp.maxLength = 30; inp.value = name; inp.placeholder = 'List name'; inp.style.cssText = 'border:1px solid #cfd8e3;border-radius:10px;padding:10px;font-size:15px;width:100%;box-sizing:border-box;background:#fff;color:#111';
     const box = document.createElement('div'); box.style.cssText = 'overflow:auto;flex:1;min-height:0';
     const sel = new Set(ids);
@@ -1398,7 +1398,7 @@ function listDlg(title, name, ids, withChats) {
     });
     const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:10px';
     const mk = (label, bg, col, f) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.style.cssText = 'flex:1;border:0;border-radius:999px;padding:12px;font-size:15px;font-weight:700;cursor:pointer;background:' + bg + ';color:' + col; b.onclick = f; return b; };
-    row.append(mk('Cancel', '#eef3f6', '#334', () => { o.remove(); res(null); }), mk('Save', 'var(--hc-ac,#1ca7e8)', '#fff', () => { const nm = inp.value.trim(); if (!nm) { inp.focus(); return; } o.remove(); res({ name: nm, ids: [...sel] }); }));
+    row.append(mk('Cancel', '#e8f3ff', '#3b82f6', () => { o.remove(); res(null); }), mk('Save', 'var(--hc-ac,#1ca7e8)', '#fff', () => { const nm = inp.value.trim(); if (!nm) { inp.focus(); return; } o.remove(); res({ name: nm, ids: [...sel] }); }));
     c.append(t, inp, box, row); o.appendChild(c); document.body.appendChild(o); inp.focus();
   });
 }
@@ -3196,7 +3196,7 @@ eb.onclick = () => {
 top.textContent = '';
 const ni = mk('input', 'width:100%;box-sizing:border-box;padding:11px 12px;border:none;border-radius:12px;font-size:15px;font-family:inherit;box-shadow:inset 0 2px 5px rgba(0,50,90,.15);outline:none;margin-bottom:8px;'); ni.value = G.name; ni.maxLength = 100;
 const di = mk('textarea', 'width:100%;box-sizing:border-box;padding:11px 12px;border:none;border-radius:12px;font-size:14px;font-family:inherit;box-shadow:inset 0 2px 5px rgba(0,50,90,.15);outline:none;min-height:80px;resize:vertical;margin-bottom:8px;'); di.value = G.description || ''; di.maxLength = 2048; di.placeholder = 'Group description';
-const sv = btn('Save', 'var(--hc-ac,#1ca7e8)', '#fff'), cx = btn('Cancel', '#eef3f6', '#334'); cx.style.marginLeft = '8px';
+const sv = btn('Save', 'var(--hc-ac,#1ca7e8)', '#fff'), cx = btn('Cancel', '#e8f3ff', '#3b82f6'); cx.style.marginLeft = '8px';
 cx.onclick = draw;
 sv.onclick = async () => { const nm = ni.value.trim(); if (!nm) { toast('Enter a name to continue'); return; } if (await run(sb.rpc('update_group_info', { p_cid: cid, p_name: nm, p_description: di.value.trim(), p_icon_path: G.icon_path }))) { openOther.display_name = nm; $('hc-peer').textContent = nm; loadConvs(); draw(); } };
 top.append(ni, di, sv, cx);
@@ -4042,8 +4042,8 @@ if (!document.getElementById('hc-bkcss')) { const ks = document.createElement('s
 const pg = document.createElement('div');
 pg.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100040;display:flex;align-items:center;justify-content:center;padding:20px';
 const pc = document.createElement('div');
-pc.style.cssText = 'background:#fff;border-radius:16px;padding:20px;max-width:320px;width:100%;text-align:center;font-family:Poppins,system-ui,sans-serif;color:#111;box-shadow:0 12px 36px rgba(0,0,0,.3)';
-const pt = document.createElement('div'); pt.textContent = 'Creating backup...'; pt.style.cssText = 'font-size:17px;font-weight:700;margin-bottom:12px';
+pc.style.cssText = 'background:#eef3fb;border-radius:24px;padding:20px;max-width:320px;width:100%;text-align:center;font-family:Poppins,system-ui,sans-serif;color:#111;box-shadow:0 12px 36px rgba(0,0,0,.3)';
+const pt = document.createElement('div'); pt.textContent = 'Creating backup...'; pt.style.cssText = 'font-size:17px;font-weight:700;margin-bottom:12px;color:#3b82f6';
 const pbw = document.createElement('div'); pbw.style.cssText = 'height:12px;border-radius:99px;background:#e3e9ee;overflow:hidden';
 const pb = document.createElement('div'); pb.style.cssText = 'height:100%;width:3%;border-radius:99px;transition:width .25s ease;background:repeating-linear-gradient(45deg,var(--hc-ac,#1ca7e8),#1ca7e8 10px,#5cc4f2 10px,#5cc4f2 20px);background-size:28px 28px;animation:hcbk .6s linear infinite';
 pbw.appendChild(pb);
@@ -4079,7 +4079,7 @@ const o = document.createElement('div');
 o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100030;display:flex;align-items:center;justify-content:center;padding:20px';
 const c = document.createElement('div');
 c.style.cssText = 'background:#eef3fb;border-radius:24px;padding:20px;max-width:320px;width:100%;text-align:center;font-family:Poppins,system-ui,sans-serif;color:#111;box-shadow:10px 14px 30px rgba(60,72,110,.32),-4px -4px 12px rgba(255,255,255,.7)';
-const t = document.createElement('div'); t.textContent = 'Backup ready'; t.style.cssText = 'font-size:18px;font-weight:700;margin-bottom:6px';
+const t = document.createElement('div'); t.textContent = 'Backup ready'; t.style.cssText = 'font-size:18px;font-weight:700;margin-bottom:6px;color:#3b82f6';
 const i = document.createElement('div'); i.textContent = files.length + ' chats, ' + Math.max(1, Math.round(zblob.size / 1024)) + ' KB (' + zname + ')'; i.style.cssText = 'font-size:13px;color:#667781;margin-bottom:14px;word-break:break-all';
 const dl = document.createElement('a'); dl.href = zurl; dl.download = zname; dl.textContent = 'Download zip';
 dl.style.cssText = 'display:block;background:var(--hc-ac,#1ca7e8);color:#fff;text-decoration:none;font-weight:700;border-radius:999px;padding:12px;margin-bottom:8px';
@@ -4188,10 +4188,10 @@ function showApprovalPopup(ap) {
 const ov = document.createElement('div');
 ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:100200;padding:16px';
 const box = document.createElement('div');
-box.style.cssText = 'background:#fff;color:#111;border-radius:14px;padding:20px;max-width:340px;width:100%;font-family:Poppins,system-ui,sans-serif';
+box.style.cssText = 'background:#eef3fb;color:#111;border-radius:24px;padding:20px;max-width:340px;width:100%;font-family:Poppins,system-ui,sans-serif';
 const msg = document.createElement('div');
 msg.style.cssText = 'margin:0 0 16px;font-size:14px;line-height:1.4';
-const ti = document.createElement('b'); ti.style.cssText = 'display:block;font-size:16px;margin-bottom:10px'; ti.textContent = 'New login request'; msg.append(ti);
+const ti = document.createElement('b'); ti.style.cssText = 'display:block;font-size:16px;margin-bottom:10px;color:#3b82f6'; ti.textContent = 'New login request'; msg.append(ti);
 const pt = String(ap.device_label || 'Unknown device').split(' | '), tz = pt.find((x, i) => i > 0 && /^[A-Za-z_]+\/[\w\/+-]+$/.test(x)), isp = pt.find((x, i) => i > 0 && x !== tz);
 [['Device', pt[0]], ['Network', isp], ['Timezone', tz], ['Time', ap.created_at ? new Date(ap.created_at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '']].forEach(([k, v]) => { if (!v) return; const r = document.createElement('div'); r.style.cssText = 'display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid #eee'; const a = document.createElement('span'); a.style.color = '#5b6478'; a.textContent = k; const b = document.createElement('span'); b.style.cssText = 'text-align:right;word-break:break-word'; b.textContent = v; r.append(a, b); msg.append(r); });
 const q = document.createElement('div'); q.style.marginTop = '10px'; q.textContent = 'Allow this login?'; msg.append(q);
@@ -4711,7 +4711,7 @@ async function verifyMyPassword() {
     box.style.cssText = "background:#ffffff;border-radius:16px;padding:20px;width:100%;max-width:380px;box-sizing:border-box;";
     const t = document.createElement("div");
     t.textContent = "Confirm your password";
-    t.style.cssText = "font-size:17px;font-weight:600;color:#0f172a;margin-bottom:12px;";
+    t.style.cssText = "font-size:17px;font-weight:600;color:#3b82f6;margin-bottom:12px;";
     const inp = document.createElement("input");
     inp.type = "password"; inp.autocomplete = "current-password"; inp.placeholder = "Current password";
     inp.style.cssText = "width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #c7d2e0;border-radius:12px;font-size:15px;";
@@ -6867,13 +6867,13 @@ return new Promise((res) => {
 const o = document.createElement('div');
 o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100030;display:flex;align-items:center;justify-content:center;padding:20px';
 const c = document.createElement('div');
-c.style.cssText = 'background:#fff;border-radius:16px;padding:20px 16px 14px;max-width:320px;width:100%;box-shadow:0 14px 40px rgba(0,0,0,.3);font-family:Poppins,system-ui,sans-serif;color:#111;animation:hcpop .2s ease';
-const t = document.createElement('div'); t.textContent = 'Delete ' + (n > 1 ? n + ' messages?' : 'message?'); t.style.cssText = 'font-size:17px;font-weight:700;text-align:center;margin-bottom:14px';
+c.style.cssText = 'background:#eef3fb;border-radius:24px;padding:20px 16px 14px;max-width:320px;width:100%;box-shadow:10px 14px 30px rgba(60,72,110,.32),-4px -4px 12px rgba(255,255,255,.7);font-family:Poppins,system-ui,sans-serif;color:#111;animation:hcpop .2s ease';
+const t = document.createElement('div'); t.textContent = 'Delete ' + (n > 1 ? n + ' messages?' : 'message?'); t.style.cssText = 'font-size:17px;font-weight:700;text-align:center;margin-bottom:14px;color:#3b82f6';
 c.appendChild(t);
 const mk = (l, v, bg, col) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = l; b.style.cssText = 'display:block;width:100%;border:0;border-radius:999px;padding:13px;margin-bottom:8px;font-size:15px;font-weight:700;cursor:pointer;background:' + bg + ';color:' + col; b.onclick = () => { o.remove(); res(v); }; c.appendChild(b); };
 mk('Delete for me', 'me', '#fdecea', '#d32f2f');
 if (canAll) { mk('Delete for everyone', 'all', '#fdecea', '#d32f2f'); if (expTxt) { const bt = c.lastChild; bt.textContent = ''; bt.style.padding = '9px 13px 5px'; const l1 = document.createElement('div'); l1.textContent = 'Delete for everyone'; const l2 = document.createElement('div'); l2.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:500;margin-top:2px;opacity:.9'; const sv = document.createElementNS('http://www.w3.org/2000/svg','svg'); sv.setAttribute('viewBox','0 0 24 24'); sv.setAttribute('width','12'); sv.setAttribute('height','12'); sv.setAttribute('fill','none'); sv.setAttribute('stroke','#d32f2f'); sv.setAttribute('stroke-width','2.4'); sv.setAttribute('stroke-linecap','round'); const ci = document.createElementNS('http://www.w3.org/2000/svg','circle'); ci.setAttribute('cx','12'); ci.setAttribute('cy','12'); ci.setAttribute('r','9'); const pl = document.createElementNS('http://www.w3.org/2000/svg','path'); pl.setAttribute('d','M12 7v5l3 2'); sv.append(ci, pl); const tx = document.createElement('span'); tx.textContent = 'till ' + expTxt; l2.append(sv, tx); bt.append(l1, l2); } }
-mk('Cancel', null, '#eef3f6', '#334');
+mk('Cancel', null, '#e8f3ff', '#3b82f6');
 o.onclick = (e) => { if (e.target === o) { o.remove(); res(null); } };
 o.appendChild(c); document.body.appendChild(o);
 });
@@ -7223,7 +7223,7 @@ o.style.cssText = 'position:fixed;inset:0;z-index:100030;background:#eaf3fb;disp
 const c = document.createElement('div');
 c.style.cssText = 'background:#fff;border-radius:20px;padding:28px 22px;max-width:380px;width:100%;text-align:center;box-shadow:0 14px 40px rgba(40,70,120,.22)';
 const ic = document.createElement('div');
-const t = document.createElement('div'); t.style.cssText = 'font-size:20px;font-weight:700;color:#14202b;margin-bottom:10px';
+const t = document.createElement('div'); t.style.cssText = 'font-size:20px;font-weight:700;color:#3b82f6;margin-bottom:10px';
 const m = document.createElement('div'); m.style.cssText = 'font-size:15px;line-height:1.55;color:#4a5866;margin-bottom:20px';
 const b = document.createElement('button'); b.textContent = 'Open Hallo';
 b.style.cssText = 'border:0;border-radius:999px;padding:14px 28px;font-size:16px;font-weight:700;color:#fff;background:linear-gradient(160deg,#6fd2ff,var(--hc-ac,#1ca7e8) 60%,#0a7fbf);cursor:pointer;width:100%';
