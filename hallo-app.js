@@ -2696,19 +2696,23 @@ async function vStart() {
     if (!vp && !vlock) { stream.getTracks().forEach((t) => t.stop()); toast('Hold to record, release to send'); return; }
     vchunks = []; vcancel = false;
     const vm = ['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'].find((t) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)); vrec = vm ? new MediaRecorder(stream, { mimeType: vm }) : new MediaRecorder(stream);
+    let vtxt = '', vrc = null;
     vrec.ondataavailable = (e) => { if (e.data && e.data.size) vchunks.push(e.data); };
     vrec.onstop = async () => {
       stream.getTracks().forEach((t) => t.stop());
       let vtype = (vrec && vrec.mimeType) || 'audio/webm';
       const dur = Date.now() - vt0;
       vrec = null; vlock = false; vUiOff();
+      if (vrc) { await new Promise((r) => { const t = setTimeout(r, 1500); vrc.onend = () => { clearTimeout(t); r(); }; try { vrc.stop(); } catch (e) { clearTimeout(t); r(); } }); }
       if (vcancel) { vcancel = false; return; }
       let ab = new Blob(vchunks, { type: vtype });
       if (dur < 800 || ab.size < 200) { toast('Recording is too short. Hold the button longer'); return; }
       const fx = vfxGet();
       if (fx !== 'normal') { try { ab = await vfxApply(ab, fx); vtype = 'audio/wav'; } catch (e) { toast('Voice effect failed. Sending the normal voice'); } }
-      await queue({ id: crypto.randomUUID(), conversation_id: openCid, body: null, blob: ab, file_name: 'voice-' + Date.now() + (/wav/.test(vtype) ? '.wav' : /mp4/.test(vtype) ? '.m4a' : /ogg/.test(vtype) ? '.ogg' : '.webm'), file_type: String(vtype).split(';')[0], file_size: ab.size });
+      await queue({ id: crypto.randomUUID(), conversation_id: openCid, body: vtxt.trim() || null, blob: ab, file_name: 'voice-' + Date.now() + (/wav/.test(vtype) ? '.wav' : /mp4/.test(vtype) ? '.m4a' : /ogg/.test(vtype) ? '.ogg' : '.webm'), file_type: String(vtype).split(';')[0], file_size: ab.size });
     };
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SR) { try { vrc = new SR(); vrc.lang = 'en-IN'; vrc.continuous = true; vrc.interimResults = false; vrc.onresult = (e) => { for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) vtxt += e.results[i][0].transcript + ' '; }; vrc.onerror = () => {}; vrc.start(); } catch (e) { vrc = null; } }
     vrec.start(); vUiOn();
     try { navigator.vibrate && navigator.vibrate(30); } catch (e) {}
   } catch (e) { if (vs) vs.getTracks().forEach((t) => t.stop()); vstarting = false; vrec = null; vp = null; vUiOff(); const en = e && e.name; toast(e && e.message === 'timeout' ? 'Microphone not responding' : en === 'NotFoundError' ? 'No microphone found on this device' : en === 'NotAllowedError' ? 'Microphone permission denied. Allow it in settings' : en === 'NotReadableError' ? 'Microphone is busy in another app' : 'Mic error: ' + (en || 'unknown')); }
