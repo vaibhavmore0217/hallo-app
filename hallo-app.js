@@ -4918,9 +4918,8 @@ function askSecondStep(ctx) {
 return new Promise((res) => {
 const methods = [];
 if (ctx.fac) methods.push('totp');
-methods.push('email');
 if ((ctx.qa || []).length >= 3) methods.push('qa');
-const names = { totp: 'Authenticator app', email: 'Email code', qa: 'Security questions' };
+const names = { totp: 'Authenticator app', qa: 'Security questions' };
 const o = mfaOverlay('hc-mfagate', '<div id="g-body"></div>');
 const body = o.querySelector('#g-body');
 const fails = () => { try { return JSON.parse(flag('hc-2fa-fail') || '{}'); } catch (e) { return {}; } };
@@ -4933,7 +4932,6 @@ function show(m) {
 const others = methods.filter((x) => x !== m).map((x) => '<button type="button" data-m="' + x + '" style="' + btnCss + '">Use ' + names[x] + ' instead</button>').join('');
 let inner = '<div style="font-size:38px">' + phIc('lock', 38, '#1ca7e8') + '</div><div style="font-weight:700;font-size:19px;margin:8px 0 4px">Two-step verification</div>';
 if (m === 'totp') inner += '<div style="font-size:14px;color:#58647a">Enter the 6-digit code from your authenticator app.</div><input id="g-c" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000" style="' + inCss + '">';
-else if (m === 'email') inner += '<div style="font-size:14px;color:#58647a">We will send a code to <b>' + esc(maskEmail(ctx.email)) + '</b></div><button type="button" id="g-send" class="hc-pbtn" style="width:100%;margin-top:12px">Send code</button><div id="g-codewrap" style="display:none"><input id="g-c" inputmode="numeric" maxlength="8" autocomplete="one-time-code" placeholder="Enter code" style="' + inCss + '"></div>';
 else {
 const pool = ctx.qa.map((x, i) => i);
 for (let i = pool.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [pool[i], pool[k]] = [pool[k], pool[i]]; }
@@ -4941,23 +4939,13 @@ show.picked = pool.slice(0, 3);
 inner += '<div style="font-size:14px;color:#58647a;margin-bottom:6px">Answer these questions.</div>' + show.picked.map((idx, n) => '<div style="text-align:left;font-size:13px;font-weight:600;margin:10px 4px 6px">' + esc(ctx.qa[idx].q) + '</div><input class="g-a" data-i="' + idx + '" autocomplete="off" style="' + inCss.replace('letter-spacing:6px;', '').replace('font-size:20px', 'font-size:16px').replace('margin:14px 0 10px', 'margin:0') + '">').join('');
 }
 inner += '<div id="g-e" style="color:#e53935;font-size:13px;min-height:18px;margin-top:8px"></div>';
-if (m !== 'email') inner += '<button type="button" id="g-ok" class="hc-pbtn" style="width:100%">Verify</button>';
-else inner += '<button type="button" id="g-ok" class="hc-pbtn" style="width:100%;display:none">Verify</button>';
+inner += '<button type="button" id="g-ok" class="hc-pbtn" style="width:100%">Verify</button>';
 inner += others + '<button type="button" id="g-out" style="background:none !important;border:0;color:#58647a !important;margin-top:10px;padding:8px !important;box-shadow:none !important">Log out</button>';
 body.innerHTML = inner;
 const q = (i) => body.querySelector(i);
 const err = (t) => { q('#g-e').textContent = t; };
 body.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => show(b.dataset.m); });
 q('#g-out').onclick = async () => { if (!navigator.onLine) { toast('No internet connection'); return; } o.remove(); await logoutCleanup(); await sb.auth.signOut(); setFlag('hc-2fa-ok', null); show_login(); res(false); };
-if (m === 'email') {
-q('#g-send').onclick = async () => {
-err('');
-const { error } = await sb.auth.signInWithOtp({ email: ctx.email, options: { shouldCreateUser: false } });
-if (error) { err('Could not send the code. Wait a minute and try again'); return; }
-q('#g-send').textContent = 'Resend code'; q('#g-codewrap').style.display = 'block'; q('#g-ok').style.display = 'block';
-toast('Code sent to your email. Check your spam folder too.');
-};
-}
 q('#g-ok').onclick = async () => {
 const lk = lockMsg(); if (lk) { err(lk); return; }
 err('');
@@ -4969,14 +4957,8 @@ if (e1) { err(e1.message); return; }
 const { error: e2 } = await sb.auth.mfa.verify({ factorId: ctx.fac.id, challengeId: ch.id, code });
 if (e2) { bad(); err('Wrong code. Try again.'); return; }
 finish();
-} else if (m === 'email') {
-const code = q('#g-c').value.trim();
-if (!/^\d{6,8}$/.test(code)) { err('Enter the code from your email (check inbox and spam folder)'); return; }
-const { error } = await sb.auth.verifyOtp({ email: ctx.email, token: code, type: 'email' });
-if (error) { bad(); err('Wrong or expired code.'); return; }
-finish();
 } else {
-let okAll = true;
+let okAll = body.querySelectorAll('.g-a').length > 0;
 for (const inp of body.querySelectorAll('.g-a')) {
 const it = ctx.qa[Number(inp.dataset.i)];
 if (!normAns(inp.value) || (await hashAns(ctx.uid, it.q, inp.value)) !== it.h) okAll = false;
@@ -4987,7 +4969,8 @@ finish();
 };
 setTimeout(() => { const f = body.querySelector('#g-c,.g-a'); if (f && m !== 'email') f.focus(); }, 50);
 }
-show(methods[0]);
+if (methods.length) show(methods[0]);
+else body.innerHTML = '<div style="padding:16px;font-size:14px;color:#58647a">Two-step is on but no method is set up. Admin se reset karwayein.</div>';
 });
 }
 function show_login() { show('hc-login'); }
