@@ -90,6 +90,7 @@ const PHI = {
 };
 PHI['image-plus'] = '<defs><mask id="hcipm"><rect width="256" height="256" fill="#fff"/><circle cx="196" cy="62" r="58" fill="#000"/></mask></defs><g mask="url(#hcipm)" transform="translate(0,34) scale(.86)">' + PHI['image'] + '</g><g transform="translate(125.6,-8.4) scale(.55)">' + PHI['plus'] + '</g>';
 function phIc(n, s, c, x) { return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"' + (s ? ' width="' + s + '" height="' + s + '"' : '') + ' fill="' + (c || 'currentColor') + '" aria-hidden="true"' + (x ? ' ' + x : '') + '>' + (PHI[n] || '') + '</svg>'; }
+function hcEmptyIc(ic, t, sub) { const e = document.createElement('div'); e.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:40px 20px;color:#5b6478;font-size:13px'; e.innerHTML = phIc(ic, 44, '#3b82f6') + '<b style="font-size:16px;color:#1d2433">' + t + '</b>' + (sub ? '<span>' + sub + '</span>' : ''); return e; }
 (() => {
 const SB_URL = 'https://dsnrhfbsrzjbdjtwrrlg.supabase.co';
 const SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRzbnJoZmJzcnpqYmRqdHdycmxnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQwNTg3MzcsImV4cCI6MjEwOTYzNDczN30.-DPGTmtJC_s22GfZlIyaLk5_vR9DaRFakYqDb3ak8iI';
@@ -1477,7 +1478,7 @@ return `<div class="hc-conv${selSet.has(c.id) ? ' hc-sel' : ''}" data-cid="${c.i
 </div>
 <div class="hc-ctime${c.unread && c.id !== openCid ? ' u' : ''}"><span class="hc-tm">${c.last ? dayStr(c.last.created_at) : ''}</span><span class="hc-ci">${flag('hc-mute:' + c.id) ? RI.mute : ''}${isPinned(c.id) ? RI.pin : ''}${c.unread && c.id !== openCid ? '<span class="hc-badge">' + c.unread + '</span>' : ''}</span></div>
 </div>`;
-}).join('') || '<div class="hc-empty">' + (chipF === 'unread' ? 'No unread chats.' : chipF === 'fav' ? 'No favourite chats. Select a chat, tap the menu and choose Add to favourites.' : chipF === 'groups' ? 'No groups yet.' : 'No chats yet. Type a username above to start a chat.') + '</div>';
+}).join('') || hcEmptyIc(chipF === 'fav' ? 'star' : 'chat-circle-text', chipF === 'unread' ? 'No unread chats' : chipF === 'fav' ? 'No favourite chats' : chipF === 'groups' ? 'No groups yet' : 'No chats yet', chipF === 'fav' ? 'Select a chat, tap the menu and choose Add to favourites.' : chipF === 'all' ? 'Type a username above to start a chat.' : '').outerHTML;
 }
 let lpBlock = 0;
 $('hc-convs').onclick = (e) => {
@@ -1526,7 +1527,7 @@ try {
 } catch (e) { console.error('hc-search', e && e.message); mh = ''; }
 if (seq !== window.__sSeq) return;
 if (mh) box.insertAdjacentHTML('beforeend', hd('Messages') + mh);
-if (!h && !mh) box.innerHTML = '<div class="hc-empty">No results found</div>';
+if (!h && !mh) box.innerHTML = hcEmptyIc('magnifying-glass', 'No results found').outerHTML;
 box.querySelectorAll('.hc-conv').forEach((el) => {
   el.onclick = () => {
     if (el.dataset.cid) {
@@ -3009,7 +3010,7 @@ function __mediaAll(cid, msgs) {
   const body = mkd('flex:1;overflow-y:auto;padding:4px'); body.setAttribute('data-lenis-prevent', '');
   const close = () => { urls.forEach((u) => URL.revokeObjectURL(u)); if (io) io.disconnect(); o.remove(); };
   back.onclick = close; o.__close = close;
-  const empty = (t) => body.appendChild(mkd('color:#888;font-size:14px;text-align:center;padding:40px 10px', t));
+  const empty = (t) => body.appendChild(hcEmptyIc('image', t));
   const getFile = async (m) => { const r = await sb.storage.from('chat-files').download(m.file_path); if (r.error || !r.data) throw new Error('x'); return r.data; };
   const mineOf = (m) => typeof me !== 'undefined' && me && m.sender_id === me.id;
   const showMedia = () => {
@@ -3164,7 +3165,7 @@ const pl = mk('div', 'flex:1;overflow-y:auto;padding:10px 12px;');
 const sel = new Set();
 const go = btn('Add', 'var(--hc-ac,#1ca7e8)', '#fff'); go.style.cssText += 'margin:10px 12px 14px;padding:13px;font-size:15px;opacity:.5;';
 const cands = (convs || []).filter((c) => !c.is_group && c.other && c.other.id && c.other.id !== me.id);
-if (!cands.length) pl.append(mk('div', 'text-align:center;color:#8a8f98;padding:30px 10px;font-size:14px;', 'No contacts to add'));
+if (!cands.length) pl.append(hcEmptyIc('user', 'No contacts to add'));
 for (const c of cands) {
 const r = mk('div', 'display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px;cursor:pointer;background:#fff;margin-bottom:6px;box-shadow:0 2px 6px rgba(0,60,100,.1);');
 const dot = mk('div', 'width:22px;height:22px;border-radius:50%;border:2px solid var(--hc-ac,#1ca7e8);flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;');
@@ -3324,7 +3325,7 @@ grid.appendChild(t);
 n++;
 }
 if (__tot > 0) { const sa = document.createElement('button'); sa.textContent = 'See all (' + __tot + ')'; sa.style.cssText = 'display:block;width:100%;margin-top:8px;padding:10px;border:0;border-radius:999px;background:#e8f6fd;color:var(--hc-ac,#1ca7e8);font:600 14px Poppins,system-ui,sans-serif;cursor:pointer;box-shadow:none'; sa.onclick = () => __mediaAll(cid, msgs); media.appendChild(sa); }
-if (!n && !__tot) { const e = document.createElement('div'); e.textContent = 'No media'; e.style.cssText = 'color:#888;font-size:14px'; media.appendChild(e); }
+if (!n && !__tot) { media.appendChild(hcEmptyIc('image', 'No media')); }
 });
 const list = document.createElement('div');
 list.style.cssText = 'background:#fff;margin-top:8px';
@@ -5363,7 +5364,7 @@ const { data, error } = await sb.rpc('my_sessions');
 note.remove();
 if (error || !Array.isArray(data)) { body.appendChild(pnote('Device list is not available right now.')); return; }
 const web = data.filter(isWebDev);
-if (!web.length) { body.appendChild(pnote('No web or desktop device is logged in. Tap Link a device to add one.')); return; }
+if (!web.length) { body.appendChild(hcEmptyIc('devices', 'No linked devices', 'Tap Link a device to add one.')); return; }
 body.appendChild(pnote('Tap a device to log it out.'));
 for (const d of web) {
 const lb = d.label || devLabel(d.user_agent).name; const r = field('div', { className: 'hc-devcur' }); r.style.background = '#dbeafe'; r.style.borderColor = '#60a5fa'; const tx = field('div', { className: 'hc-devtx' }); tx.append(field('b', { textContent: lb }), ...(d.is_current ? [field('span', { className: 'hc-pill', textContent: 'This device' })] : []), ...hcInfoLines(d));
@@ -5499,10 +5500,7 @@ try { all = await getAll('messages'); } catch (e) {}
 const ids = starSet();
 const list = (all || []).filter((m) => ids.has(m.id) && !m.deleted_at).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 if (!list.length) {
-const e = document.createElement('div');
-e.style.cssText = 'text-align:center;color:#8a8f98;padding:40px 16px;';
-e.textContent = 'No starred messages yet. Long-press a message and tap Star.';
-body.appendChild(e);
+body.appendChild(hcEmptyIc('star', 'No starred messages yet', 'Long-press a message and tap Star.'));
 return;
 }
 for (const m of list) {
@@ -5544,7 +5542,7 @@ const draw = () => {
 list.textContent = '';
 const f = q.value.trim().toLowerCase();
 const rows = contacts.filter((c) => !f || (c.other.display_name || '').toLowerCase().includes(f) || (c.other.username || '').toLowerCase().includes(f));
-if (!rows.length) { list.append(mk('div', 'text-align:center;color:#8a8f98;padding:30px 10px;font-size:14px;', 'No contacts found')); return; }
+if (!rows.length) { list.append(hcEmptyIc('magnifying-glass', 'No contacts found')); return; }
 for (const c of rows) {
 const r = mk('div', 'display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px;cursor:pointer;background:#fff;margin-bottom:6px;box-shadow:0 2px 6px rgba(0,60,100,.1);');
 const dot = mk('div', 'width:22px;height:22px;border-radius:50%;border:2px solid var(--hc-ac,#1ca7e8);flex:0 0 auto;display:flex;align-items:center;justify-content:center;');
@@ -7500,7 +7498,7 @@ function openPicker() {
       if (my !== seq) return;
       const have = new Set(loc.map((p) => p.id)); (data || []).filter((p) => !have.has(p.id) && !isBlocked(p.id)).forEach((p) => list.append(row(p)));
     }
-    if (!list.children.length) list.append(field('div', { className: 'hc-pnote', textContent: t ? 'No one found. Check the username and try again.' : 'No contacts yet. Start a chat first, or search by username.' }));
+    if (!list.children.length) list.append(t ? hcEmptyIc('magnifying-glass', 'No one found', 'Check the username and try again.') : hcEmptyIc('user', 'No contacts yet', 'Start a chat first, or search by username.'));
   };
   q.oninput = draw; draw();
 }
@@ -7675,7 +7673,7 @@ modeRow.append(
 body.appendChild(modeRow);
 [['allow_download', 'Allow download', 'Viewers can save your photo and video status'], ['allow_reshare', 'Allow reshare', 'Viewers can share your status to their status']].forEach(([k, t, d]) => { const r = field('label', { className: 'hc-tg' }); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!statusAud[k]; cb.onchange = async () => { if (!(await saveStatusAud({ ...statusAud, [k]: cb.checked }))) cb.checked = !cb.checked; }; r.append(cb, field('span', { textContent: t + ' \u2014 ' + d })); body.appendChild(r); });
 const list = (convs || []).filter((c) => !c.is_group && c.other && c.other.id && c.other.id !== me.id);
-if (!list.length) body.appendChild(field('div', { textContent: 'No contacts yet' }));
+if (!list.length) body.appendChild(hcEmptyIc('user', 'No contacts yet', 'Start a chat first, or search by username.'));
 list.forEach((c) => {
 const row = field('label', { className: 'hc-tg' });
 const cb = document.createElement('input');
