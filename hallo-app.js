@@ -8646,7 +8646,8 @@ document.addEventListener('click', async function (e) {
     const ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
     const pcm = (await ctx.decodeAudioData(await blob.arrayBuffer())).getChannelData(0);
     ctx.close();
-    const txt = String((await trAsr(pcm, { chunk_length_s: 30 })).text || '').trim() || 'No speech found';
+    let sq = 0; for (let i = 0; i < pcm.length; i++) sq += pcm[i] * pcm[i];
+    const txt = Math.sqrt(sq / Math.max(1, pcm.length)) < 0.015 ? 'No speech found' : String((await trAsr(pcm, { chunk_length_s: 30 })).text || '').trim() || 'No speech found';
     trDone[mid] = txt; out.textContent = txt;
   } catch (err) { out.textContent = 'Transcript not available on this device (' + String((err && err.message) || err).slice(0, 120) + ')'; b.disabled = false; }
 });
