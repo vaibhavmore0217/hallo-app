@@ -1520,7 +1520,7 @@ const drafts = new Map();
 const hcAv = {}; // peer avatars fetched this session; chat list rows may already carry avatar_data
 const hcAvGet = (o) => { const v = o.avatar_data !== undefined ? o.avatar_data : hcAv[o.id]; if (v !== undefined) return Promise.resolve({ data: { avatar_data: v } }); if (o.is_group || !navigator.onLine) return Promise.resolve({ data: null }); return sb.from('profiles').select('avatar_data').eq('id', o.id).maybeSingle().then((r) => { if (r.data) hcAv[o.id] = r.data.avatar_data || ''; return r; }); };
 const hcSyncAt = {};
-async function openChat(cid, other) { if (window.__hcBusy) { toast('Loading chats…'); return; }
+async function openChat(cid, other) {
 commitDel(); msgSel.clear(); refreshMsgSel();
 if (isLocked(cid) && !unlockedSet.has(cid)) {
 if (!(await askPin('Chat lock', 'hc-lock:' + cid))) return;
