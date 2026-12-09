@@ -3635,7 +3635,7 @@ cmEl.id = 'hc-cmenu';
 cmEl.style.display = 'none';
 document.body.appendChild(cmEl);
 const st5 = document.createElement('style');
-st5.textContent = '#hc-cmenu{position:fixed;top:56px;right:8px;z-index:100002;background:#fff;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.18);min-width:220px;padding:6px 0;overflow:hidden;font-family:Poppins,system-ui,sans-serif}#hc-cmenu .hc-cm-i{display:block;width:100%;text-align:left;background:none;border:0;padding:12px 18px;font-size:15px;color:#1d2330;cursor:pointer;font-family:inherit}#hc-cmenu .hc-cm-i:hover{background:#f0f6fb}#hc-cmenu .hc-cm-d{color:#d93025}';
+st5.textContent = '#hc-cmenu{position:fixed;top:56px;right:8px;z-index:100002;background:#eef3fb;border-radius:24px;box-shadow:10px 14px 30px rgba(60,72,110,.32),-4px -4px 12px rgba(255,255,255,.7);min-width:230px;padding:8px;overflow:hidden;font-family:Poppins,system-ui,sans-serif}#hc-cmenu .hc-cm-i{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:0;border-radius:18px;margin:0 0 6px;padding:10px 12px;box-shadow:5px 5px 12px rgba(120,134,175,.32),-4px -4px 10px rgba(255,255,255,.9);font-size:15px;font-weight:600;color:#1d2330;cursor:pointer;font-family:inherit}#hc-cmenu .hc-cm-i:hover{background:#f0f6fb}#hc-cmenu .hc-cm-d{color:#d93025}';
 document.head.appendChild(st5);
 const wallOpts = [['Default', '#e5ddd5'], ['White', '#ffffff'], ['Dark', '#0b141a'], ['Blue', '#dcefff'], ['Pink', '#ffe4ec'], ['Green', '#dcf8c6'], ['Lavender', '#e8e0ff'], ['Peach', '#ffe8d6'], ['Grey', '#e6e6e6']];
 const SVGW = { svg1: { n: 'Dots', s: "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><rect width='120' height='120' fill='%23dff1fc'/><circle cx='30' cy='30' r='14' fill='%231ca7e8' fill-opacity='.35'/><circle cx='90' cy='90' r='14' fill='%231ca7e8' fill-opacity='.35'/></svg>" }, svg2: { n: 'Waves', s: "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><rect width='120' height='120' fill='%23e3f4ff'/><path d='M0 30Q30 10 60 30T120 30M0 70Q30 50 60 70T120 70M0 110Q30 90 60 110T120 110' stroke='%231ca7e8' stroke-opacity='.45' stroke-width='6' fill='none'/></svg>" }, svg3: { n: 'Stars', s: "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><rect width='120' height='120' fill='%23fff4d6'/><path d='M60 20l8 24h25l-20 15 8 24-21-15-21 15 8-24-20-15h25z' fill='%23eab308' fill-opacity='.5'/></svg>" }, svg4: { n: 'Stripes', s: "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><rect width='120' height='120' fill='%23eef6ff'/><path d='M-10 130L130 -10M-10 90L90 -10M30 130L130 30' stroke='%231ca7e8' stroke-opacity='.35' stroke-width='10'/></svg>" }, svg5: { n: 'Bubbles', s: "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><rect width='120' height='120' fill='%23d9f3ff'/><circle cx='30' cy='35' r='22' fill='%23ffffff' fill-opacity='.7'/><circle cx='90' cy='80' r='16' fill='%23ffffff' fill-opacity='.55'/><circle cx='75' cy='25' r='8' fill='%23ffffff' fill-opacity='.6'/></svg>" }, svg6: { n: 'Triangles', s: "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><rect width='120' height='120' fill='%23f1ecff'/><path d='M60 14l34 60H26z' fill='%237c3aed' fill-opacity='.22'/><path d='M10 120l22-38 22 38z' fill='%237c3aed' fill-opacity='.15'/></svg>" }, svg7: { n: 'Grid', s: "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><rect width='120' height='120' fill='%23f0f7ff'/><path d='M40 0V120M80 0V120M0 40H120M0 80H120' stroke='%231ca7e8' stroke-opacity='.3' stroke-width='3'/></svg>" }, svg8: { n: 'Plus', s: "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><rect width='120' height='120' fill='%23eef9f2'/><path d='M60 40v40M40 60h40' stroke='%2315803d' stroke-opacity='.45' stroke-width='10' stroke-linecap='round'/><path d='M15 15v12M9 21h12' stroke='%2315803d' stroke-opacity='.35' stroke-width='3'/></svg>" }, svg9: { n: 'Zigzag', s: "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><rect width='120' height='120' fill='%23fff1e8'/><path d='M0 30l20-20 20 20 20-20 20 20 20-20M0 90l20-20 20 20 20-20 20 20 20-20' stroke='%23f97316' stroke-opacity='.45' stroke-width='6' fill='none'/></svg>" }, svg10: { n: 'Hearts', s: "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><rect width='120' height='120' fill='%23ffe8ef'/><path d='M60 88C30 66 22 52 30 40c8-10 22-6 30 6 8-12 22-16 30-6 8 12 0 26-30 48z' fill='%23e11d48' fill-opacity='.4'/></svg>" } };
@@ -3842,18 +3842,19 @@ toast(bl ? 'Unblocked' : 'Blocked'); hcBlkUi();
 ];
 const self = !!(openOther && me && openOther.id === me.id);
 cmEl.innerHTML = '';
+const CM_IC = { 'Search': 'magnifying-glass', 'Starred messages': 'star', 'Chat theme': 'palette', 'Chat wallpaper': 'image', 'Choose from gallery': 'image', 'Clear chat': 'broom', 'Delete chat': 'trash', 'Block user': 'prohibit', 'Unblock user': 'prohibit', 'Export chat': 'download-simple', 'More settings': 'caret-down', 'Back': 'caret-left' };
 for (const [label, fn, danger] of items) {
 if (self && (label === 'Block user' || label === 'Unblock user' || label === 'Delete chat')) continue;
 if (CM_MORE.test(label) !== cmMore) continue;
 const b = document.createElement('button');
 b.type = 'button';
 b.className = 'hc-cm-i' + (danger ? ' hc-cm-d' : '');
-b.textContent = label;
+b.innerHTML = '<span class="hc-mi-ic">' + phIc(CM_IC[label] || 'info', 20, danger ? '#d93025' : '#1ca7e8') + '</span><span>' + label + '</span>';
 b.onclick = (e) => { e.stopPropagation(); cmEl.style.display = 'none'; fn(); };
 cmEl.appendChild(b);
 }
 const sw = document.createElement('button');
-sw.type = 'button'; sw.className = 'hc-cm-i'; sw.textContent = cmMore ? 'Back' : 'More settings';
+sw.type = 'button'; sw.className = 'hc-cm-i'; sw.innerHTML = '<span class="hc-mi-ic">' + phIc(CM_IC[cmMore ? 'Back' : 'More settings'], 20, '#1ca7e8') + '</span><span>' + (cmMore ? 'Back' : 'More settings') + '</span>';
 sw.onclick = (e) => { e.stopPropagation(); cmMore = !cmMore; renderCm(); };
 cmEl.appendChild(sw);
 }
@@ -5573,10 +5574,11 @@ const menuItems = [
 ['My notes', openMyNotes], ['Linked devices', settingsLinked], ['Status privacy', () => { openSettings(); settingsStatusPrivacy(true); }], ['Clear call log', () => window.clearCallLog()], ['Settings', settingsMain]
 ];
 menuEl.innerHTML = '';
+const MI_IC = { 'New group': 'plus-circle', 'Starred messages': 'star', 'My notes': 'pencil-simple', 'Linked devices': 'devices', 'Status privacy': 'eye', 'Clear call log': 'trash', 'Settings': 'shield-check' };
 for (const [t, fn] of menuItems) {
 const it = document.createElement('div');
 it.className = 'hc-mi';
-it.textContent = t;
+it.innerHTML = '<span class="hc-mi-ic">' + phIc(MI_IC[t] || 'info', 20, '#1ca7e8') + '</span><span>' + t + '</span>';
 it.onclick = (e) => { e.stopPropagation(); if (t === 'New group' || t === 'Invite a friend' || t === 'Logout' || t === 'My notes' || t === 'Clear call log') { menuEl.classList.add('hc-hide'); fn(); } else openFrom(fn)(); };
 menuEl.appendChild(it);
 }
@@ -5591,7 +5593,7 @@ menuEl.querySelectorAll('.hc-mi').forEach((x) => { x.style.display = (TABMENU[ta
 };
 document.addEventListener('click', (e) => { if (!menuEl.contains(e.target)) menuEl.classList.add('hc-hide'); });
 const st4 = document.createElement('style');
-st4.textContent = '#hc #hc-menu{position:fixed;top:56px;right:8px;z-index:99995;background:#fff;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.18);min-width:190px;padding:6px 0;overflow:hidden}#hc #hc-menu.hc-hide{display:none}.hc-mi{padding:12px 18px;font-size:15px;color:#1d2330;cursor:pointer}.hc-mi:hover{background:#f0f6fb}';
+st4.textContent = '#hc #hc-menu{position:fixed;top:56px;right:8px;z-index:99995;background:#eef3fb;border-radius:24px;box-shadow:10px 14px 30px rgba(60,72,110,.32),-4px -4px 12px rgba(255,255,255,.7);min-width:230px;padding:8px;overflow:hidden}#hc #hc-menu.hc-hide{display:none}.hc-mi{display:flex;align-items:center;gap:12px;padding:10px 12px;margin:0 0 6px;border-radius:18px;background:#fff;box-shadow:5px 5px 12px rgba(120,134,175,.32),-4px -4px 10px rgba(255,255,255,.9);font-size:15px;font-weight:600;color:#1d2330;cursor:pointer}.hc-mi-ic{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#e8f3ff;flex:0 0 auto}';
 document.head.appendChild(st4);
 applySettings();
 function closeActions() { document.getElementById('hc-act')?.remove(); }
