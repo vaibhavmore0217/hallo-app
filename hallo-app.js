@@ -5594,7 +5594,7 @@ menuEl.querySelectorAll('.hc-mi').forEach((x) => { x.style.display = (TABMENU[ta
 };
 document.addEventListener('click', (e) => { if (!menuEl.contains(e.target)) menuEl.classList.add('hc-hide'); });
 const st4 = document.createElement('style');
-st4.textContent = '#hc #hc-menu{position:fixed;top:56px;right:8px;z-index:99995;background:#eef3fb;border-radius:24px;box-shadow:10px 14px 30px rgba(60,72,110,.32),-4px -4px 12px rgba(255,255,255,.7);min-width:230px;padding:8px;overflow:hidden}#hc #hc-menu.hc-hide{display:none}.hc-mi{display:flex;align-items:center;gap:12px;padding:12px 18px;font-size:15px;color:#1d2330;cursor:pointer}.hc-mi-ic{display:flex;flex:0 0 auto}';
+st4.textContent = '#hc #hc-menu{position:fixed;top:56px;right:8px;z-index:99995;background:#eef3fb;border-radius:24px;box-shadow:10px 14px 30px rgba(60,72,110,.32),-4px -4px 12px rgba(255,255,255,.7);min-width:0;padding:8px;overflow:hidden}#hc #hc-menu.hc-hide{display:none}.hc-mi{display:flex;align-items:center;gap:12px;padding:12px 18px;font-size:15px;color:#1d2330;cursor:pointer}.hc-mi-ic{display:flex;flex:0 0 auto}';
 document.head.appendChild(st4);
 applySettings();
 function closeActions() { document.getElementById('hc-act')?.remove(); }
