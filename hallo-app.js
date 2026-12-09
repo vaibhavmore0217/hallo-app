@@ -204,7 +204,7 @@ row.append(mk('Cancel', '#fdecec', '#d32f2f', false), mk(okLabel || 'OK', danger
 c.append(t, row); o.appendChild(c); document.body.appendChild(o);
 });
 }
-function askChoice(title, opts, cur) {
+function askChoice(title, opts, cur, sub, circ) {
 return new Promise((res) => {
 const o = document.createElement('div');
 o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100020;display:flex;align-items:center;justify-content:center;padding:20px';
@@ -212,11 +212,13 @@ const c = document.createElement('div');
 c.style.cssText = 'background:#eef3fb;border-radius:24px;padding:16px 8px 8px;max-width:320px;width:100%;box-shadow:10px 14px 30px rgba(60,72,110,.32),-4px -4px 12px rgba(255,255,255,.7);font-family:Poppins,system-ui,sans-serif';
 const t = document.createElement('div'); t.textContent = title; t.style.cssText = 'font-size:17px;font-weight:700;color:#3b82f6;margin:0 10px 8px;text-align:center';
 c.appendChild(t);
+if (sub) { const sb2 = document.createElement('div'); sb2.textContent = sub; sb2.style.cssText = 'font-size:12px;color:#5b6a86;text-align:center;margin:0 10px 8px'; c.appendChild(sb2); }
 const icOf = (l, v) => /^off$/i.test(l) ? 'prohibit' : /day|week|month/i.test(l) ? 'clock' : /^rename/i.test(l) ? 'pencil-simple' : /add or remove/i.test(l) ? 'plus-circle' : /^(delete|remove)/i.test(l) ? 'trash' : /gallery|photo/i.test(l) ? 'image' : /html|text|json/i.test(l) ? 'file-text' : String(v).charAt(0) === '#' ? 'palette' : 'image';
 const row = (ic, label, col, fn) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = phIc(ic, 22, col) + '<span style="flex:1;text-align:left">' + esc(label) + '</span>'; b.style.cssText = 'display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:12px 14px;font-size:15px;font-weight:600;cursor:pointer;color:' + col; b.onclick = fn; return b; };
 for (const [label, val] of opts) {
 const on = val === cur, col = on ? '#3b82f6' : '#1d2330';
 const b = row(icOf(label, val), label, col, () => { o.remove(); res(val); });
+if (circ) { const ic = icOf(label, val); b.innerHTML = '<span style="width:34px;height:34px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;background:' + (on ? '#3b82f6' : '#e1edff') + '">' + phIc(ic, 19, on ? '#fff' : '#3b82f6') + '</span><span style="flex:1;text-align:left">' + esc(label) + '</span>'; b.style.padding = '7px 8px'; }
 if (on) b.insertAdjacentHTML('beforeend', phIc('check', 20, '#3b82f6'));
 c.appendChild(b);
 }
@@ -229,7 +231,7 @@ const DISAP_OPTS = [['Off', 0], ['1 day', 1440], ['3 days', 4320], ['7 days', 10
 const disLabelAll = (v) => (v >= 43200 ? '1 month' : v >= 10080 ? '7 days' : v >= 4320 ? '3 days' : v >= 1440 ? '1 day' : v + ' min');
 async function pickDisap(cid) {
 const cur = Number(flag('hc-disap:' + cid) || 0);
-const v = await askChoice('Disappearing messages', DISAP_OPTS, cur);
+const v = await askChoice('Disappearing messages', DISAP_OPTS, cur, 'Messages vanish after the time you pick', true);
 if (v === undefined) return;
 if (!navigator.onLine) return hcNoNet(); { const { error } = await sb.rpc('set_disappear', { p_cid: cid, p_mins: v || 0 }); if (error) { toast("Couldn't save. Try again"); return; } }
 setFlag('hc-disap:' + cid, v ? String(v) : null);
