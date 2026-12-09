@@ -8647,5 +8647,5 @@ document.addEventListener('click', async function (e) {
     ctx.close();
     const txt = String((await trAsr(pcm, { chunk_length_s: 30 })).text || '').trim() || 'No speech found';
     trDone[mid] = txt; out.textContent = txt;
-  } catch (err) { out.textContent = 'Transcript not available on this device'; b.disabled = false; }
+  } catch (err) { out.textContent = 'Transcript not available on this device (' + String((err && err.message) || err).slice(0, 120) + ')'; b.disabled = false; }
 });
