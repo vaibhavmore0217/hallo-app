@@ -4897,7 +4897,7 @@ return o;
 }
 const mfaInputCss = 'width:100%;box-sizing:border-box;border:0;border-radius:999px;padding:13px 16px;font-size:20px;letter-spacing:6px;text-align:center;background:#f4f6fd;outline:0;box-shadow:inset 4px 4px 9px rgba(120,134,175,.3),inset -4px -4px 9px rgba(255,255,255,.9);margin:14px 0 10px;color:#1d2433';
 const QA_DEFAULT = ["What is your mother's first name?", "What is your father's first name?", 'In which city or town were you born?', 'What is your date of birth? (DD-MM-YYYY)', 'What was the name of your first school?'];
-const QA_EXTRA = ['What is the name of your childhood best friend?', 'What was the name of your first pet?', 'What is the name of the street you grew up on?', "What is your favourite teacher's name?", 'What are the last 4 digits of your first mobile number?', 'What is your favourite movie?'];
+const QA_EXTRA = ['What is the name of your childhood best friend?', 'What was the name of your first pet?', 'What is the name of the street you grew up on?', "What is your favourite teacher's name?", 'What are the last 4 digits of your first mobile number?', 'What is your favourite movie?', 'What was the colour of your first school bag?', 'What was the name of your childhood neighbour?', 'What was your first mobile phone brand?', "What was your first vehicle's colour?", 'What was the name of your first employer?', 'What was the first thing you bought with your own money?', 'What is the name of your childhood village or town?', 'What was the name of your childhood doctor?', 'What was your favourite subject in school?', 'What was your first holiday destination?', 'What was the first plant you grew at home?', 'What was your childhood dream job?', 'What was the first game you played on a phone?', 'What is your favourite festival sweet?', 'What was the name of your first pen friend?', 'What is your favourite cartoon character?', 'What is the name of the bus stop near your childhood home?', 'What was the make of your first bicycle?', 'Which sport did you play first?', 'What was the first thing you cooked on a gas stove?', 'What is the name of your favourite park as a child?', 'What was the name of your first roommate or hostel friend?', 'What is the name of your favourite childhood snack?', 'What was your childhood nickname?', 'What was the name of your first teacher?', "What is your maternal grandmother's first name?", "What is your paternal grandfather's first name?", 'What was the name of the first restaurant you ate at with friends?', 'What was the name of your first laptop?', 'What is the name of your favourite book?', 'What was the place of your first trip?', 'What was your first job title?', 'What is your favourite food to cook at home?', 'What was the name of the first shop you visited as a child?', 'What was the name of your first school bus route?', 'Which hospital were you born in?', 'What is your favourite place to sit alone?', 'What is the name of your favourite childhood cartoon show?', 'What is the name of the first song you learned to sing?'];
 const normAns = (a) => String(a || '').toLowerCase().split('').filter((c) => { const k = c.charCodeAt(0); return (k >= 97 && k <= 122) || (k >= 48 && k <= 57) || k >= 2304; }).join('');
 async function hashAns(uid, q, a) {
 const d = new TextEncoder().encode(uid + '|' + q + '|' + normAns(a));
@@ -4996,19 +4996,22 @@ return true;
 async function qaSetup(ts) {
 const { u } = await getTS();
 return new Promise((res) => {
-const ex = QA_EXTRA.map((q) => '<option>' + esc(q) + '</option>').join('');
 const ic = mfaInputCss.replace('letter-spacing:6px;', '').replace('font-size:20px', 'font-size:15px').replace('text-align:center', 'text-align:left').replace('margin:14px 0 10px', 'margin:0');
-const o = mfaOverlay('hc-qaset', '<div style="font-weight:700;font-size:19px;margin-bottom:4px">Security questions</div><div style="font-size:13px;color:#58647a;margin-bottom:6px">Answer all questions. At login you will be asked 3 of them. Answers are not case-sensitive.</div>' +
-QA_DEFAULT.map((q, i) => '<div style="text-align:left;font-size:13px;font-weight:600;margin:12px 4px 6px">' + (i + 1) + '. ' + esc(q) + '</div><input class="qa-i" data-q="' + esc(q) + '" autocomplete="off" style="' + ic + '">').join('') +
-'<div style="text-align:left;font-size:13px;font-weight:600;margin:14px 4px 6px">6. Your choice of question</div><select id="qa-x" style="' + ic + '">' + ex + '</select><input id="qa-xa" autocomplete="off" placeholder="Answer" style="' + ic + ';margin-top:8px">' +
+const o = mfaOverlay('hc-qaset', '<div style="font-weight:700;font-size:19px;margin-bottom:4px">Security questions</div><div style="font-size:13px;color:#58647a;margin-bottom:6px">Choose 4 questions and answer them. At login you will be asked 3 of them. Answers are not case-sensitive.</div>' +
+[1, 2, 3, 4].map((n) => '<div style="text-align:left;font-size:13px;font-weight:600;margin:12px 4px 6px">' + n + '. Question ' + n + '</div><select class="qa-s" style="' + ic + '"></select><input class="qa-i" autocomplete="off" placeholder="Answer" style="' + ic + ';margin-top:8px">').join('') +
 '<div id="qa-e" style="color:#e53935;font-size:13px;min-height:18px;margin-top:8px"></div><button type="button" id="qa-ok" class="hc-pbtn" style="width:100%">Save</button><button type="button" id="qa-x2" style="background:none !important;border:0;color:#58647a !important;margin-top:10px;padding:8px !important;box-shadow:none !important">Cancel</button>');
 const q = (i) => o.querySelector(i);
+const pool = QA_DEFAULT.concat(QA_EXTRA);
+const sels = [...o.querySelectorAll('.qa-s')];
+const refresh = () => sels.forEach((s, k) => { const used = sels.filter((x, j) => j !== k).map((x) => x.value); const cur = s.value; s.innerHTML = pool.filter((p) => !used.includes(p)).map((p) => '<option' + (p === cur ? ' selected' : '') + '>' + esc(p) + '</option>').join(''); });
+sels.forEach((s) => { s.onchange = refresh; });
+refresh();
 q('#qa-x2').onclick = () => { o.remove(); res(false); };
 q('#qa-ok').onclick = async () => {
-const list = [...o.querySelectorAll('.qa-i')].map((i) => ({ q: i.dataset.q, a: i.value }));
-const xa = q('#qa-xa').value;
-if (xa.trim()) list.push({ q: q('#qa-x').value, a: xa });
-if (list.slice(0, 5).some((x) => normAns(x.a).length < 2)) { q('#qa-e').textContent = 'Please answer all 5 questions (at least 2 characters).'; return; }
+const answers = o.querySelectorAll('.qa-i');
+const list = sels.map((s, k) => ({ q: s.value, a: answers[k].value }));
+if (new Set(list.map((x) => x.q)).size < 4) { q('#qa-e').textContent = 'Choose 4 different questions.'; return; }
+if (list.some((x) => normAns(x.a).length < 2)) { q('#qa-e').textContent = 'Please answer all 4 questions (at least 2 characters).'; return; }
 try {
 const qa = [];
 for (const x of list) qa.push({ q: x.q, h: await hashAns(u.id, x.q, x.a) });
