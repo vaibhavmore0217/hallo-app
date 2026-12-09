@@ -149,7 +149,7 @@ if (!document.getElementById('hc-dotst')) { const st = document.createElement('s
 const o = document.createElement('div');
 o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:100010;display:flex;align-items:center;justify-content:center;padding:20px';
 const c = document.createElement('div');
-c.style.cssText = 'background:#fff;border-radius:16px;padding:22px 20px;max-width:320px;width:100%;text-align:center;box-shadow:0 12px 36px rgba(0,0,0,.25);font-family:Poppins,system-ui,sans-serif;animation:hcPop .2s cubic-bezier(.2,.8,.2,1)';
+c.style.cssText = 'background:#eef3fb;border-radius:24px;padding:22px 20px;max-width:320px;width:100%;text-align:center;box-shadow:10px 14px 30px rgba(60,72,110,.32),-4px -4px 12px rgba(255,255,255,.7);font-family:Poppins,system-ui,sans-serif;animation:hcPop .2s cubic-bezier(.2,.8,.2,1)';
 const dots = document.createElement('div');
 dots.style.cssText = 'display:flex;justify-content:center;gap:6px;margin-bottom:14px';
 dots.innerHTML = [0, 1, 2].map((i) => '<span style="width:10px;height:10px;border-radius:50%;background:#3b82f6;animation:hcdot 1.2s ease-in-out ' + (i * 0.16) + 's infinite"></span>').join('');
@@ -172,7 +172,7 @@ function showPop(msg, ok) {
 const o = document.createElement('div');
 o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:100010;display:flex;align-items:center;justify-content:center;padding:20px';
 const c = document.createElement('div');
-c.style.cssText = 'background:#fff;border-radius:16px;padding:22px 20px;max-width:320px;width:100%;text-align:center;box-shadow:0 12px 36px rgba(0,0,0,.25);font-family:Poppins,system-ui,sans-serif;animation:hcPop .2s cubic-bezier(.2,.8,.2,1)';
+c.style.cssText = 'background:#eef3fb;border-radius:24px;padding:22px 20px;max-width:320px;width:100%;text-align:center;box-shadow:10px 14px 30px rgba(60,72,110,.32),-4px -4px 12px rgba(255,255,255,.7);font-family:Poppins,system-ui,sans-serif;animation:hcPop .2s cubic-bezier(.2,.8,.2,1)';
 const col = ok ? '#3b82f6' : '#e53935';
 const ic = document.createElement('div');
 ic.innerHTML = phIc(ok ? 'check' : 'x', 26, '#fff');
@@ -194,7 +194,7 @@ return new Promise((res) => {
 const o = document.createElement('div');
 o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100600;display:flex;align-items:center;justify-content:center;padding:20px';
 const c = document.createElement('div');
-c.style.cssText = 'background:#fff;border-radius:16px;padding:22px 20px;max-width:320px;width:100%;text-align:center;box-shadow:0 12px 36px rgba(0,0,0,.25);font-family:Poppins,system-ui,sans-serif';
+c.style.cssText = 'background:#eef3fb;border-radius:24px;padding:22px 20px;max-width:320px;width:100%;text-align:center;box-shadow:10px 14px 30px rgba(60,72,110,.32),-4px -4px 12px rgba(255,255,255,.7);font-family:Poppins,system-ui,sans-serif';
 const t = document.createElement('div');
 t.textContent = msg;
 t.style.cssText = 'font-size:16px;color:#111;line-height:1.4;margin-bottom:18px;word-break:break-word';
@@ -209,20 +209,18 @@ return new Promise((res) => {
 const o = document.createElement('div');
 o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100020;display:flex;align-items:center;justify-content:center;padding:20px';
 const c = document.createElement('div');
-c.style.cssText = 'background:#fff;border-radius:16px;padding:18px;max-width:320px;width:100%;box-shadow:0 12px 36px rgba(0,0,0,.25);font-family:Poppins,system-ui,sans-serif';
-const t = document.createElement('div'); t.textContent = title; t.style.cssText = 'font-size:17px;font-weight:700;color:#111;margin-bottom:10px;text-align:center';
+c.style.cssText = 'background:#eef3fb;border-radius:24px;padding:16px 8px 8px;max-width:320px;width:100%;box-shadow:10px 14px 30px rgba(60,72,110,.32),-4px -4px 12px rgba(255,255,255,.7);font-family:Poppins,system-ui,sans-serif';
+const t = document.createElement('div'); t.textContent = title; t.style.cssText = 'font-size:17px;font-weight:700;color:#1d2330;margin:0 10px 8px;text-align:center';
 c.appendChild(t);
+const icOf = (l, v) => /^off$/i.test(l) ? 'prohibit' : /day|week|month/i.test(l) ? 'clock' : /^rename/i.test(l) ? 'pencil-simple' : /add or remove/i.test(l) ? 'plus-circle' : /^(delete|remove)/i.test(l) ? 'trash' : /gallery|photo/i.test(l) ? 'image' : /html|text|json/i.test(l) ? 'file-text' : String(v).charAt(0) === '#' ? 'palette' : 'image';
+const row = (ic, label, col, fn) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = phIc(ic, 22, col) + '<span style="flex:1;text-align:left">' + esc(label) + '</span>'; b.style.cssText = 'display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:12px 14px;font-size:15px;font-weight:600;cursor:pointer;color:' + col; b.onclick = fn; return b; };
 for (const [label, val] of opts) {
-const b = document.createElement('button'); b.type = 'button';
-const on = val === cur;
-b.textContent = label;
-b.style.cssText = 'display:block;width:100%;border:0;border-radius:12px;padding:12px;margin:6px 0;font-size:15px;font-weight:600;cursor:pointer;text-align:left;background:' + (on ? 'var(--hc-ac,#1ca7e8)' : '#eef3f6') + ';color:' + (on ? '#fff' : '#223');
-b.onclick = () => { o.remove(); res(val); };
+const on = val === cur, col = on ? '#3b82f6' : '#1d2330';
+const b = row(icOf(label, val), label, col, () => { o.remove(); res(val); });
+if (on) b.insertAdjacentHTML('beforeend', phIc('check', 20, '#3b82f6'));
 c.appendChild(b);
 }
-const x = document.createElement('button'); x.textContent = 'Cancel'; x.style.cssText = 'display:block;width:100%;border:0;background:none;color:#58626b;padding:10px;font-size:14px;cursor:pointer';
-x.onclick = () => { o.remove(); res(undefined); };
-c.appendChild(x);
+c.appendChild(row('x', 'Cancel', '#58626b', () => { o.remove(); res(undefined); }));
 o.onclick = (e) => { if (e.target === o) { o.remove(); res(undefined); } };
 o.appendChild(c); document.body.appendChild(o);
 });
@@ -287,7 +285,7 @@ const r = await new Promise((res) => {
 const o = document.createElement('div');
 o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100600;display:flex;align-items:center;justify-content:center;padding:20px';
 const c = document.createElement('div');
-c.style.cssText = 'background:#fff;border-radius:16px;padding:22px 20px;max-width:320px;width:100%;box-shadow:0 12px 36px rgba(0,0,0,.25);font-family:Poppins,system-ui,sans-serif';
+c.style.cssText = 'background:#eef3fb;border-radius:24px;padding:22px 20px;max-width:320px;width:100%;box-shadow:10px 14px 30px rgba(60,72,110,.32),-4px -4px 12px rgba(255,255,255,.7);font-family:Poppins,system-ui,sans-serif';
 const t = document.createElement('div'); t.textContent = L.length > 1 ? 'Delete ' + L.length + ' chats?' : 'Delete this group?';
 t.style.cssText = 'font-size:17px;font-weight:700;color:#111;margin-bottom:16px;text-align:left';
 const lb = document.createElement('label'); lb.style.cssText = 'display:flex;align-items:center;gap:10px;font-size:15px;color:#111;margin-bottom:20px;cursor:pointer';
@@ -1387,7 +1385,7 @@ function listsSave(a) { try { localStorage.setItem('hc-lists', JSON.stringify(a)
 function listDlg(title, name, ids, withChats) {
   return new Promise((res) => {
     const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100600;display:flex;align-items:center;justify-content:center;padding:20px';
-    const c = document.createElement('div'); c.style.cssText = 'background:#fff;border-radius:16px;padding:18px;max-width:340px;width:100%;max-height:80vh;display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 36px rgba(0,0,0,.25);font-family:Poppins,system-ui,sans-serif;color:#111';
+    const c = document.createElement('div'); c.style.cssText = 'background:#eef3fb;border-radius:24px;padding:18px;max-width:340px;width:100%;max-height:80vh;display:flex;flex-direction:column;gap:10px;box-shadow:10px 14px 30px rgba(60,72,110,.32),-4px -4px 12px rgba(255,255,255,.7);font-family:Poppins,system-ui,sans-serif;color:#111';
     const t = document.createElement('div'); t.textContent = title; t.style.cssText = 'font-size:17px;font-weight:700;text-align:center';
     const inp = document.createElement('input'); inp.maxLength = 30; inp.value = name; inp.placeholder = 'List name'; inp.style.cssText = 'border:1px solid #cfd8e3;border-radius:10px;padding:10px;font-size:15px;width:100%;box-sizing:border-box;background:#fff;color:#111';
     const box = document.createElement('div'); box.style.cssText = 'overflow:auto;flex:1;min-height:0';
@@ -4080,7 +4078,7 @@ const zname = 'hallo-backup-' + fmt + '.zip', zblob = makeZip(files), zurl = URL
 const o = document.createElement('div');
 o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100030;display:flex;align-items:center;justify-content:center;padding:20px';
 const c = document.createElement('div');
-c.style.cssText = 'background:#fff;border-radius:16px;padding:20px;max-width:320px;width:100%;text-align:center;font-family:Poppins,system-ui,sans-serif;color:#111;box-shadow:0 12px 36px rgba(0,0,0,.25)';
+c.style.cssText = 'background:#eef3fb;border-radius:24px;padding:20px;max-width:320px;width:100%;text-align:center;font-family:Poppins,system-ui,sans-serif;color:#111;box-shadow:10px 14px 30px rgba(60,72,110,.32),-4px -4px 12px rgba(255,255,255,.7)';
 const t = document.createElement('div'); t.textContent = 'Backup ready'; t.style.cssText = 'font-size:18px;font-weight:700;margin-bottom:6px';
 const i = document.createElement('div'); i.textContent = files.length + ' chats, ' + Math.max(1, Math.round(zblob.size / 1024)) + ' KB (' + zname + ')'; i.style.cssText = 'font-size:13px;color:#667781;margin-bottom:14px;word-break:break-all';
 const dl = document.createElement('a'); dl.href = zurl; dl.download = zname; dl.textContent = 'Download zip';
