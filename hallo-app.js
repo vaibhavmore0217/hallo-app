@@ -1659,7 +1659,7 @@ bpill(null);
 if (blkNow && html.indexOf('data-unblk') < 0) html += '<div class="hc-sys" data-unblk="1" style="cursor:pointer">You blocked this person. Tap to unblock.</div>';
 updatePinBar(pinned || null);
 if (window.__hcGameRefresh) window.__hcGameRefresh();
-const full = (html || '<div class="hc-empty">' + ('No messages yet') + '</div>');
+const full = (html || '<div class="hc-empty" style="margin:56px auto 0;max-width:240px;padding:22px 18px;border-radius:24px;background:#eef3fb;box-shadow:8px 8px 18px rgba(163,177,198,.45),-6px -6px 14px rgba(255,255,255,.9);display:flex;flex-direction:column;align-items:center;gap:10px;color:#5b6573"><span style="display:flex;width:52px;height:52px;border-radius:50%;background:#e8f3ff;align-items:center;justify-content:center">' + phIc('chat-circle-text', 28, '#3b82f6') + '</span><b style="color:#1d2330;font-size:15px">No messages yet</b><span style="font-size:13px">Say hi to start the chat</span></div>');
 if (full === lastFull && lastFullCid === cid) { if (q && window.__hcSearchHook) window.__hcSearchHook(shown); return; }
 const box = $('hc-msgs');
 const nearBottom = lastFullCid !== cid || (box.scrollHeight - box.scrollTop - box.clientHeight < 140);
