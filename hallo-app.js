@@ -2800,38 +2800,83 @@ x.innerHTML = phIc('x', 18);
 x.onclick = () => { replyTo = null; if (editing) { editing = null; $('hc-input').value = ''; } renderReplyBar(); };
 bar.append(s, x);
 }
-// Scheduled send: kept on this device only (localStorage). Sent when the app is open at the time, or on the next open.
-const SCH_KEY = 'hc-sched';
-function schedList() { try { return JSON.parse(localStorage.getItem(SCH_KEY) || '[]'); } catch (e) { return []; } }
-function schedSave(l) { try { localStorage.setItem(SCH_KEY, JSON.stringify(l)); } catch (e) {} }
-function schedFor(cid) { return schedList().filter((x) => x.cid === cid).sort((a, b) => a.at - b.at); }
+// Scheduled send: stored on the server (scheduled_messages, sent by pg_cron). Device log keeps the history shown as "Sent".
+const SCHLOG_KEY = 'hc-sched-log';
+function schedLog() { try { return JSON.parse(localStorage.getItem(SCHLOG_KEY) || '[]'); } catch (e) { return []; } }
+function schedLogSave(l) { try { localStorage.setItem(SCHLOG_KEY, JSON.stringify(l.slice(-200))); } catch (e) {} }
 function schedFmt(t) { return new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }); }
-function schedNextAt(h, forceTomorrow) { const d = new Date(); d.setHours(h, 0, 0, 0); if (forceTomorrow || d.getTime() <= Date.now()) d.setDate(d.getDate() + 1); return d.getTime(); }
-async function flushScheduled() {
-  const now = Date.now(), l = schedList(), due = l.filter((x) => x.at <= now);
-  if (!due.length) return;
-  schedSave(l.filter((x) => x.at > now));
-  for (const x of due) await queue({ id: crypto.randomUUID(), conversation_id: x.cid, body: x.body, reply_to: null });
-  if (openCid && due.some((x) => x.cid === openCid)) renderMessages(openCid);
-}
-async function pickSchedule(cid) {
-  const body = $('hc-input').value.trim();
-  if (!body) { const p = schedFor(cid); toast(p.length ? 'Next scheduled: ' + schedFmt(p[0].at) : 'Type a message first, then tap Scheduled send'); return; }
-  const t = await askChoice('Send later', [['In 1 hour', Date.now() + 3600000], ['Tonight 9 PM', schedNextAt(21)], ['Tomorrow 9 AM', schedNextAt(9, true)]], null);
-  if (!t) return;
-  const l = schedList(); l.push({ id: crypto.randomUUID(), cid, body, at: t }); schedSave(l);
-  $('hc-input').value = ''; toast('Scheduled for ' + schedFmt(t));
-}
 function schedRow(cid) {
-  const p = schedFor(cid), b = document.createElement('div');
+  const b = document.createElement('div');
   b.className = 'hc-srow hc-srow3d'; b.innerHTML = '<span class="hc-ic3d">' + HCI('clock', 20) + '</span><div></div>';
   b.lastChild.textContent = 'Scheduled send';
-  const sm = document.createElement('small'); sm.textContent = p.length ? p.length + ' scheduled · next ' + schedFmt(p[0].at) : 'Type a message, then choose a time'; b.lastChild.appendChild(sm);
-  if (p.length) b.insertAdjacentHTML('beforeend', '<span style="margin-left:auto;align-self:center;background:#3b82f6;color:#fff;border-radius:999px;padding:2px 9px;font:600 12px system-ui">' + p.length + '</span>');
-  b.onclick = () => { const sh = b.closest('div[style*="position:fixed"]'); if (sh) sh.remove(); pickSchedule(cid); };
+  const sm = document.createElement('small'); sm.textContent = 'Pick any date and minute'; b.lastChild.appendChild(sm);
+  b.onclick = () => { const sh = b.closest('div[style*="position:fixed"]'); if (sh) sh.remove(); openScheduleForm(cid); };
   return b;
 }
-setInterval(flushScheduled, 15000); flushScheduled();
+function schedItem(text, at, sub, onCancel) {
+  const r = document.createElement('div'); r.style.cssText = 'display:flex;align-items:center;gap:10px;padding:10px 12px;margin:6px 0;border-radius:12px;background:#eef3f6';
+  const t = document.createElement('div'); t.style.cssText = 'flex:1;min-width:0';
+  const b = document.createElement('div'); b.textContent = text; b.style.cssText = 'font-size:14px;color:#223;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+  const s = document.createElement('small'); s.textContent = sub + schedFmt(at); s.style.color = '#58626b';
+  t.append(b, s); r.append(t);
+  if (onCancel) { const k = document.createElement('button'); k.type = 'button'; k.title = 'Cancel'; k.innerHTML = HCI('trash', 18); k.style.cssText = 'border:0;background:none;cursor:pointer;color:#d33;padding:4px'; k.onclick = onCancel; r.append(k); }
+  return r;
+}
+async function renderSched(cid, c) {
+  const pl = box.querySelector('.sch-pend'), sl = box.querySelector('.sch-sent');
+  const { data, error } = await sb.from('scheduled_messages').select('id,body,send_at').eq('conversation_id', cid).order('send_at');
+  if (error) { pl.textContent = 'Could not load: ' + error.message; return; }
+  const pend = data || [], pids = new Set(pend.map((x) => x.id)), now = Date.now();
+  pl.textContent = ''; sl.textContent = '';
+  if (!pend.length) pl.insertAdjacentHTML('beforeend', '<small style="color:#58626b">Nothing scheduled</small>');
+  for (const x of pend) pl.append(schedItem(x.body, Date.parse(x.send_at), 'Sends ', async () => {
+    const { error: e } = await sb.rpc('cancel_scheduled', { p_id: x.id });
+    if (e) return toast('Could not cancel: ' + e.message);
+    schedLogSave(schedLog().filter((y) => y.id !== x.id)); toast('Cancelled'); renderSched(cid, c);
+  }));
+  const sent = schedLog().filter((x) => x.cid === cid && !pids.has(x.id) && x.at <= now).sort((a, b) => b.at - a.at);
+  if (!sent.length) sl.insertAdjacentHTML('beforeend', '<small style="color:#58626b">No sent messages yet</small>');
+  for (const x of sent) sl.append(schedItem(x.body, x.at, 'Sent ', null));
+}
+async function openScheduleForm(cid) {
+  const o = document.createElement('div');
+  o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100020;display:flex;align-items:center;justify-content:center;padding:16px';
+  const c = document.createElement('div');
+  c.style.cssText = 'background:#fff;border-radius:16px;padding:16px;max-width:360px;width:100%;max-height:88vh;overflow:auto;box-shadow:0 12px 36px rgba(0,0,0,.25);font-family:Poppins,system-ui,sans-serif';
+  const hd = document.createElement('div'); hd.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:10px';
+  hd.innerHTML = '<b style="font-size:17px;color:#111">Scheduled messages</b>';
+  const x = document.createElement('button'); x.type = 'button'; x.innerHTML = HCI('close', 18); x.style.cssText = 'border:0;background:none;cursor:pointer;padding:4px';
+  x.onclick = () => o.remove(); hd.append(x);
+  const ta = document.createElement('textarea'); ta.rows = 3; ta.maxLength = 4000; ta.placeholder = 'Message'; ta.value = ($('hc-input').value || '').trim();
+  ta.style.cssText = 'width:100%;box-sizing:border-box;border:1px solid #d8e0e6;border-radius:12px;padding:10px;font:inherit;resize:none';
+  const d0 = new Date(Date.now() + 3600000), pad = (n) => String(n).padStart(2, '0');
+  const dt = document.createElement('input'); dt.type = 'date'; dt.value = d0.getFullYear() + '-' + pad(d0.getMonth() + 1) + '-' + pad(d0.getDate());
+  const tt = document.createElement('input'); tt.type = 'time'; tt.value = pad(d0.getHours()) + ':' + pad(d0.getMinutes());
+  const pick = document.createElement('div'); pick.style.cssText = 'display:flex;gap:8px;margin:10px 0';
+  dt.style.cssText = tt.style.cssText = 'flex:1;min-width:0;border:1px solid #d8e0e6;border-radius:12px;padding:8px;font:inherit';
+  pick.append(dt, tt);
+  const go = document.createElement('button'); go.type = 'button'; go.textContent = 'Schedule';
+  go.style.cssText = 'width:100%;border:0;border-radius:12px;padding:12px;font-size:15px;font-weight:600;color:#fff;background:var(--hc-ac,#1ca7e8);cursor:pointer';
+  go.onclick = async () => {
+    const body = ta.value.trim(); if (!body) return toast('Type a message');
+    const at = new Date(dt.value + 'T' + tt.value).getTime();
+    if (!dt.value || !tt.value || !(at > Date.now() + 30000)) return toast('Pick a time in the future');
+    go.disabled = true;
+    const { data, error } = await sb.rpc('schedule_message', { p_conv: cid, p_body: body, p_send_at: new Date(at).toISOString() });
+    go.disabled = false;
+    if (error) return toast('Could not schedule: ' + error.message);
+    const l = schedLog(); l.push({ id: data, cid, body, at }); schedLogSave(l);
+    ta.value = ''; toast('Scheduled for ' + schedFmt(at)); renderSched(cid, c);
+  };
+  const h1 = document.createElement('div'); h1.textContent = 'Pending'; h1.style.cssText = 'font-weight:700;color:#223;margin:14px 0 2px';
+  const pl = document.createElement('div'); pl.className = 'sch-pend';
+  const h2 = document.createElement('div'); h2.textContent = 'Sent'; h2.style.cssText = 'font-weight:700;color:#223;margin:14px 0 2px';
+  const sl = document.createElement('div'); sl.className = 'sch-sent';
+  c.append(hd, ta, pick, go, h1, pl, h2, sl);
+  o.onclick = (e) => { if (e.target === o) o.remove(); };
+  o.appendChild(c); document.body.appendChild(o);
+  renderSched(cid, c);
+}
 async function sendText() {
 let body = $('hc-input').value.trim();
 if (!openCid || !body) return;
