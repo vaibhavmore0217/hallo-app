@@ -5575,15 +5575,15 @@ draw(); upd();
 }
 const menuItems = [
 ['New group', openNewGroup], ['Starred messages', openStarred],
-['My notes', openMyNotes], ['Linked devices', settingsLinked], ['Status privacy', () => { openSettings(); settingsStatusPrivacy(true); }], ['Clear call log', () => window.clearCallLog()], ['Settings', settingsMain]
+['My notes', openMyNotes], ['Linked devices', settingsLinked], ['Status privacy', () => { openSettings(); settingsStatusPrivacy(true); }], ['Clear call log', () => window.clearCallLog()], ['Settings', settingsMain], ['Admin panel', () => openAdminPanel()]
 ];
 menuEl.innerHTML = '';
-const MI_IC = { 'New group': 'plus-circle', 'Starred messages': 'star', 'My notes': 'pencil-simple', 'Linked devices': 'devices', 'Status privacy': 'eye', 'Clear call log': 'trash', 'Settings': 'shield-check' };
+const MI_IC = { 'New group': 'plus-circle', 'Starred messages': 'star', 'My notes': 'pencil-simple', 'Linked devices': 'devices', 'Status privacy': 'eye', 'Clear call log': 'trash', 'Settings': 'shield-check', 'Admin panel': 'shield-check' };
 for (const [t, fn] of menuItems) {
 const it = document.createElement('div');
 it.className = 'hc-mi';
 it.innerHTML = '<span class="hc-mi-ic">' + phIc(MI_IC[t] || 'info', 20, '#1ca7e8') + '</span><span>' + t + '</span>';
-it.onclick = (e) => { e.stopPropagation(); if (t === 'New group' || t === 'Invite a friend' || t === 'Logout' || t === 'My notes' || t === 'Clear call log') { menuEl.classList.add('hc-hide'); fn(); } else openFrom(fn)(); };
+it.onclick = (e) => { e.stopPropagation(); if (t === 'New group' || t === 'Invite a friend' || t === 'Logout' || t === 'My notes' || t === 'Clear call log' || t === 'Admin panel') { menuEl.classList.add('hc-hide'); fn(); } else openFrom(fn)(); };
 menuEl.appendChild(it);
 }
 $('hc-menu-btn').innerHTML = phIc('dots-three-vertical', 22);
@@ -5592,7 +5592,7 @@ e.stopPropagation();
 menuEl.classList.toggle('hc-hide');
 // WhatsApp style: each tab's menu shows only that tab's options.
 const tabNow = (document.querySelector('#hc-bnav button.on') || {}).dataset ? document.querySelector('#hc-bnav button.on').dataset.t : 'chat';
-const TABMENU = { chat: ['New group', 'Starred messages', 'My notes', 'Linked devices', 'Settings'], status: ['Status privacy'], call: ['Clear call log'] };
+const TABMENU = { chat: ['New group', 'Starred messages', 'My notes', 'Linked devices', 'Settings', ...(meProfile && meProfile.role === 'admin' ? ['Admin panel'] : [])], status: ['Status privacy'], call: ['Clear call log'] };
 menuEl.querySelectorAll('.hc-mi').forEach((x) => { x.style.display = (TABMENU[tabNow] || TABMENU.chat).includes(x.textContent) ? '' : 'none'; });
 };
 document.addEventListener('click', (e) => { if (!menuEl.contains(e.target)) menuEl.classList.add('hc-hide'); });
@@ -8741,3 +8741,87 @@ function okFlash(box, text, next) {
   if (err && err.id === 'su-recovery-e') err.remove();
   sr.remove();
 })();
+
+// Admin panel (HR): list users, open a user's chats, read messages. Server (admin_* RPCs) checks the role and logs every view.
+async function openAdminPanel() {
+  document.getElementById('hc-admin')?.remove();
+  const o = document.createElement('div');
+  o.id = 'hc-admin';
+  o.style.cssText = 'position:fixed;inset:0;z-index:100005;background:#e9f6fd;display:flex;flex-direction:column;font-family:Poppins,system-ui,sans-serif;color:#1d2330;';
+  const h = document.createElement('div');
+  h.style.cssText = 'display:flex;align-items:center;gap:10px;background:var(--hc-ac,#1ca7e8);color:#fff;padding:12px 16px;font-weight:700;font-size:17px;';
+  const bk = document.createElement('button');
+  bk.style.cssText = 'background:none;border:0;padding:0;cursor:pointer;display:flex;';
+  bk.innerHTML = phIc('caret-left', 22, '#fff');
+  const ttl = document.createElement('span');
+  ttl.textContent = 'Admin panel';
+  h.append(bk, ttl);
+  const body = document.createElement('div');
+  body.style.cssText = 'flex:1;overflow:auto;padding:12px;';
+  o.append(h, body);
+  document.body.appendChild(o);
+  const names = {};
+  let back = () => o.remove();
+  bk.onclick = () => back();
+
+  const row = (icon, label, sub, fn) => {
+    const r = document.createElement('div');
+    r.style.cssText = 'display:flex;align-items:center;gap:12px;padding:12px 6px;border-top:1px solid #d6e4f0;' + (fn ? 'cursor:pointer;' : '');
+    r.innerHTML = '<span>' + phIc(icon, 20, '#1ca7e8') + '</span>';
+    const t = document.createElement('div');
+    t.style.cssText = 'flex:1;min-width:0;';
+    const a = document.createElement('div');
+    a.style.cssText = 'font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+    a.textContent = label;
+    const b = document.createElement('div');
+    b.style.cssText = 'font-size:12px;color:#5a6b7a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+    b.textContent = sub || '';
+    t.append(a, b);
+    r.append(t);
+    if (fn) r.onclick = fn;
+    return r;
+  };
+  const setBody = (...els) => { body.textContent = ''; body.append(...els); };
+
+  async function showUsers() {
+    back = () => o.remove();
+    ttl.textContent = 'Users';
+    const { data, error } = await sb.rpc('admin_list_users');
+    if (error) { toast("Couldn't load users"); return; }
+    for (const u of data) names[u.id] = u.display_name || u.username || 'User';
+    setBody(...data.map((u) => row('user', names[u.id], (u.email || '') + (u.status ? ' · ' + u.status : ''), () => showChats(u))));
+  }
+
+  async function showChats(u) {
+    back = showUsers;
+    ttl.textContent = names[u.id] || 'User';
+    const { data, error } = await sb.rpc('admin_list_user_chats', { p_user: u.id });
+    if (error) { toast("Couldn't load chats"); return; }
+    if (!data.length) { setBody(row('chat-circle-text', 'No chats')); return; }
+    setBody(...data.map((c) => row(c.is_direct ? 'chat-circle-text' : 'user', c.members || 'Chat', c.last_message_at ? new Date(c.last_message_at).toLocaleString() : '', () => showMessages(c, u))));
+  }
+
+  async function showMessages(c, u) {
+    back = () => showChats(u);
+    ttl.textContent = c.members || 'Chat';
+    const { data, error } = await sb.rpc('admin_read_chat', { p_cid: c.conversation_id });
+    if (error) { toast("Couldn't load messages"); return; }
+    setBody(...data.slice().reverse().map((m) => {
+      const bub = document.createElement('div');
+      bub.style.cssText = 'background:#fff;border-radius:14px;padding:8px 12px;margin:6px 0;box-shadow:0 2px 6px rgba(0,60,100,.12);';
+      const who = document.createElement('div');
+      who.style.cssText = 'font-size:12px;font-weight:700;color:#1ca7e8;';
+      who.textContent = names[m.sender_id] || 'User';
+      const txt = document.createElement('div');
+      txt.style.cssText = 'font-size:14px;white-space:pre-wrap;word-break:break-word;';
+      txt.textContent = m.deleted_at ? '(deleted message)' : m.image_path ? '[Image]' : (m.body || '');
+      const tm = document.createElement('div');
+      tm.style.cssText = 'font-size:11px;color:#5a6b7a;text-align:right;';
+      tm.textContent = new Date(m.created_at).toLocaleString();
+      bub.append(who, txt, tm);
+      return bub;
+    }));
+  }
+
+  showUsers();
+}
