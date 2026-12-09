@@ -2800,6 +2800,38 @@ x.innerHTML = phIc('x', 18);
 x.onclick = () => { replyTo = null; if (editing) { editing = null; $('hc-input').value = ''; } renderReplyBar(); };
 bar.append(s, x);
 }
+// Scheduled send: kept on this device only (localStorage). Sent when the app is open at the time, or on the next open.
+const SCH_KEY = 'hc-sched';
+function schedList() { try { return JSON.parse(localStorage.getItem(SCH_KEY) || '[]'); } catch (e) { return []; } }
+function schedSave(l) { try { localStorage.setItem(SCH_KEY, JSON.stringify(l)); } catch (e) {} }
+function schedFor(cid) { return schedList().filter((x) => x.cid === cid).sort((a, b) => a.at - b.at); }
+function schedFmt(t) { return new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }); }
+function schedNextAt(h, forceTomorrow) { const d = new Date(); d.setHours(h, 0, 0, 0); if (forceTomorrow || d.getTime() <= Date.now()) d.setDate(d.getDate() + 1); return d.getTime(); }
+async function flushScheduled() {
+  const now = Date.now(), l = schedList(), due = l.filter((x) => x.at <= now);
+  if (!due.length) return;
+  schedSave(l.filter((x) => x.at > now));
+  for (const x of due) await queue({ id: crypto.randomUUID(), conversation_id: x.cid, body: x.body, reply_to: null });
+  if (openCid && due.some((x) => x.cid === openCid)) renderMessages(openCid);
+}
+async function pickSchedule(cid) {
+  const body = $('hc-input').value.trim();
+  if (!body) { const p = schedFor(cid); toast(p.length ? 'Next scheduled: ' + schedFmt(p[0].at) : 'Type a message first, then tap Scheduled send'); return; }
+  const t = await askChoice('Send later', [['In 1 hour', Date.now() + 3600000], ['Tonight 9 PM', schedNextAt(21)], ['Tomorrow 9 AM', schedNextAt(9, true)]], null);
+  if (!t) return;
+  const l = schedList(); l.push({ id: crypto.randomUUID(), cid, body, at: t }); schedSave(l);
+  $('hc-input').value = ''; toast('Scheduled for ' + schedFmt(t));
+}
+function schedRow(cid) {
+  const p = schedFor(cid), b = document.createElement('div');
+  b.className = 'hc-srow hc-srow3d'; b.innerHTML = '<span class="hc-ic3d">' + HCI('clock', 20) + '</span><div></div>';
+  b.lastChild.textContent = 'Scheduled send';
+  const sm = document.createElement('small'); sm.textContent = p.length ? p.length + ' scheduled · next ' + schedFmt(p[0].at) : 'Type a message, then choose a time'; b.lastChild.appendChild(sm);
+  if (p.length) b.insertAdjacentHTML('beforeend', '<span style="margin-left:auto;align-self:center;background:#3b82f6;color:#fff;border-radius:999px;padding:2px 9px;font:600 12px system-ui">' + p.length + '</span>');
+  b.onclick = () => { const sh = b.closest('div[style*="position:fixed"]'); if (sh) sh.remove(); pickSchedule(cid); };
+  return b;
+}
+setInterval(flushScheduled, 15000); flushScheduled();
 async function sendText() {
 let body = $('hc-input').value.trim();
 if (!openCid || !body) return;
@@ -3235,6 +3267,7 @@ list.append(
 nrow,
 row('Edit contact', () => editContact(other, () => { nm.textContent = dispName(other); }), false, phIc('user', 20), 'Add a nickname or birthday'),
 row('Disappearing messages', () => { o.remove(); pickDisap(cid); }, false, HCI('clock', 20), (() => { const dv = Number(flag('hc-disap:' + cid) || 0); return dv ? 'On \u00b7 ' + disLabelAll(dv) : 'Off'; })()),
+schedRow(cid),
 row(isLocked(cid) ? 'Remove chat lock' : 'Lock chat (PIN)', async () => {
 o.remove();
 if (isLocked(cid)) { if (!(await askPin('To remove lock', 'hc-lock:' + cid))) return; setFlag('hc-lock:' + cid, null); unlockedSet.delete(cid); toast('Lock removed'); return; }
