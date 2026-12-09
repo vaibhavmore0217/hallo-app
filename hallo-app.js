@@ -1867,7 +1867,6 @@ return '<div class="hc-vcard" data-mid="' + m.id + '" data-path="' + esc(m.file_
 }
 return `<div class="hc-doc" data-mid="${m.id}" data-path="${esc(m.file_path || '')}" data-name="${esc(m.file_name)}" style="display:flex;gap:8px;align-items:center;background:#f0f6fb;border-radius:10px;padding:8px 10px;cursor:pointer;margin-bottom:4px"><span style="font-weight:700;color:#0b5c8a">DOC</span><span style="flex:1;word-break:break-all">${esc(m.file_name)}<br><small style="color:#777">${size}</small></span></div>`;
 }
-window.getFileBlob = getFileBlob;
 async function getFileBlob(mid, path) {
 let blob = await getOne('blobs', mid);
 if (!blob && path && navigator.onLine) {
@@ -8640,7 +8639,7 @@ document.addEventListener('click', async function (e) {
   if (trDone[mid]) { out.textContent = trDone[mid]; return; }
   b.disabled = true; out.textContent = 'Transcribing on this device...';
   try {
-    const blob = await window.getFileBlob(mid, w.dataset.path);
+    const blob = await getFileBlob(mid, w.dataset.path);
     if (!blob) throw new Error('no audio');
     if (!trAsr) { const T = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js'); trAsr = await T.pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny'); }
     const ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
