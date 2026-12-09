@@ -1791,12 +1791,13 @@ b.onclick = (e) => { e.stopPropagation(); fn(); };
 return b;
 };
 const menu = document.createElement('div');
-menu.style.cssText = 'display:none;position:absolute;top:64px;right:12px;min-width:220px;background:#fff;color:#111;border-radius:12px;padding:6px 0;box-shadow:0 4px 16px rgba(0,0,0,.35);';
+menu.style.cssText = 'display:none;position:absolute;top:64px;right:12px;min-width:230px;background:#eef3fb;color:#111;border-radius:24px;padding:8px;box-shadow:10px 14px 30px rgba(60,72,110,.32),-4px -4px 12px rgba(255,255,255,.7);';
 menu.onclick = (e) => e.stopPropagation();
 const item = (t, fn) => {
 const b = document.createElement('button');
-b.textContent = t;
-b.style.cssText = 'display:block;width:100%;text-align:left;background:none;border:0;padding:12px 16px;font-size:15px;color:#111;';
+const pvIc = { 'Show in chat': 'arrow-bend-up-left', 'Star': 'star', 'Unstar': 'star', 'Pin': 'push-pin', 'Unpin': 'push-pin', 'Message info': 'info', 'Delete for everyone': 'trash', 'Delete for me': 'trash' }[t] || 'info';
+b.innerHTML = '<span style="width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#e8f3ff;flex:0 0 auto">' + phIc(pvIc, 20, /Delete/.test(t) ? '#d93025' : '#1ca7e8') + '</span><span>' + t + '</span>';
+b.style.cssText = 'display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:0;border-radius:18px;margin:0 0 6px;padding:10px 12px;box-shadow:5px 5px 12px rgba(120,134,175,.32),-4px -4px 10px rgba(255,255,255,.9);font-size:15px;font-weight:600;color:' + (/Delete/.test(t) ? '#d93025' : '#1d2330') + ';cursor:pointer;';
 b.onclick = (e) => { e.stopPropagation(); menu.style.display = 'none'; fn(); };
 return b;
 };
@@ -1950,8 +1951,8 @@ const speed = mk('border:0;background:transparent;color:#fff;font:600 15px syste
 bar.append(cur, track, dur, speed);
 stage.append(vd, center, bar);
 const menu = document.createElement('div');
-menu.style.cssText = 'position:absolute;top:56px;right:10px;background:#233138;border-radius:10px;padding:6px 0;min-width:170px;display:none;z-index:5;box-shadow:0 6px 20px rgba(0,0,0,.5)';
-const mi = (txt, fn) => { const it = mk('display:block;width:100%;text-align:left;border:0;background:transparent;color:#fff;font-size:15px;padding:12px 16px;cursor:pointer', txt); it.onclick = () => { menu.style.display = 'none'; fn(); }; return it; };
+menu.style.cssText = 'position:absolute;top:56px;right:10px;background:#eef3fb;border-radius:24px;padding:8px;min-width:230px;display:none;z-index:5;box-shadow:10px 14px 30px rgba(0,0,0,.4),-4px -4px 12px rgba(255,255,255,.1)';
+const mi = (txt, fn) => { const it = mk('display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:#fff;border-radius:18px;margin:0 0 6px;padding:10px 12px;box-shadow:5px 5px 12px rgba(120,134,175,.32),-4px -4px 10px rgba(255,255,255,.9);color:#1d2330;font-size:15px;font-weight:600;cursor:pointer', ''); const vIc = { 'Save to device': 'download-simple', 'Share': 'share-fat', 'Playback speed': 'timer' }[txt] || 'info'; it.innerHTML = '<span style="width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#e8f3ff;flex:0 0 auto">' + phIc(vIc, 20, '#1ca7e8') + '</span><span>' + txt + '</span>'; it.onclick = () => { menu.style.display = 'none'; fn(); }; return it; };
 const RATES = [1, 1.5, 2]; let ri = 0, drag = false;
 const toggle = () => { if (vd.paused) vd.play().catch(() => {}); else vd.pause(); };
 const setRate = () => { ri = (ri + 1) % RATES.length; vd.playbackRate = RATES[ri]; speed.textContent = RATES[ri].toFixed(1) + 'x'; };
