@@ -1446,7 +1446,7 @@ function drawChips() {
     let seq = 0;
     const draw = async () => {
       const q = inp.value.trim().toLowerCase(); const my = ++seq; box.textContent = '';
-      const loc = convs.filter((c) => c.other && !c.other.is_group && c.other.id !== me.id && !isBlocked(c.other.id) && !goneSet().has(c.id) && (!q || nm(c).toLowerCase().includes(q) || String(c.other.username || '').toLowerCase().includes(q)));
+      const loc = convs.filter((c) => c.other && !c.other.is_group && c.other.id !== me.id && !isBlocked(c.other.id) && (!q || nm(c).toLowerCase().includes(q) || String(c.other.username || '').toLowerCase().includes(q)));
       loc.forEach((c) => row(nm(c), '@' + (c.other.username || ''), () => openChat(c.id, c.other)));
       if (!q) return;
       const { data } = await sb.from('profiles').select('id,username,display_name').ilike('username', q.replace(/[%_\\]/g, '\\$&') + '%').neq('id', me.id).order('username').limit(20);
@@ -1509,7 +1509,7 @@ const hl = (s) => { const t = String(s || ''); const i = t.toLowerCase().indexOf
 const ini = (n) => esc((n || '?')[0]).toUpperCase();
 const hd = (t) => '<div class="hc-shd">' + t + '</div>';
 const nm = (c) => dispName(c.other);
-const chats = convs.filter((c) => c.other && c.other.id !== me.id && !isBlocked(c.other.id) && !goneSet().has(c.id) && (nm(c).toLowerCase().includes(q) || String(c.other.username || '').toLowerCase().includes(q)));
+const chats = convs.filter((c) => c.other && c.other.id !== me.id && !isBlocked(c.other.id) && (nm(c).toLowerCase().includes(q) || String(c.other.username || '').toLowerCase().includes(q)));
 const have = new Set(chats.map((c) => c.other.id));
 const ppl = (data || []).filter((p) => !have.has(p.id));
 let h = '';
