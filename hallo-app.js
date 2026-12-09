@@ -212,7 +212,8 @@ const c = document.createElement('div');
 c.style.cssText = 'background:#eef3fb;border-radius:24px;padding:16px 8px 8px;max-width:320px;width:100%;box-shadow:10px 14px 30px rgba(60,72,110,.32),-4px -4px 12px rgba(255,255,255,.7);font-family:Poppins,system-ui,sans-serif';
 const t = document.createElement('div'); t.textContent = title; t.style.cssText = 'font-size:17px;font-weight:700;color:#3b82f6;margin:0 10px 8px;text-align:center';
 c.appendChild(t);
-if (sub) { const sb2 = document.createElement('div'); sb2.textContent = sub; sb2.style.cssText = 'font-size:12px;color:#5b6a86;text-align:center;margin:0 10px 8px'; c.appendChild(sb2); }
+const dv = () => { const d = document.createElement('div'); d.style.cssText = 'height:1px;background:#cfdaf0;margin:6px 4px'; return d; };
+if (sub) { const sb2 = document.createElement('div'); sb2.textContent = sub; sb2.style.cssText = 'font-size:12px;color:#5b6a86;text-align:center;margin:0 10px 6px'; c.appendChild(sb2); if (circ) c.appendChild(dv()); }
 const icOf = (l, v) => /^off$/i.test(l) ? 'prohibit' : /day|week|month/i.test(l) ? 'clock' : /^rename/i.test(l) ? 'pencil-simple' : /add or remove/i.test(l) ? 'plus-circle' : /^(delete|remove)/i.test(l) ? 'trash' : /gallery|photo/i.test(l) ? 'image' : /html|text|json/i.test(l) ? 'file-text' : String(v).charAt(0) === '#' ? 'palette' : 'image';
 const row = (ic, label, col, fn) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = phIc(ic, 22, col) + '<span style="flex:1;text-align:left">' + esc(label) + '</span>'; b.style.cssText = 'display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:12px 14px;font-size:15px;font-weight:600;cursor:pointer;color:' + col; b.onclick = fn; return b; };
 for (const [label, val] of opts) {
@@ -222,6 +223,7 @@ if (circ) { const ic = icOf(label, val); b.innerHTML = '<span style="width:34px;
 if (on) b.insertAdjacentHTML('beforeend', phIc('check', 20, '#3b82f6'));
 c.appendChild(b);
 }
+if (circ) c.appendChild(dv());
 { const cb = row('x', 'Cancel', '#d32f2f', () => { o.remove(); res(undefined); }); cb.style.cssText += 'justify-content:center;width:auto;margin:8px auto 4px;padding:10px 28px;border-radius:999px;background:#fdecec;box-shadow:3px 3px 8px rgba(211,47,47,.15),-2px -2px 6px rgba(255,255,255,.9)'; cb.firstElementChild.style.flex = '0 0 auto'; cb.lastElementChild.style.flex = '0 0 auto'; c.appendChild(cb); }
 o.onclick = (e) => { if (e.target === o) { o.remove(); res(undefined); } };
 o.appendChild(c); document.body.appendChild(o);
