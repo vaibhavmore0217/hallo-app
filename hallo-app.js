@@ -2800,10 +2800,7 @@ x.innerHTML = phIc('x', 18);
 x.onclick = () => { replyTo = null; if (editing) { editing = null; $('hc-input').value = ''; } renderReplyBar(); };
 bar.append(s, x);
 }
-// Scheduled send: stored on the server (scheduled_messages, sent by pg_cron). Device log keeps the history shown as "Sent".
-const SCHLOG_KEY = 'hc-sched-log';
-function schedLog() { try { return JSON.parse(localStorage.getItem(SCHLOG_KEY) || '[]'); } catch (e) { return []; } }
-function schedLogSave(l) { try { localStorage.setItem(SCHLOG_KEY, JSON.stringify(l.slice(-200))); } catch (e) {} }
+// Scheduled send: stored on the server (scheduled_messages, sent by pg_cron). Last 10 sent per chat are kept.
 function schedFmt(t) { return new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }); }
 function schedRow(cid) {
   const b = document.createElement('div');
@@ -2824,19 +2821,20 @@ function schedItem(text, at, sub, onCancel) {
 }
 async function renderSched(cid, c) {
   const pl = box.querySelector('.sch-pend'), sl = box.querySelector('.sch-sent');
-  const { data, error } = await sb.from('scheduled_messages').select('id,body,send_at').eq('conversation_id', cid).order('send_at');
+  const { data, error } = await sb.from('scheduled_messages').select('id,body,send_at').eq('conversation_id', cid).eq('status', 'pending').order('send_at');
   if (error) { pl.textContent = 'Could not load: ' + error.message; return; }
-  const pend = data || [], pids = new Set(pend.map((x) => x.id)), now = Date.now();
+  const pend = data || [];
+  const { data: sd } = await sb.from('scheduled_messages').select('body,sent_at').eq('conversation_id', cid).eq('status', 'sent').order('sent_at', { ascending: false }).limit(10);
   pl.textContent = ''; sl.textContent = '';
   if (!pend.length) pl.insertAdjacentHTML('beforeend', '<small style="color:#58626b">Nothing scheduled</small>');
   for (const x of pend) pl.append(schedItem(x.body, Date.parse(x.send_at), 'Sends ', async () => {
     const { error: e } = await sb.rpc('cancel_scheduled', { p_id: x.id });
     if (e) return toast('Could not cancel: ' + e.message);
-    schedLogSave(schedLog().filter((y) => y.id !== x.id)); toast('Cancelled'); renderSched(cid, c);
+    toast('Cancelled'); renderSched(cid, c);
   }));
-  const sent = schedLog().filter((x) => x.cid === cid && !pids.has(x.id) && x.at <= now).sort((a, b) => b.at - a.at);
+  const sent = sd || [];
   if (!sent.length) sl.insertAdjacentHTML('beforeend', '<small style="color:#58626b">No sent messages yet</small>');
-  for (const x of sent) sl.append(schedItem(x.body, x.at, 'Sent ', null));
+  for (const x of sent) sl.append(schedItem(x.body, Date.parse(x.sent_at), 'Sent ', null));
 }
 async function openScheduleForm(cid) {
   const o = document.createElement('div');
@@ -2865,7 +2863,6 @@ async function openScheduleForm(cid) {
     const { data, error } = await sb.rpc('schedule_message', { p_conv: cid, p_body: body, p_send_at: new Date(at).toISOString() });
     go.disabled = false;
     if (error) return toast('Could not schedule: ' + error.message);
-    const l = schedLog(); l.push({ id: data, cid, body, at }); schedLogSave(l);
     ta.value = ''; toast('Scheduled for ' + schedFmt(at)); renderSched(cid, c);
   };
   const h1 = document.createElement('div'); h1.textContent = 'Pending'; h1.style.cssText = 'font-weight:700;color:#223;margin:14px 0 2px';
