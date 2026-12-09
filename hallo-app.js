@@ -2405,7 +2405,7 @@ function lotInit(el) {
   }
   el.setAttribute('data-init', '1');
   el.textContent = '';
-  el.style.width = '96px'; el.style.height = '96px';
+  el.style.width = el.getAttribute('data-sz') || '96px'; el.style.height = el.getAttribute('data-sz') || '96px';
   window.lottie.loadAnimation({ container: el, renderer: 'svg', loop: true, autoplay: true, path: url });
 }
 new MutationObserver(lotScan).observe(document.body, { childList: true, subtree: true });

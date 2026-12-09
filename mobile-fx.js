@@ -405,12 +405,12 @@ let mgBuilt = false;
 const rxp = document.createElement('div');
 rxp.style.cssText = 'display:none;flex:1;min-height:0;overflow-y:auto;padding:12px 10px';
 const rxGrid = document.createElement('div');
-rxGrid.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:10px';
+rxGrid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:2px';
 window.RX_LIST.forEach(function (r) {
   const c = document.createElement('button');
   c.type = 'button';
-  c.style.cssText = 'border:0;border-radius:16px;padding:12px 4px;background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.12);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px';
-  const e = document.createElement('div'); e.textContent = window.RXC[r[0]]; e.style.cssText = 'font-size:40px;line-height:1.1';
+  c.style.cssText = 'border:0;border-radius:16px;padding:4px 2px;background:transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px';
+  const e = document.createElement('div'); e.className = 'hc-bigrx'; e.setAttribute('data-lot', r[0]); e.setAttribute('data-sz', '60px'); e.textContent = window.RXC[r[0]]; e.style.cssText = 'font-size:40px;line-height:1.1;padding:0;animation:none';
   const t = document.createElement('div'); t.textContent = r[2]; t.style.cssText = 'font:600 11px system-ui,sans-serif;color:#51626d';
   c.appendChild(e); c.appendChild(t);
   c.onclick = function () { sendRx(r[0]); };
