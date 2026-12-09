@@ -2389,6 +2389,8 @@ document.head.appendChild(rxStyle);
 window.LOT_URL = function (k) { if (k === 'rfacepalm') return ''; var r = (window.RX_LIST || []).find(function (x) { return x[0] === k; }); return r ? 'https://fonts.gstatic.com/s/e/notoemoji/latest/' + r[1][0].toString(16) + '/lottie.json' : ''; };
 var lotLoading = false;
 function lotScan() { document.querySelectorAll('.hc-bigrx[data-lot]:not([data-init])').forEach(lotInit); }
+var _lotIO;
+function lotIO() { return _lotIO || (_lotIO = new IntersectionObserver(function (es) { es.forEach(function (e) { var a = e.target.__an; if (a) e.isIntersecting ? a.play() : a.pause(); }); }, { rootMargin: '40px' })); }
 function lotInit(el) {
   if (el.getAttribute('data-init')) return;
   var url = window.LOT_URL(el.getAttribute('data-lot'));
@@ -2406,7 +2408,7 @@ function lotInit(el) {
   el.setAttribute('data-init', '1');
   el.textContent = '';
   el.style.width = el.getAttribute('data-sz') || '96px'; el.style.height = el.getAttribute('data-sz') || '96px';
-  window.lottie.loadAnimation({ container: el, renderer: 'svg', loop: true, autoplay: true, path: url });
+  el.__an = window.lottie.loadAnimation({ container: el, renderer: 'svg', loop: true, autoplay: false, path: url }); lotIO().observe(el);
 }
 new MutationObserver(lotScan).observe(document.body, { childList: true, subtree: true });
 const _fp4 = window.fxParse;
