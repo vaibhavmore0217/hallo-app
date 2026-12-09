@@ -2820,7 +2820,7 @@ function schedItem(text, at, sub, onCancel) {
   return r;
 }
 async function renderSched(cid, c) {
-  const pl = box.querySelector('.sch-pend'), sl = box.querySelector('.sch-sent');
+  const pl = c.querySelector('.sch-pend'), sl = c.querySelector('.sch-sent');
   const { data, error } = await sb.from('scheduled_messages').select('id,body,send_at').eq('conversation_id', cid).eq('status', 'pending').order('send_at');
   if (error) { pl.textContent = 'Could not load: ' + error.message; return; }
   const pend = data || [];
@@ -2838,9 +2838,9 @@ async function renderSched(cid, c) {
 }
 async function openScheduleForm(cid) {
   const o = document.createElement('div');
-  o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100020;display:flex;align-items:center;justify-content:center;padding:16px';
+  o.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:100020;overflow:auto';
   const c = document.createElement('div');
-  c.style.cssText = 'background:#fff;border-radius:16px;padding:16px;max-width:360px;width:100%;max-height:88vh;overflow:auto;box-shadow:0 12px 36px rgba(0,0,0,.25);font-family:Poppins,system-ui,sans-serif';
+  c.style.cssText = 'background:#fff;min-height:100%;box-sizing:border-box;padding:16px 18px;max-width:560px;margin:0 auto;font-family:Poppins,system-ui,sans-serif';
   const hd = document.createElement('div'); hd.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:10px';
   hd.innerHTML = '<b style="font-size:17px;color:#111">Scheduled messages</b>';
   const x = document.createElement('button'); x.type = 'button'; x.innerHTML = HCI('close', 18); x.style.cssText = 'border:0;background:none;cursor:pointer;padding:4px';
