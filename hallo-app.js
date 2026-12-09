@@ -1347,7 +1347,7 @@ box.querySelector('.hc-hh-back').onclick = () => { hidView = false; renderList()
 box.querySelector('.hc-hh-menu').onclick = (e) => { e.stopPropagation(); hidMenu(e.currentTarget); };
 return; }
 const na = convs.filter((c) => isArch(c.id) && !goneSet().has(c.id)).length;
-box.insertAdjacentHTML('afterbegin', `<div class="hc-conv hc-viewrow" data-v="arch"><div class="hc-cname">${archView ? HCI('back', 16) + ' Back to chats' : 'Archived chats (' + na + ')'}</div></div>`);
+if (na || archView) box.insertAdjacentHTML('afterbegin', `<div class="hc-conv hc-viewrow" data-v="arch"><div class="hc-cname">${archView ? HCI('back', 16) + ' Back to chats' : 'Archived chats (' + na + ')'}</div></div>`);
 box.querySelectorAll('.hc-viewrow').forEach((el) => { el.onclick = () => { archView = !archView; renderList(); }; });
 paintStrip();
 }
