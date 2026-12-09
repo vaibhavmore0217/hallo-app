@@ -200,7 +200,7 @@ t.textContent = msg;
 t.style.cssText = 'font-size:16px;color:#111;line-height:1.4;margin-bottom:18px;word-break:break-word';
 const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:10px';
 const mk = (label, bg, col, v) => { const b = document.createElement('button'); b.textContent = label; b.style.cssText = 'flex:1;border:0;border-radius:999px;padding:12px;font-size:15px;font-weight:700;cursor:pointer;background:' + bg + ';color:' + col; b.onclick = () => { o.remove(); res(v); }; return b; };
-row.append(mk('Cancel', '#e8f3ff', '#3b82f6', false), mk(okLabel || 'OK', danger ? '#e53935' : '#3b82f6', '#fff', true));
+row.append(mk('Cancel', '#fdecec', '#d32f2f', false), mk(okLabel || 'OK', danger ? '#e53935' : '#3b82f6', '#fff', true));
 c.append(t, row); o.appendChild(c); document.body.appendChild(o);
 });
 }
@@ -220,7 +220,7 @@ const b = row(icOf(label, val), label, col, () => { o.remove(); res(val); });
 if (on) b.insertAdjacentHTML('beforeend', phIc('check', 20, '#3b82f6'));
 c.appendChild(b);
 }
-{ const cb = row('x', 'Cancel', '#3b82f6', () => { o.remove(); res(undefined); }); cb.style.cssText += 'justify-content:center;width:auto;margin:8px auto 4px;padding:10px 28px;border-radius:999px;background:#e8f3ff;box-shadow:4px 4px 10px rgba(120,134,175,.28),-3px -3px 8px rgba(255,255,255,.9)'; cb.firstElementChild.style.flex = '0 0 auto'; cb.lastElementChild.style.flex = '0 0 auto'; c.appendChild(cb); }
+{ const cb = row('x', 'Cancel', '#d32f2f', () => { o.remove(); res(undefined); }); cb.style.cssText += 'justify-content:center;width:auto;margin:8px auto 4px;padding:10px 28px;border-radius:999px;background:#fdecec;box-shadow:3px 3px 8px rgba(211,47,47,.15),-2px -2px 6px rgba(255,255,255,.9)'; cb.firstElementChild.style.flex = '0 0 auto'; cb.lastElementChild.style.flex = '0 0 auto'; c.appendChild(cb); }
 o.onclick = (e) => { if (e.target === o) { o.remove(); res(undefined); } };
 o.appendChild(c); document.body.appendChild(o);
 });
@@ -294,7 +294,7 @@ const sp = document.createElement('span'); sp.textContent = G.length > 1 ? 'Also
 lb.append(cb, sp);
 const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:10px';
 const mk = (label, bg, col, v) => { const b = document.createElement('button'); b.textContent = label; b.style.cssText = 'flex:1;border:0;border-radius:999px;padding:12px;font-size:15px;font-weight:700;cursor:pointer;background:' + bg + ';color:' + col; b.onclick = () => { o.remove(); res(v ? { leave: cb.checked } : null); }; return b; };
-row.append(mk('Cancel', '#e8f3ff', '#3b82f6', false), mk(L.length > 1 ? 'Delete' : 'Delete group', '#e53935', '#fff', true));
+row.append(mk('Cancel', '#fdecec', '#d32f2f', false), mk(L.length > 1 ? 'Delete' : 'Delete group', '#e53935', '#fff', true));
 c.append(t, lb, row); o.appendChild(c); document.body.appendChild(o);
 });
 if (!r) return false;
@@ -975,7 +975,7 @@ const ins = fields.map((f) => { const i = document.createElement('input'); i.typ
 const err = document.createElement('div'); err.style.cssText = 'color:#e53935;font-size:13px;text-align:center;min-height:16px;margin-bottom:6px'; c.appendChild(err);
 const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:10px';
 const mk = (l, bg, col) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = l; b.style.cssText = 'flex:1;border:0;border-radius:999px;padding:12px;font-size:15px;font-weight:700;cursor:pointer;background:' + bg + ';color:' + col; return b; };
-const cb = mk('Cancel', '#e8f3ff', '#3b82f6'), ok = mk('OK', 'var(--hc-ac,#1ca7e8)', '#fff');
+const cb = mk('Cancel', '#fdecec', '#d32f2f'), ok = mk('OK', 'var(--hc-ac,#1ca7e8)', '#fff');
 row.append(cb, ok); c.appendChild(row);
 const done = (v) => { o.remove(); res(v); };
 cb.onclick = () => done(null);
@@ -1398,7 +1398,7 @@ function listDlg(title, name, ids, withChats) {
     });
     const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:10px';
     const mk = (label, bg, col, f) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.style.cssText = 'flex:1;border:0;border-radius:999px;padding:12px;font-size:15px;font-weight:700;cursor:pointer;background:' + bg + ';color:' + col; b.onclick = f; return b; };
-    row.append(mk('Cancel', '#e8f3ff', '#3b82f6', () => { o.remove(); res(null); }), mk('Save', 'var(--hc-ac,#1ca7e8)', '#fff', () => { const nm = inp.value.trim(); if (!nm) { inp.focus(); return; } o.remove(); res({ name: nm, ids: [...sel] }); }));
+    row.append(mk('Cancel', '#fdecec', '#d32f2f', () => { o.remove(); res(null); }), mk('Save', 'var(--hc-ac,#1ca7e8)', '#fff', () => { const nm = inp.value.trim(); if (!nm) { inp.focus(); return; } o.remove(); res({ name: nm, ids: [...sel] }); }));
     c.append(t, inp, box, row); o.appendChild(c); document.body.appendChild(o); inp.focus();
   });
 }
@@ -3196,7 +3196,7 @@ eb.onclick = () => {
 top.textContent = '';
 const ni = mk('input', 'width:100%;box-sizing:border-box;padding:11px 12px;border:none;border-radius:12px;font-size:15px;font-family:inherit;box-shadow:inset 0 2px 5px rgba(0,50,90,.15);outline:none;margin-bottom:8px;'); ni.value = G.name; ni.maxLength = 100;
 const di = mk('textarea', 'width:100%;box-sizing:border-box;padding:11px 12px;border:none;border-radius:12px;font-size:14px;font-family:inherit;box-shadow:inset 0 2px 5px rgba(0,50,90,.15);outline:none;min-height:80px;resize:vertical;margin-bottom:8px;'); di.value = G.description || ''; di.maxLength = 2048; di.placeholder = 'Group description';
-const sv = btn('Save', 'var(--hc-ac,#1ca7e8)', '#fff'), cx = btn('Cancel', '#e8f3ff', '#3b82f6'); cx.style.marginLeft = '8px';
+const sv = btn('Save', 'var(--hc-ac,#1ca7e8)', '#fff'), cx = btn('Cancel', '#fdecec', '#d32f2f'); cx.style.marginLeft = '8px';
 cx.onclick = draw;
 sv.onclick = async () => { const nm = ni.value.trim(); if (!nm) { toast('Enter a name to continue'); return; } if (await run(sb.rpc('update_group_info', { p_cid: cid, p_name: nm, p_description: di.value.trim(), p_icon_path: G.icon_path }))) { openOther.display_name = nm; $('hc-peer').textContent = nm; loadConvs(); draw(); } };
 top.append(ni, di, sv, cx);
@@ -5191,7 +5191,7 @@ const sw = document.createElement('button'); sw.type = 'button'; sw.setAttribute
 sw.style.cssText = 'position:relative;width:52px;height:30px;border:0;border-radius:15px;cursor:pointer;transition:background .2s';
 const kn = document.createElement('span'); kn.style.cssText = 'position:absolute;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.3);transition:left .2s'; sw.appendChild(kn); tg.append(tl, sw);
 const bt = document.createElement('div'); bt.style.cssText = 'display:flex;gap:10px;justify-content:flex-end';
-const cn = document.createElement('button'); cn.type = 'button'; cn.textContent = 'Cancel'; cn.style.cssText = 'padding:10px 16px;border:0;border-radius:999px;background:#eee;color:#111;font-weight:600;cursor:pointer';
+const cn = document.createElement('button'); cn.type = 'button'; cn.textContent = 'Cancel'; cn.style.cssText = 'padding:10px 16px;border:0;border-radius:999px;background:#fdecec;color:#d32f2f;font-weight:600;cursor:pointer;box-shadow:3px 3px 8px rgba(211,47,47,.15),-2px -2px 6px rgba(255,255,255,.9)';
 const ok = document.createElement('button'); ok.type = 'button'; ok.style.cssText = 'padding:10px 16px;border:0;border-radius:999px;background:#d93025;color:#fff;font-weight:600;cursor:pointer';
 const paint = () => { sw.style.background = inc ? 'var(--hc-ac,#1ca7e8)' : '#b8c0cc'; kn.style.left = inc ? '25px' : '3px'; sw.setAttribute('aria-checked', String(inc)); const n = pm + (inc ? gm : 0); ok.disabled = !ready; ok.style.opacity = ready ? '1' : '.5'; ok.textContent = ready ? ((isDel ? 'Delete ' : 'Clear ') + n + ' messages') : 'Please wait'; };
 sw.onclick = () => { inc = !inc; paint(); };
@@ -5204,7 +5204,7 @@ const m2 = document.createElement('div'); m2.textContent = 'You are about to ' +
 const d2 = document.createElement('div'); d2.textContent = 'Personal: ' + pc + ' chats, ' + pm + ' messages.\nGroups: ' + (inc ? gc + ' groups, ' + gm + ' messages' : 'not included') + '.'; d2.style.cssText = 'white-space:pre-line;line-height:1.6;font-size:13px;color:#58647a;margin-bottom:10px';
 const w2 = document.createElement('div'); w2.textContent = 'This cannot be recovered after ' + (isDel ? 'deleting' : 'clearing') + '.'; w2.style.cssText = 'font-size:14px;font-weight:700;color:#d93025;margin-bottom:14px';
 const r2 = document.createElement('div'); r2.style.cssText = 'display:flex;gap:10px;justify-content:flex-end';
-const c2 = document.createElement('button'); c2.type = 'button'; c2.textContent = 'Cancel'; c2.style.cssText = 'padding:10px 16px;border:0;border-radius:999px;background:#eee;color:#111;font-weight:600;cursor:pointer';
+const c2 = document.createElement('button'); c2.type = 'button'; c2.textContent = 'Cancel'; c2.style.cssText = 'padding:10px 16px;border:0;border-radius:999px;background:#fdecec;color:#d32f2f;font-weight:600;cursor:pointer;box-shadow:3px 3px 8px rgba(211,47,47,.15),-2px -2px 6px rgba(255,255,255,.9)';
 const y2 = document.createElement('button'); y2.type = 'button'; y2.textContent = 'Yes, ' + vb + ' ' + n + ' messages'; y2.style.cssText = 'padding:10px 16px;border:0;border-radius:999px;background:#d93025;color:#fff;font-weight:600;cursor:pointer';
 c2.onclick = () => o2.remove(); o2.onclick = (e) => { if (e.target === o2) o2.remove(); }; y2.onclick = () => { o2.remove(); run(); };
 r2.append(c2, y2); b2.append(t2, m2, d2, w2, r2); o2.appendChild(b2); document.body.appendChild(o2); };
@@ -6873,7 +6873,7 @@ c.appendChild(t);
 const mk = (l, v, bg, col) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = l; b.style.cssText = 'display:block;width:100%;border:0;border-radius:999px;padding:13px;margin-bottom:8px;font-size:15px;font-weight:700;cursor:pointer;background:' + bg + ';color:' + col; b.onclick = () => { o.remove(); res(v); }; c.appendChild(b); };
 mk('Delete for me', 'me', '#fdecea', '#d32f2f');
 if (canAll) { mk('Delete for everyone', 'all', '#fdecea', '#d32f2f'); if (expTxt) { const bt = c.lastChild; bt.textContent = ''; bt.style.padding = '9px 13px 5px'; const l1 = document.createElement('div'); l1.textContent = 'Delete for everyone'; const l2 = document.createElement('div'); l2.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:500;margin-top:2px;opacity:.9'; const sv = document.createElementNS('http://www.w3.org/2000/svg','svg'); sv.setAttribute('viewBox','0 0 24 24'); sv.setAttribute('width','12'); sv.setAttribute('height','12'); sv.setAttribute('fill','none'); sv.setAttribute('stroke','#d32f2f'); sv.setAttribute('stroke-width','2.4'); sv.setAttribute('stroke-linecap','round'); const ci = document.createElementNS('http://www.w3.org/2000/svg','circle'); ci.setAttribute('cx','12'); ci.setAttribute('cy','12'); ci.setAttribute('r','9'); const pl = document.createElementNS('http://www.w3.org/2000/svg','path'); pl.setAttribute('d','M12 7v5l3 2'); sv.append(ci, pl); const tx = document.createElement('span'); tx.textContent = 'till ' + expTxt; l2.append(sv, tx); bt.append(l1, l2); } }
-mk('Cancel', null, '#e8f3ff', '#3b82f6');
+mk('Cancel', null, '#fdecec', '#d32f2f');
 o.onclick = (e) => { if (e.target === o) { o.remove(); res(null); } };
 o.appendChild(c); document.body.appendChild(o);
 });
