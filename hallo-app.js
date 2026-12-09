@@ -8631,7 +8631,7 @@ function okFlash(box, text, next) {
 })();
 
 // Voice note transcript: runs on this device only (Whisper tiny in the browser), nothing sent to the DB.
-function trBlock(m) { const q = (v) => String(v || '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'); return /^voice-/.test(m.file_name || '') ? '<div class="hc-tr" data-mid="' + q(m.id) + '" data-path="' + q(m.file_path) + '" style="margin-top:4px"><button type="button" class="hc-tr-b" style="border:0;background:none;color:#0b5c8a;font:600 13px system-ui;cursor:pointer;padding:0">Transcript</button><div class="hc-tr-t" style="font-size:14px;margin-top:4px;white-space:pre-wrap"></div></div>' : ''; }
+function trBlock(m) { return /^voice-/.test(m.file_name || '') ? '<div class="hc-tr" data-mid="' + m.id + '" data-path="' + esc(m.file_path || '') + '" style="margin-top:4px"><button type="button" class="hc-tr-b" style="border:0;background:none;color:#0b5c8a;font:600 13px system-ui;cursor:pointer;padding:0">Transcript</button><div class="hc-tr-t" style="font-size:14px;margin-top:4px;white-space:pre-wrap"></div></div>' : ''; }
 var trDone = {}, trAsr = null;
 document.addEventListener('click', async function (e) {
   const b = e.target.closest && e.target.closest('.hc-tr-b'); if (!b) return;
