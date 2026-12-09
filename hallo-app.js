@@ -5053,9 +5053,8 @@ settingsTwoStep(); return;
 if (await mfaEnroll()) { await saveTS(Object.assign({}, ts, { on: true })); }
 settingsTwoStep();
 }));
-body.appendChild(opt('envelope-simple', 'Email code', 'Always available as backup: ' + maskEmail(u && u.email), '', null));
 body.appendChild(opt('question', 'Security questions', (ts.qa || []).length ? (ts.qa.length + ' questions saved') : 'Not set up', (ts.qa || []).length ? 'Change' : 'Set up', async () => { if (await qaSetup(ts)) settingsTwoStep(); }));
-body.appendChild(field('div', { textContent: 'At login you can pick any method you have set up. If your authenticator app is not working, use the email code or security questions.', style: 'font-size:13px;opacity:.7;font-weight:400' }));
+body.appendChild(field('div', { textContent: 'At login you can pick any method you have set up. If your authenticator app is not working, use security questions.', style: 'font-size:13px;opacity:.7;font-weight:400' }));
 }
 async function mfaEnroll() {
 try {
