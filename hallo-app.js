@@ -143,6 +143,30 @@ const dayStr = (t) => { const d = new Date(t), n = new Date(), a = new Date(d.ge
 const PHOTO_NOTICE_KEY = 'hallo-photo-notice';
 let openOther = null, me = null, meProfile = null, openCid = null, idb = null, channel = null;
 let convs = [];
+function pendingPop(title, msg) {
+if (!document.getElementById('hc-dotst')) { const st = document.createElement('style'); st.id = 'hc-dotst'; st.textContent = '@keyframes hcdot{0%,80%,100%{transform:translateY(0);opacity:.35}40%{transform:translateY(-6px);opacity:1}}'; document.head.appendChild(st); }
+const o = document.createElement('div');
+o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:100010;display:flex;align-items:center;justify-content:center;padding:20px';
+const c = document.createElement('div');
+c.style.cssText = 'background:#fff;border-radius:16px;padding:22px 20px;max-width:320px;width:100%;text-align:center;box-shadow:0 12px 36px rgba(0,0,0,.25);font-family:Poppins,system-ui,sans-serif;animation:hcPop .2s cubic-bezier(.2,.8,.2,1)';
+const dots = document.createElement('div');
+dots.style.cssText = 'display:flex;justify-content:center;gap:6px;margin-bottom:14px';
+dots.innerHTML = [0, 1, 2].map((i) => '<span style="width:10px;height:10px;border-radius:50%;background:#3b82f6;animation:hcdot 1.2s ease-in-out ' + (i * 0.16) + 's infinite"></span>').join('');
+const t = document.createElement('div');
+t.textContent = title;
+t.style.cssText = 'font-size:17px;font-weight:700;color:#111;margin-bottom:8px';
+const m = document.createElement('div');
+m.textContent = msg;
+m.style.cssText = 'font-size:14px;color:#58647a;line-height:1.5;margin-bottom:16px';
+const b = document.createElement('button');
+b.textContent = 'OK';
+b.style.cssText = 'width:100%;border:none;border-radius:999px;padding:12px;font-size:15px;font-weight:700;color:#fff;background:#3b82f6;cursor:pointer';
+b.onclick = () => o.remove();
+c.append(dots, t, m, b);
+o.appendChild(c);
+o.onclick = (e) => { if (e.target === o) o.remove(); };
+document.body.appendChild(o);
+}
 function showPop(msg, ok) {
 const o = document.createElement('div');
 o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:100010;display:flex;align-items:center;justify-content:center;padding:20px';
@@ -5054,7 +5078,7 @@ const { error } = await sb.auth.mfa.unenroll({ factorId: fac.id });
 if (error) { showPop('Could not remove it. Check your internet and try again', false); return; }
 settingsTwoStep(); return;
 }
-if ((ts.qa || []).length < 4) { showPop('Set up security questions (4) first, then you can set up the authenticator app', false); return; }
+if ((ts.qa || []).length < 4) { pendingPop('Security questions pending', 'Set up security questions (4) first, then you can set up the authenticator app.'); return; }
 if (await mfaEnroll()) { await saveTS(Object.assign({}, ts, { on: true })); }
 settingsTwoStep();
 }));
