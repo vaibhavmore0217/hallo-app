@@ -8789,7 +8789,7 @@ async function openAdminPanel() {
     const { data, error } = await sb.rpc('admin_list_users');
     if (error) { toast("Couldn't load users"); return; }
     for (const u of data) names[u.id] = u.display_name || u.username || 'User';
-    setBody(row('lock', 'Security summary', 'Locked and failing accounts', showSummary), row('eye', 'Audit log', 'Who viewed or changed what', showAudit), ...data.map((u) => row('user', names[u.id], (u.email || '') + (u.status ? ' · ' + u.status : ''), () => showActions(u))));
+    setBody(...data.map((u) => row('user', names[u.id], (u.email || '') + (u.status ? ' · ' + u.status : ''), () => showChats(u))));
   }
 
   async function showChats(u) {
@@ -8821,58 +8821,6 @@ async function openAdminPanel() {
       bub.append(who, txt, tm);
       return bub;
     }));
-  }
-
-  async function admRpc(fn, args, ok) { const { error } = await sb.rpc(fn, args); if (error) { toast("Couldn't do that. Try again"); return false; } toast(ok); return true; }
-
-  async function showActions(u) {
-    back = showUsers; ttl.textContent = names[u.id] || 'User';
-    setBody(
-      row('eye', 'View chats', 'Read-only, logged', () => showChats(u)),
-      row('key', 'Send password reset link', "Sent to the user's email", async () => { const { error } = await sb.auth.resetPasswordForEmail(u.email); toast(error ? "Couldn't send link" : 'Reset link sent'); }),
-      row('lock', 'Unlock account', 'Clears failed-password lock', () => admRpc('admin_unlock_user', { p_user: u.id }, 'Account unlocked')),
-      row('user', 'Force logout everywhere', 'Ends all sessions', () => admRpc('admin_force_logout', { p_user: u.id, p_session: null }, 'Logged out everywhere')),
-      row('devices', 'Revoke device', 'Pick a device, block for 24h', () => showDevices(u)),
-      row('shield-check', 'Change password on next login', 'Sets a flag, user changes it', () => admRpc('admin_set_must_change', { p_user: u.id, p_val: true }, 'Flag set')),
-      row('eye', 'Security events', 'Recent alerts', () => showSecEvents(u))
-    );
-  }
-
-  async function showDevices(u) {
-    back = () => showActions(u); ttl.textContent = 'Devices';
-    const { data, error } = await sb.rpc('admin_user_devices', { p_user: u.id });
-    if (error) { toast("Couldn't load devices"); return; }
-    if (!data.length) { setBody(row('devices', 'No devices found')); return; }
-    setBody(...data.map((d) => row('devices', d.label || d.platform || 'Device', 'Last seen ' + new Date(d.last_seen).toLocaleString(), async () => { if (await admRpc('admin_revoke_device', { p_user: u.id, p_device: d.device_id, p_block_hours: 24 }, 'Device revoked for 24 hours')) showActions(u); })));
-  }
-
-  async function showSecEvents(u) {
-    back = () => showActions(u); ttl.textContent = 'Security events';
-    const { data, error } = await sb.rpc('admin_user_security_events', { p_user: u.id });
-    if (error) { toast("Couldn't load events"); return; }
-    if (!data.length) { setBody(row('shield-check', 'No security events')); return; }
-    setBody(...data.map((e) => row('shield-check', e.type, [e.label, e.ip, new Date(e.created_at).toLocaleString()].filter(Boolean).join(' · '))));
-  }
-
-  async function showSummary() {
-    back = showUsers; ttl.textContent = 'Security summary';
-    const { data, error } = await sb.rpc('admin_security_summary');
-    if (error) { toast("Couldn't load summary"); return; }
-    const s = (data && data[0]) || { locked_accounts: 0, failing_accounts: 0, alerts_24h: 0 };
-    setBody(row('lock', 'Locked accounts', String(s.locked_accounts)), row('key', 'Accounts with failed passwords', String(s.failing_accounts)), row('shield-check', 'Security alerts, last 24h', String(s.alerts_24h)));
-  }
-
-  async function showAudit() {
-    back = showUsers; ttl.textContent = 'Audit log';
-    const { data, error } = await sb.from('admin_audit_log').select('created_at,action,target_id,reason').order('created_at', { ascending: false }).limit(200);
-    if (error) { toast("Couldn't load audit log"); return; }
-    setBody(row('eye', 'Export CSV', 'Last 200 entries', () => downloadCsv(data)), ...data.map((x) => row('eye', x.action, [x.target_id, x.reason, new Date(x.created_at).toLocaleString()].filter(Boolean).join(' · '))));
-  }
-
-  function downloadCsv(rows) {
-    const esc = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-    const lines = ['created_at,action,target_id,reason'].concat(rows.map((r) => [r.created_at, r.action, r.target_id, r.reason].map(esc).join(',')));
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' })); a.download = 'admin-audit.csv'; a.click();
   }
 
   showUsers();
