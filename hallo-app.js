@@ -3232,7 +3232,7 @@ if (canAdd) it('Add members', () => pickAdd(new Set(members.map((x) => x.user_id
 bg.onclick = (e) => { if (e.target === bg) bg.remove(); }; bg.append(mn); document.body.appendChild(bg); };
 head.append(kb);
 box.append(top);
-if (amAdmin) { const pr = mk('div', card + 'cursor:pointer;font-weight:700;'); pr.textContent = 'Group permissions'; pr.onclick = permsScreen; box.append(pr); }
+if (amAdmin) { const pr = mk('div', card + 'cursor:pointer;font-weight:700;'); pr.style.cssText += 'display:flex;align-items:center;gap:12px;'; pr.innerHTML = phIc('shield-check', 22, '#3b82f6') + '<span>Group permissions</span>'; pr.onclick = permsScreen; box.append(pr); }
 const mc = mk('div', card);
 const mh = mk('div', 'display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;');
 mh.append(mk('div', 'font-weight:700;', members.length + ' members'));
@@ -3246,9 +3246,9 @@ if (x.role === 'admin') r.append(mk('span', 'font-size:11px;font-weight:700;colo
 if (x.user_id !== me.id) { r.style.cursor = 'pointer'; r.onclick = () => groupMemberSheet(cid, x.user_id, draw); }
 mc.append(r);
 }
-const lv = btn('Exit group', '#fdeaea', '#E5484D'); lv.style.cssText += 'width:100%;padding:13px;font-size:15px;';
+const lv = btn('Exit group', '#fdeaea', '#E5484D'); lv.style.cssText += 'width:100%;padding:13px;font-size:15px;display:flex;align-items:center;justify-content:center;gap:10px;'; const lvT = (t) => { lv.innerHTML = phIc('sign-out', 20, '#E5484D') + '<span>' + t + '</span>'; }; lvT('Exit group');
 let armed = false;
-lv.onclick = async () => { if (!armed) { armed = true; lv.textContent = 'Tap again to exit group'; setTimeout(() => { armed = false; lv.textContent = 'Exit group'; }, 4000); return; } if (await run(sb.rpc('leave_group', { p_cid: cid }))) { o.remove(); await del('convs', cid); convs = convs.filter(c => c.id !== cid); toast('You left the group'); $('hc-back').click(); loadConvs(); } };
+lv.onclick = async () => { if (!armed) { armed = true; lvT('Tap again to exit group'); setTimeout(() => { armed = false; lvT('Exit group'); }, 4000); return; } if (await run(sb.rpc('leave_group', { p_cid: cid }))) { o.remove(); await del('convs', cid); convs = convs.filter(c => c.id !== cid); toast('You left the group'); $('hc-back').click(); loadConvs(); } };
 box.append(mc, lv);
 };
 draw();
@@ -5548,7 +5548,10 @@ const r = mk('div', 'display:flex;align-items:center;gap:12px;padding:10px;borde
 const dot = mk('div', 'width:22px;height:22px;border-radius:50%;border:2px solid var(--hc-ac,#1ca7e8);flex:0 0 auto;display:flex;align-items:center;justify-content:center;');
 const paint = () => { const on = picked.has(c.other.id); dot.style.background = on ? 'var(--hc-ac,#1ca7e8)' : '#fff'; dot.innerHTML = on ? phIc('check', 14, '#fff') : ''; dot.style.color = '#fff'; dot.style.fontSize = '14px'; };
 paint();
-r.append(dot, mk('span', 'font-weight:600;font-size:14px;color:#1d2330;', c.other.display_name || c.other.username || 'User'));
+const nmx = c.other.display_name || c.other.username || 'User';
+const avx = mk('div', 'width:38px;height:38px;border-radius:50%;overflow:hidden;background:#e8f3ff;color:#3b82f6;display:flex;align-items:center;justify-content:center;font-weight:700;flex:0 0 auto;', c.other.avatar_data ? '' : nmx[0].toUpperCase());
+if (c.other.avatar_data) { const im = document.createElement('img'); im.src = c.other.avatar_data; im.alt = ''; im.style.cssText = 'width:100%;height:100%;object-fit:cover'; avx.append(im); }
+r.append(dot, avx, mk('span', 'font-weight:600;font-size:14px;color:#1d2330;', nmx));
 r.onclick = () => { if (picked.has(c.other.id)) picked.delete(c.other.id); else { if (picked.size >= MAXM) { toast('Maximum ' + MAXM + ' members'); return; } picked.add(c.other.id); } paint(); upd(); };
 list.append(r);
 }
