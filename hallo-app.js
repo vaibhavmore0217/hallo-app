@@ -7148,6 +7148,8 @@ sessChecking = true;
 try {
 const { error } = await sb.auth.getUser();
 if (error && (error.status === 401 || error.status === 403 || /session|jwt/i.test(error.code || ''))) {
+// Expired access token is not a logout: refresh first; log out only when the login itself is gone (WhatsApp keeps a linked phone signed in until it is unlinked)
+const { error: rErr } = await sb.auth.refreshSession(); if (!rErr || !/refresh_token_not_found|session_not_found/.test(rErr.code || '')) return;
 window.__hcOut = true;
 try { showPop('You were logged out from another device. Please log in again.', false); } catch (e) {}
 try { await logoutCleanup(); } catch (e) {}
