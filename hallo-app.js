@@ -1647,8 +1647,10 @@ const tpl = document.createElement("div");
 tpl.innerHTML = full;
 const oldRows = new Map();
 for (const c of box.children) { if (!c._h) continue; const d = c.querySelector("[data-mid]"); oldRows.set(d ? d.dataset.mid : c.textContent.slice(0, 60), c); }
-for (const c of [...tpl.children]) { const d = c.querySelector("[data-mid]"); const k = d ? d.dataset.mid : c.textContent.slice(0, 60); const o = oldRows.get(k); const h = c.outerHTML; if (o && o._h === h) tpl.replaceChild(o, c); else c._h = h; }
+const fxT = window.__fxT || (window.__fxT = new Map()), fresh = []; if (fxT.size > 400) fxT.clear();
+for (const c of [...tpl.children]) { const d = c.querySelector("[data-mid]"); const k = d ? d.dataset.mid : c.textContent.slice(0, 60); const o = oldRows.get(k); const h = c.outerHTML; if (o && o._h === h) tpl.replaceChild(o, c); else { c._h = h; if (d && c.querySelector(".hc-scene,.hc-stk,.hc-fx")) { if (!fxT.has(k)) fxT.set(k, Date.now()); fresh.push([c, k]); } } }
 box.replaceChildren(...tpl.children);
+fresh.forEach(([c, k]) => { const e = Date.now() - fxT.get(k); if (e > 120) c.getAnimations({ subtree: true }).forEach((a) => { a.currentTime = e; }); });
 if (!nearBottom && anc) {
 const fixAnc = () => { const el = box.querySelector('[data-mid="' + anc + '"]'); if (el) box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - ancOff; };
 box._fixAnc = fixAnc;
