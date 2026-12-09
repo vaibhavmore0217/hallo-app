@@ -4947,7 +4947,7 @@ inner += others + '<button type="button" id="g-out" style="background:none !impo
 body.innerHTML = inner;
 const q = (i) => body.querySelector(i);
 const err = (t) => { q('#g-e').textContent = t; };
-body.querySelectorAll('.hc-fx[data-m]').forEach((b) => { b.onclick = () => show(b.dataset.m); });
+body.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => show(b.dataset.m); });
 q('#g-out').onclick = async () => { if (!navigator.onLine) { toast('No internet connection'); return; } o.remove(); await logoutCleanup(); await sb.auth.signOut(); setFlag('hc-2fa-ok', null); show_login(); res(false); };
 if (m === 'email') {
 q('#g-send').onclick = async () => {
