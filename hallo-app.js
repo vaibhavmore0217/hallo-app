@@ -8686,7 +8686,7 @@ document.head.appendChild(stStatus);
     setTimeout(() => { if (!b.dataset.hcWasDis) done(); }, 400);
   };
   document.addEventListener('click', (e) => {
-    const b = e.target.closest('#hc-login button');
+    const b = e.target.closest('#hc-login button, #hc-signupForm button');
     if (!b || b.matches(SKIP) || b.disabled || b.classList.contains('hc-spin')) return;
     b.classList.add('hc-spin');
     watch(b);
