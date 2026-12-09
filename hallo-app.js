@@ -7508,10 +7508,9 @@ function callMoreBtn() {
 const old = document.getElementById('hc-callpop'); if (old) old.remove();
 const pop = field('div');
 pop.id = 'hc-callpop';
-pop.style.cssText = 'display:none;position:fixed;background:#eef3fb;border-radius:24px;box-shadow:10px 14px 30px rgba(60,72,110,.32),-4px -4px 12px rgba(255,255,255,.7);padding:8px;z-index:100100;min-width:230px';
-const item = field('button', { type: 'button' });
-item.innerHTML = '<span style="width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fdecea;flex:0 0 auto">' + phIc('trash', 20, '#d93025') + '</span><span>Clear call log</span>';
-item.style.cssText = 'display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:0;border-radius:18px;padding:10px 12px;box-shadow:5px 5px 12px rgba(120,134,175,.32),-4px -4px 10px rgba(255,255,255,.9);font:inherit;font-weight:600;color:#d93025;cursor:pointer';
+pop.style.cssText = 'display:none;position:fixed;background:#fff;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;z-index:100100;min-width:170px';
+const item = field('button', { type: 'button', textContent: 'Clear call log' });
+item.style.cssText = 'display:block;width:100%;text-align:left;background:none;border:0;padding:12px 14px;font:inherit;color:#111;cursor:pointer';
 item.onclick = (ev) => { ev.stopPropagation(); pop.style.display = 'none'; clearCallLog(); };
 pop.append(item);
 document.body.appendChild(pop);
