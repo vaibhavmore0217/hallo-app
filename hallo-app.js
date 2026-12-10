@@ -3934,10 +3934,10 @@ b.append(t, u, x); document.body.appendChild(b);
 setInterval(checkAppUpdate, 6000);
 // Start-up auto update (Android app): the app checks in the background; only when a new version is found this "Updating" screen
 // shows the real download percent (no file names), then the app restarts itself on the new files.
-async function hcAutoUpdate() {
+async function hcAutoUpdate(manual) { // manual = Settings > Check update: always re-download every file, then restart
   const A = window.AndroidApp;
-  if (!A || !A.updateStatus || !A.watchUpdate || window.__hcAutoUpd) return;
-  window.__hcAutoUpd = 1;
+  if (!A || !A.updateStatus || !A.watchUpdate || window.__hcUpdBusy || (!manual && window.__hcAutoUpd)) return;
+  window.__hcAutoUpd = 1; window.__hcUpdBusy = 1; let ended = false;
   const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
   let ov = null, f = null, p = null, s = null;
   const show = () => {
@@ -3952,16 +3952,18 @@ async function hcAutoUpdate() {
   };
   const set = (n) => { f.style.width = n + '%'; p.textContent = n + '%'; };
   try {
-    A.watchUpdate();
+    if (manual && A.forceUpdate) { A.forceUpdate(); show(); } else A.watchUpdate();
     for (let i = 0; i < 300; i++) { // about 2.5 min at most
       await wait(500);
       const [st, pc] = String(A.updateStatus()).split('|');
       if (st === 'downloading') { if (!ov) show(); set(Number(pc) || 0); }
-      else if (st === 'done') { if (!ov) return; set(100); s.textContent = 'Restarting...'; await wait(700); A.applyUpdate(); return; }
+      else if (st === 'done') { if (!ov) { window.__hcUpdBusy = 0; return; } set(100); s.textContent = 'Restarting...'; await wait(700); A.applyUpdate(); ended = true; return; }
       else if (st === 'none') break;
     }
   } catch (e) {}
   if (ov) ov.remove();
+  window.__hcUpdBusy = 0;
+  if (manual && !ended) toast('Update failed. Check your internet and try again');
 }
 setTimeout(hcAutoUpdate, 1500);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNotifBanner(); });
@@ -4157,7 +4159,7 @@ if (icon) { row.style.cursor = 'pointer'; row.lastChild.style.flex = '1'; row.ap
 else row.append(field('span', { textContent: label }), cb);
 return row;
 };
-async function hcCheckUpdate() { try { if (window.AndroidApp && AndroidApp.appVersion && Number(AndroidApp.appVersion()) < LATEST_APP) { window.location.href = APK_URL; return; } } catch (e) {} if (window.AndroidApp && AndroidApp.refreshApp) { if (!navigator.onLine) { toast('No internet connection. Check your network and try again'); return; } try { AndroidApp.refreshApp(); } catch (e) { toast('Update failed. Check your internet and try again'); return; } const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:100050;background:#111;color:#fff;padding:12px 18px;border-radius:14px;font:600 14px Poppins,system-ui,sans-serif;min-width:230px;text-align:center'; box.textContent = 'Downloading update... 0/0'; document.body.appendChild(box); let tries = 0; const iv = setInterval(() => { let pr = '0/0'; try { pr = AndroidApp.refreshProgress(); } catch (e) {} const [d, t] = pr.split('/').map(Number); box.textContent = 'Downloading update... ' + d + '/' + t; if (t && d >= t) { clearInterval(iv); box.textContent = 'Update downloaded. Reloading...'; setTimeout(() => location.reload(), 800); } else if (++tries > 60) { clearInterval(iv); box.remove(); toast('Update is taking too long. Check your internet and try again'); } }, 500); return; } if (!window.__hcUpdRun) { toast(window.AndroidApp ? 'Update not supported in this app version. Install the latest APK' : 'Updates are only available in the Hallo Android app'); return; } toast('Checking update...'); try { const st = await window.__hcUpdRun(); if (st === 'none') toast('App is up to date'); else if (st === 'offline') toast('No internet connection. Check your network and try again'); } catch (e) { toast('Update failed. Check your internet and try again'); } }
+async function hcCheckUpdate() { try { if (window.AndroidApp && AndroidApp.appVersion && Number(AndroidApp.appVersion()) < LATEST_APP) { window.location.href = APK_URL; return; } } catch (e) {} if (window.AndroidApp && AndroidApp.forceUpdate && AndroidApp.updateStatus) { if (!navigator.onLine) { toast('No internet connection. Check your network and try again'); return; } await hcAutoUpdate(true); return; } if (window.AndroidApp && AndroidApp.refreshApp) { if (!navigator.onLine) { toast('No internet connection. Check your network and try again'); return; } try { AndroidApp.refreshApp(); } catch (e) { toast('Update failed. Check your internet and try again'); return; } const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:100050;background:#111;color:#fff;padding:12px 18px;border-radius:14px;font:600 14px Poppins,system-ui,sans-serif;min-width:230px;text-align:center'; box.textContent = 'Downloading update... 0/0'; document.body.appendChild(box); let tries = 0; const iv = setInterval(() => { let pr = '0/0'; try { pr = AndroidApp.refreshProgress(); } catch (e) {} const [d, t] = pr.split('/').map(Number); box.textContent = 'Downloading update... ' + d + '/' + t; if (t && d >= t) { clearInterval(iv); box.textContent = 'Update downloaded. Reloading...'; setTimeout(() => location.reload(), 800); } else if (++tries > 60) { clearInterval(iv); box.remove(); toast('Update is taking too long. Check your internet and try again'); } }, 500); return; } if (!window.__hcUpdRun) { toast(window.AndroidApp ? 'Update not supported in this app version. Install the latest APK' : 'Updates are only available in the Hallo Android app'); return; } toast('Checking update...'); try { const st = await window.__hcUpdRun(); if (st === 'none') toast('App is up to date'); else if (st === 'offline') toast('No internet connection. Check your network and try again'); } catch (e) { toast('Update failed. Check your internet and try again'); } }
   function shareInvite() {
 const text = 'Join me on Hallo Chat! Download here: ' + INVITE_URL;
 try { if (window.AndroidApp && AndroidApp.shareText) { AndroidApp.shareText(text); return; } } catch (e) {}
