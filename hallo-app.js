@@ -1662,7 +1662,7 @@ bpill(null);
 if (blkNow && html.indexOf('data-unblk') < 0) html += '<div class="hc-sys" data-unblk="1" style="cursor:pointer">You blocked this person. Tap to unblock.</div>';
 updatePinBar(pinned || null);
 if (window.__hcGameRefresh) window.__hcGameRefresh();
-const full = (html || '<div class="hc-empty" style="margin:56px auto 0;max-width:240px;padding:22px 18px;border-radius:24px;background:#eef3fb;box-shadow:8px 8px 18px rgba(163,177,198,.45),-6px -6px 14px rgba(255,255,255,.9);display:flex;flex-direction:column;align-items:center;gap:10px;color:#5b6573"><span style="display:flex;width:52px;height:52px;border-radius:50%;background:#e8f3ff;align-items:center;justify-content:center">' + phIc('chat-circle-text', 28, '#3b82f6') + '</span><b style="color:#1d2330;font-size:15px">No messages yet</b><span style="font-size:13px">Say hi to start the chat</span></div>');
+const full = (html || '<div class="hc-empty" style="margin:auto;display:flex;flex-direction:column;align-items:center;gap:10px;color:#5b6573"><span style="display:flex;width:52px;height:52px;border-radius:50%;background:#e8f3ff;align-items:center;justify-content:center">' + phIc('chat-circle-text', 28, '#3b82f6') + '</span><b style="color:#1d2330;font-size:15px">No messages yet</b><span style="font-size:13px">Say hi to start the chat</span></div>');
 if (full === lastFull && lastFullCid === cid) { if (q && window.__hcSearchHook) window.__hcSearchHook(shown); return; }
 const box = $('hc-msgs');
 const nearBottom = lastFullCid !== cid || (box.scrollHeight - box.scrollTop - box.clientHeight < 140);
@@ -2550,14 +2550,17 @@ const bk = document.createElement('button');
 bk.type = 'button'; bk.setAttribute('aria-label', 'Delete'); bk.innerHTML = BACK;
 bk.style.cssText = 'margin-left:auto;border:0;background:transparent;width:40px;height:36px;cursor:pointer;flex:0 0 auto;display:flex;align-items:center;justify-content:center;padding:0';
 bk.onclick = del;
+// Emoji images are saved on the phone (Cache Storage) the first time they are seen, then always loaded from there, only when scrolled into view.
+const hcCachedSrc = async (u) => { try { const c = await caches.open('hc-emoji-v1'); let r = await c.match(u); if (!r) { r = await fetch(u); if (!r.ok) return u; await c.put(u, r.clone()); } return URL.createObjectURL(await r.blob()); } catch (e) { return u; } };
+const emoIO = new IntersectionObserver((es) => es.forEach((x) => { if (!x.isIntersecting) return; emoIO.unobserve(x.target); const im = x.target; hcCachedSrc(im.dataset.u).then((s) => { if (s.startsWith('blob:')) im.addEventListener('load', () => URL.revokeObjectURL(s), { once: true }); im.src = s; }); }), { root: body, rootMargin: '300px' });
 const mkEmo = (e) => {
 const b = document.createElement('button');
 b.type = 'button';
 b.style.cssText = 'border:0;background:transparent;padding:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;height:42px';
 const im = new Image();
-im.alt = e; im.loading = 'lazy'; im.decoding = 'async'; im.width = 28; im.height = 28; im.draggable = false;
+im.alt = e; im.decoding = 'async'; im.width = 28; im.height = 28; im.draggable = false;
 im.onerror = () => { const sp = document.createElement('span'); sp.textContent = e; sp.style.fontSize = '26px'; im.replaceWith(sp); };
-im.src = urlOf(e);
+im.dataset.u = urlOf(e); emoIO.observe(im);
 b.appendChild(im);
 b.onclick = () => insert(e);
 return b;
@@ -2569,7 +2572,10 @@ h.textContent = name;
 h.style.cssText = 'font:600 12px system-ui,sans-serif;color:#6b7c85;padding:10px 4px 4px';
 const g = document.createElement('div');
 g.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr))';
-list.forEach((e) => g.appendChild(mkEmo(e)));
+const st = document.createElement('span'); st.textContent = 'Loading…'; st.style.cssText = 'margin-left:8px;font-weight:400;color:#9aa8b2'; h.appendChild(st);
+let left = 0; const done = () => { if (--left <= 0) st.remove(); };
+list.forEach((e) => { const b = mkEmo(e); g.appendChild(b); const im = b.querySelector('img'); if (im) { left++; im.addEventListener('load', done); im.addEventListener('error', done); } });
+if (!left) st.remove();
 body.append(h, g);
 sections.push(h);
 };
@@ -2609,6 +2615,7 @@ let open = false;
 const openPanel = () => {
 // mobile-fx.js loads on first need (composer focus, attach, status), not on every start.
 if (!built) build();
+loadMobileFx();
 open = true;
 panel.style.display = 'flex';
 btn.innerHTML = KEYB; btn.setAttribute('aria-label', 'Keyboard');
@@ -3925,6 +3932,38 @@ b.append(t, u, x); document.body.appendChild(b);
 } catch (e) {}
 }
 setInterval(checkAppUpdate, 6000);
+// Start-up auto update (Android app): the app checks in the background; only when a new version is found this "Updating" screen
+// shows the real download percent (no file names), then the app restarts itself on the new files.
+async function hcAutoUpdate() {
+  const A = window.AndroidApp;
+  if (!A || !A.updateStatus || !A.watchUpdate || window.__hcAutoUpd) return;
+  window.__hcAutoUpd = 1;
+  const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  let ov = null, f = null, p = null, s = null;
+  const show = () => {
+    ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:100500;background:linear-gradient(160deg,#1ca7e8,#0b6fa8);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Poppins,system-ui,sans-serif;text-align:center;padding:24px';
+    const t = document.createElement('div'); t.style.cssText = 'font-size:20px;font-weight:700;margin-bottom:6px'; t.textContent = 'Updating Hallo';
+    s = document.createElement('div'); s.style.cssText = 'font-size:13px;opacity:.9;margin-bottom:18px'; s.textContent = 'Downloading update...';
+    const bar = document.createElement('div'); bar.style.cssText = 'width:min(280px,80vw);height:10px;border-radius:999px;background:rgba(255,255,255,.3);overflow:hidden';
+    f = document.createElement('div'); f.style.cssText = 'height:100%;width:0;border-radius:999px;background:#fff;transition:width .2s'; bar.appendChild(f);
+    p = document.createElement('div'); p.style.cssText = 'font-size:28px;font-weight:700;margin-top:14px'; p.textContent = '0%';
+    ov.append(t, s, bar, p); document.body.appendChild(ov);
+  };
+  const set = (n) => { f.style.width = n + '%'; p.textContent = n + '%'; };
+  try {
+    A.watchUpdate();
+    for (let i = 0; i < 300; i++) { // about 2.5 min at most
+      await wait(500);
+      const [st, pc] = String(A.updateStatus()).split('|');
+      if (st === 'downloading') { if (!ov) show(); set(Number(pc) || 0); }
+      else if (st === 'done') { if (!ov) return; set(100); s.textContent = 'Restarting...'; await wait(700); A.applyUpdate(); return; }
+      else if (st === 'none') break;
+    }
+  } catch (e) {}
+  if (ov) ov.remove();
+}
+setTimeout(hcAutoUpdate, 1500);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNotifBanner(); });
 window.addEventListener('focus', checkNotifBanner);
 setInterval(checkNotifBanner, 4000);
@@ -7448,7 +7487,7 @@ const tabs = $('hc-tabs');
 tabs.style.display = 'none';
 $('hc-list').style.paddingBottom = '76px';
 const css = document.createElement('style');
-css.textContent = '#hc-bnav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:99998;display:flex;justify-content:space-around;background:#e9eefb;border-radius:999px;padding:6px;gap:4px;box-shadow:inset 3px 3px 7px rgba(120,134,175,.3),inset -3px -3px 7px #fff}#hc #hc-bnav button{flex:1;transition:background .2s;color:#5b6478;border:0;background:transparent !important;box-shadow:none !important;color:#5b6478;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:999px;cursor:pointer}#hc #hc-bnav button.on{color:var(--hc-ac,#1ca7e8);font-weight:800;background:linear-gradient(145deg,#fff,#dfe7fb) !important;box-shadow:4px 4px 9px rgba(120,134,175,.4),-3px -3px 8px #fff !important}#hc-bnav svg{width:24px;height:24px;fill:currentColor}#hc-callsview{position:absolute;inset:0;overflow-y:auto;padding:0 12px 90px;background:#e9eefb}.hc-crow{display:flex;align-items:center;gap:12px;padding:12px 4px;margin:0}.hc-cav{width:46px;height:46px;border-radius:50%;background:#dfe7fb;color:var(--hc-ac,#1ca7e8);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none;overflow:hidden}#hc .hc-chd{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;margin:0 -12px 10px;background:#3b82f6;border-radius:0 0 26px 26px;box-shadow:0 10px 22px rgba(0,0,0,.2),inset 0 -5px 10px rgba(0,0,0,.14),inset 0 5px 10px rgba(255,255,255,.3)}.hc-chd b{font-family:Fredoka,sans-serif;font-weight:700;font-size:21px;color:#fff;margin-right:auto}#hc .hc-cbtn{background:none;border:0;color:#fff;padding:8px;border-radius:50%;cursor:pointer;line-height:0;width:auto;height:auto;box-shadow:none}#hc .hc-csr{width:100%;box-sizing:border-box;border:0;border-radius:999px;padding:11px 16px;background:#fff;font-size:15px;margin:2px 0 6px;outline:0}#hc .hc-cfab{position:fixed;right:18px;bottom:92px;width:58px;height:58px;border-radius:18px;border:0;padding:0;background:var(--hc-ac,#1ca7e8);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer;z-index:5}#hc-cpick{position:fixed;inset:0;z-index:100050;background:#e9eefb;overflow-y:auto;padding:0 12px 20px}.hc-cph{position:sticky;top:0;background:#e9eefb;padding:0 0 6px;z-index:1}.hc-cname{font-weight:600;color:#1d2433}.hc-cmeta{font-size:13px;color:#5b6478;display:flex;align-items:center;gap:5px}.hc-car{display:inline-flex;line-height:0}.hc-cmiss{color:#e53935 !important}';
+css.textContent = '#hc-bnav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:99998;display:flex;justify-content:space-around;background:#e9eefb;border-radius:999px;padding:6px;gap:4px;box-shadow:inset 3px 3px 7px rgba(120,134,175,.3),inset -3px -3px 7px #fff}#hc #hc-bnav button{flex:1;transition:background .2s;color:#5b6478;border:0;background:transparent !important;box-shadow:none !important;color:#5b6478;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:999px;cursor:pointer}#hc #hc-bnav button.on{color:var(--hc-ac,#1ca7e8);font-weight:800;background:linear-gradient(145deg,#fff,#dfe7fb) !important;box-shadow:4px 4px 9px rgba(120,134,175,.4),-3px -3px 8px #fff !important}#hc-bnav svg{width:24px;height:24px;fill:currentColor}#hc-callsview{position:absolute;inset:0;overflow-y:auto;padding:0 12px 90px;background:#e9eefb}.hc-crow{display:flex;align-items:center;gap:12px;padding:12px 4px;margin:0;border-bottom:1px solid #d5ddf0}.hc-cav{width:46px;height:46px;border-radius:50%;background:#dfe7fb;color:var(--hc-ac,#1ca7e8);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none;overflow:hidden}#hc .hc-chd{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;margin:0 -12px 10px;background:#3b82f6;border-radius:0 0 26px 26px;box-shadow:0 10px 22px rgba(0,0,0,.2),inset 0 -5px 10px rgba(0,0,0,.14),inset 0 5px 10px rgba(255,255,255,.3)}.hc-chd b{font-family:Fredoka,sans-serif;font-weight:700;font-size:21px;color:#fff;margin-right:auto}#hc .hc-cbtn{background:none;border:0;color:#fff;padding:8px;border-radius:50%;cursor:pointer;line-height:0;width:auto;height:auto;box-shadow:none}#hc .hc-csr{width:100%;box-sizing:border-box;border:0;border-radius:999px;padding:11px 16px;background:#fff;font-size:15px;margin:2px 0 6px;outline:0}#hc .hc-cfab{position:fixed;right:18px;bottom:92px;width:58px;height:58px;border-radius:18px;border:0;padding:0;background:var(--hc-ac,#1ca7e8);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer;z-index:5}#hc-cpick{position:fixed;inset:0;z-index:100050;background:#e9eefb;overflow-y:auto;padding:0 12px 20px}.hc-cph{position:sticky;top:0;background:#e9eefb;padding:0 0 6px;z-index:1}.hc-cname{font-weight:600;color:#1d2433}.hc-cmeta{font-size:13px;color:#5b6478;display:flex;align-items:center;gap:5px}.hc-car{display:inline-flex;line-height:0}.hc-cmiss{color:#e53935 !important}';
 document.head.appendChild(css);
 const cv = document.createElement('div');
 cv.id = 'hc-callsview'; cv.className = 'hc-hide';
@@ -7580,7 +7619,9 @@ async function loadCalls() {
     const meta = field('div', { className: 'hc-cmeta' + (missed ? ' hc-cmiss' : '') }), ar = field('span', { className: 'hc-car' });
     ar.style.color = missed ? '#e53935' : '#1fa855'; ar.innerHTML = svg2(out ? 'arrow-up-right' : 'arrow-down-left', 16);
     meta.append(ar, field('span', { textContent: (missed ? 'Missed \u00b7 ' : '') + when })); tx.append(meta);
-    row.append(avEl(o, name), tx, iconBtn(c.kind === 'video' ? VID : ICO.call, c.kind === 'video' ? 'Video call back' : 'Voice call back', () => dial(c.kind === 'video' ? 'video' : 'audio', { id: oid, username: o.username, display_name: o.display_name })));
+    const cb = iconBtn(c.kind === 'video' ? VID : ICO.call, c.kind === 'video' ? 'Video call back' : 'Voice call back', () => dial(c.kind === 'video' ? 'video' : 'audio', { id: oid, username: o.username, display_name: o.display_name }));
+    cb.style.color = '#0ea5e9';
+    row.append(avEl(o, name), tx, cb);
     row.style.cursor = 'pointer'; row.onclick = (ev) => { if (!ev.target.closest('.hc-cbtn')) openCallInfo(oid, o, name); };
     list.appendChild(row);
   });
