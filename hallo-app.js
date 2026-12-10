@@ -6182,6 +6182,7 @@ if (openCid) renderMessages(openCid);
 if (flushedAny) loadConvs();
 }
 window.addEventListener('online', () => { flushOutbox(); if (openCid) syncMessages(openCid); });
+window.addEventListener('online', () => { (window.__stUp || []).filter((j) => j.state === 'fail').forEach((j) => hcRunStJob(j)); });
 setInterval(() => { flushOutbox(); }, 15000);
 // Cache-first refresh: DB hit only when data is older than ms (saves free-plan quota)
 function stale(k, ms) { const key = 'hc-t:' + k; const t = +(localStorage.getItem(key) || 0); if (Date.now() - t < ms) return false; localStorage.setItem(key, String(Date.now())); return true; }
@@ -7752,6 +7753,7 @@ const ids = Object.keys(groups);
 html += ids.length ? ids.map((id) => row('u:' + id, nameOf(id), `${groups[id].length} update`, null, (nameOf(id) || '?')[0].toUpperCase(), (profCache[id] || {}).avatar_data, true)).join('') : '';
 html += '</div><div style="height:1px;background:rgba(120,134,175,.3);margin:4px 0 0"></div>' + (ids.length ? '' : '<div style="display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:30px 20px;color:#5b6478">' + phIc('circle-dashed', 44, '#3b82f6') + '<b style="font-size:16px">No updates yet</b><small>When your contacts post a status, it shows up here.</small></div>') + '<div class="hc-fabs"><button type="button" class="hc-fab" id="hc-fab-t" aria-label="Text status">' + phIc('pencil-simple', 22, '#334') + '</button><button type="button" class="hc-fab hc-fab-main" id="hc-fab-m" aria-label="Photo or video status">' + phIc('camera', 26, '#fff') + '</button><input type="file" id="hc-fab-f" accept="image/*,video/*" multiple hidden></div>';
 $('hc-statusview').innerHTML = html;
+hcStUpRender();
 $('hc-fab-t').onclick = () => openTextEditor();
 $('hc-fab-m').onclick = () => openStatusPicker();
 $('hc-fab-f').onchange = (e) => { const fs = Array.from(e.target.files || []); const f = fs[0]; e.target.value = ''; if (f) openMulti(fs); };
@@ -7889,6 +7891,7 @@ const hcx = document.createElement('style');
 hcx.textContent = '#hc-sprm{display:none!important}';
 document.head.appendChild(hcx);
 function openMulti(fs) {
+  fs = fs.map((f) => (f && !f.type ? new File([f], f.name, { type: /\.(mp4|mov|m4v|3gp|webm|mkv)$/i.test(f.name) ? 'video/mp4' : /\.(jpe?g|png|webp|gif)$/i.test(f.name) ? 'image/jpeg' : '' }) : f));
   const news = fs.filter((f) => f && /^(image|video)\//.test(f.type) && f.size <= MAX_FILE).map((f) => ({ file: f, caption: '', tags: [], url: null }));
   if (!news.length) { toast('Only photos and videos up to 50 MB can be added'); return; }
   const q = window.hcQ;
@@ -8128,7 +8131,7 @@ e.preventDefault(); h.setPointerCapture(e.pointerId);
 const minL = Math.min(1, ed.dur / 2);
 const mv = (ev) => {
 const r = strip.getBoundingClientRect(), t = Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)) * ed.dur;
-if (left) ed.start = Math.min(t, ed.end - minL); else ed.end = Math.max(t, ed.start + minL);
+if (left) ed.start = Math.max(ed.end - 60, Math.min(t, ed.end - minL)); else ed.end = Math.min(ed.start + 60, Math.max(t, ed.start + minL));
 paintSel(); v.currentTime = left ? ed.start : Math.max(ed.start, ed.end - 0.1);
 };
 const up = () => { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); };
@@ -8144,12 +8147,12 @@ paintMute(); paintPlay();
 const init = () => {
 const d = v.duration;
 if (!isFinite(d) || d <= 0) { strip.style.display = 'none'; txt.textContent = (f.size / 1048576).toFixed(1) + ' MB'; return; }
-if (!ed.dur) { ed.dur = d; ed.end = d; }
+if (!ed.dur) { ed.dur = d; ed.end = Math.min(d, 60); } // status clips are max 60 s, like WhatsApp
 paintSel(); hcThumbs(url, ed.dur, cv);
 };
 if (v.readyState >= 1) init(); else v.onloadedmetadata = init;
 }
-async function hcVideoProcess(f, onProg) {
+async function hcVideoProcess(f, onProg, ctl) {
 const ed = f.hcEdit;
 if (!ed || !ed.dur || !(ed.mute || ed.start > 0.05 || ed.end < ed.dur - 0.05)) return f;
 const mime = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
@@ -8173,9 +8176,10 @@ const rec = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBi
 const chunks = []; rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
 const stopped = new Promise((r) => { rec.onstop = r; });
 rec.start(500);
-await v.play();
-await new Promise((res) => { const t = setInterval(() => { onProg(Math.min(1, (v.currentTime - ed.start) / (ed.end - ed.start))); if (v.currentTime >= ed.end - 0.03 || v.ended) { clearInterval(t); res(); } }, 100); });
+await v.play().catch(() => { throw new Error('This video could not be prepared on this device'); });
+await new Promise((res) => { const t = setInterval(() => { onProg(Math.min(1, (v.currentTime - ed.start) / (ed.end - ed.start))); if (v.currentTime >= ed.end - 0.03 || v.ended || (ctl && ctl.stop)) { clearInterval(t); res(); } }, 100); });
 v.pause(); rec.stop(); await stopped;
+if (ctl && ctl.stop) throw new Error('Cancelled');
 const type = mime.split(';')[0];
 return new File([new Blob(chunks, { type })], 'status.' + (type.includes('mp4') ? 'mp4' : 'webm'), { type });
 } finally { v.remove(); URL.revokeObjectURL(url); if (ac) try { ac.close(); } catch (e) {} }
@@ -8374,34 +8378,29 @@ e.target.dataset.picked = '1';
 openMulti(Array.from(e.target.files || []));
 };
 }
-let pendingFile = null;
-async function postStatus(bg) {
-let text = ((pendingFile ? $('hc-cap').value : $('hc-sc-text').value) || '').trim();
-  if (window.hcPickTags && window.hcPickTags.length) text = [String(text || ''), ...window.hcPickTags.map((u) => '@' + u)].join(' ').trim();
-  window.hcPickTags = [];
-if (!pendingFile && !text) { toast('Type something or choose a photo/video'); return; }
-if (!navigator.onLine) { toast('No internet connection. Check your network and try again'); return; }
-const btn = $('hc-sc-post');
-btn.disabled = true; btn.textContent = 'Posting…'; if ($('hc-msend')) $('hc-msend').disabled = true;
-try {
-const id = crypto.randomUUID();
-let kind = 'text', file_path = null, file_type = null;
-if (pendingFile) {
-const isImg = pendingFile.type.startsWith('image/');
-const vf = isImg ? pendingFile : await hcVideoProcess(pendingFile, (p) => { toast('Preparing video… ' + Math.round(p * 100) + '%', null, 1500); });
-const body = isImg ? await compress(pendingFile) : vf;
-kind = isImg ? 'image' : 'video';
-file_path = `${me.id}/${id}`;
-file_type = isImg ? 'image/jpeg' : (vf.type || 'video/mp4');
-const { error: upErr } = await __tmo(sb.storage.from('status-media').upload(file_path, body, { contentType: file_type, upsert: false }));
-if (upErr) throw upErr;
+// Status upload with real progress (no fixed 60 s limit; fails only if nothing moves for 45 s) and a progress screen with Cancel, like WhatsApp's sending state.
+function hcStUpload(path, body, type, onProg, ctl) {
+  return sb.auth.getSession().then(({ data }) => new Promise((res, rej) => {
+    const x = new XMLHttpRequest(); let stall;
+    const bump = () => { clearTimeout(stall); stall = setTimeout(() => { x.abort(); rej(new Error('Network too slow')); }, 45000); };
+    x.open('POST', SB_URL + '/storage/v1/object/status-media/' + path.split('/').map(encodeURIComponent).join('/'));
+    x.setRequestHeader('Authorization', 'Bearer ' + ((data && data.session && data.session.access_token) || SB_ANON)); x.setRequestHeader('apikey', SB_ANON);
+    x.setRequestHeader('Content-Type', type); x.setRequestHeader('x-upsert', 'false');
+    x.upload.onprogress = (e) => { bump(); if (e.lengthComputable) onProg(e.loaded / e.total); };
+    x.onload = () => { clearTimeout(stall); x.status < 300 ? res() : rej(new Error('Upload failed (' + x.status + ')')); };
+    x.onerror = () => { clearTimeout(stall); rej(new Error('Network error')); };
+    x.onabort = () => { clearTimeout(stall); rej(new Error('Cancelled')); };
+    ctl.abort = () => x.abort(); bump(); x.send(body);
+  }));
 }
+let pendingFile = null;
+// Shared by text statuses and background photo/video jobs: save the row, then notify tagged people.
+async function hcStFinish(o) {
+const { id, kind, text, bg, file_path, file_type } = o;
 const tagIds = [...new Set([...String(text || '').matchAll(/@([A-Za-z0-9_.]+)/g)].map((m) => { const c = convs.find((x) => x.other && !x.other.is_group && x.other.id !== me.id && String(x.other.username || '').toLowerCase() === m[1].toLowerCase()); return c && c.other.id; }).filter(Boolean))].slice(0,5);
 await loadStatusAud().catch(() => {});
 window.__stDirty = true; const { error } = await sb.from('statuses').insert({ id, user_id: me.id, allow_download: !!statusAud.allow_download, allow_reshare: !!statusAud.allow_reshare, kind, body: text || null, tagged_user_ids: tagIds.length ? tagIds : null, bg, file_path, file_type, expires_at: new Date(Date.now() + STATUS_HOURS_MS).toISOString() });
 if (error) throw error;
-pendingFile = null;
-$('hc-scomp').classList.add('hc-hide');
 try {
 const snip = (kind === 'image' ? 'Photo' : kind === 'video' ? 'Video' : String(text || 'Status').slice(0, 40)).replace(/[|\n]/g, ' ');
 const seen = {};
@@ -8411,6 +8410,78 @@ const cv = convs.find((c) => c.other && !c.other.is_group && c.other.id !== me.i
 if (cv) await queue({ id: crypto.randomUUID(), conversation_id: cv.id, body: '\u21A9TG|' + id + '|' + me.id + '|' + kind + '|' + snip + '\nYou were tagged in my status' });
 }
 } catch (e2) {}
+}
+async function hcRunStJob(j) {
+j.ctl = {}; j.state = 'run'; j.p = 0; j.label = 'Preparing'; hcStUpRender();
+const set = (l, p) => { j.label = l; j.p = p; hcStUpRender(); };
+try {
+const id = crypto.randomUUID(), isImg = j.file.type.startsWith('image/');
+const vf = isImg ? j.file : await hcVideoProcess(j.file, (p) => set('Preparing video', p), j.ctl);
+const body = isImg ? await compress(j.file) : vf;
+const file_path = `${me.id}/${id}`, file_type = isImg ? 'image/jpeg' : (vf.type || 'video/mp4');
+set('Uploading', 0);
+await hcStUpload(file_path, body, file_type, (p) => set('Uploading', p), j.ctl);
+await hcStFinish({ id, kind: isImg ? 'image' : 'video', text: j.text, bg: j.bg, file_path, file_type });
+window.__stUp = window.__stUp.filter((x) => x !== j); hcStUpRender();
+toast('Status posted'); renderStatusList();
+} catch (e) {
+if (j.ctl.stop) { window.__stUp = window.__stUp.filter((x) => x !== j); toast('Cancelled'); }
+else { j.state = 'fail'; j.err = why(e); toast('Status could not be posted. Open the Status tab to retry'); }
+hcStUpRender();
+}
+}
+let __stUpT = 0;
+function hcStUpRender() {
+const now = Date.now(); const jobs = window.__stUp || [];
+const view = $('hc-statusview'); if (!view) return;
+let box = document.getElementById('hc-stup');
+if (!jobs.length) { if (box) box.remove(); return; }
+if (jobs.some((j) => j.state === 'run') && now - __stUpT < 150 && box) return;
+__stUpT = now;
+if (!box) { box = document.createElement('div'); box.id = 'hc-stup'; view.prepend(box); } else if (box.parentNode !== view) view.prepend(box);
+box.textContent = '';
+jobs.forEach((j) => {
+const r = document.createElement('div'); r.style.cssText = 'display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid rgba(120,134,175,.3)';
+const isV = j.file.type.startsWith('video/'); const th = document.createElement(isV ? 'video' : 'img');
+if (!j.url) j.url = URL.createObjectURL(j.file);
+th.src = j.url + (isV ? '#t=0.1' : ''); if (isV) { th.muted = true; th.playsInline = true; th.preload = 'metadata'; }
+th.style.cssText = 'width:46px;height:46px;border-radius:10px;object-fit:cover;flex:none;background:#1b262d';
+const mid = document.createElement('div'); mid.style.cssText = 'flex:1;min-width:0';
+const t = document.createElement('div'); t.style.cssText = 'font-weight:600;font-size:14px';
+const bar = document.createElement('div'); bar.style.cssText = 'height:4px;border-radius:999px;background:rgba(120,134,175,.3);margin-top:6px;overflow:hidden';
+const f = document.createElement('div'); f.style.cssText = 'height:100%;border-radius:999px;background:#1ca7e8;width:' + Math.round((j.p || 0) * 100) + '%'; bar.appendChild(f);
+const act = document.createElement('button'); act.type = 'button'; act.style.cssText = 'border:0;background:none;color:#1ca7e8;font:600 13px sans-serif;cursor:pointer;padding:6px';
+if (j.state === 'fail') {
+t.textContent = 'Not sent'; const sub = document.createElement('div'); sub.style.cssText = 'font-size:12px;color:#e53935'; sub.textContent = j.err || 'Tap to retry'; mid.append(t, sub);
+act.textContent = 'Retry'; act.onclick = () => hcRunStJob(j);
+const rm = document.createElement('button'); rm.type = 'button'; rm.textContent = 'Remove'; rm.style.cssText = act.style.cssText + ';color:#e53935'; rm.onclick = () => { window.__stUp = window.__stUp.filter((x) => x !== j); hcStUpRender(); };
+r.append(th, mid, act, rm);
+} else {
+t.textContent = j.label + ' ' + Math.round((j.p || 0) * 100) + '%'; mid.append(t, bar);
+act.textContent = 'Cancel'; act.onclick = () => { j.ctl.stop = true; if (j.ctl.abort) j.ctl.abort(); };
+r.append(th, mid, act);
+}
+box.appendChild(r);
+});
+}
+async function postStatus(bg) {
+let text = ((pendingFile ? $('hc-cap').value : $('hc-sc-text').value) || '').trim();
+  if (window.hcPickTags && window.hcPickTags.length) text = [String(text || ''), ...window.hcPickTags.map((u) => '@' + u)].join(' ').trim();
+  window.hcPickTags = [];
+if (!pendingFile && !text) { toast('Type something or choose a photo/video'); return; }
+if (!navigator.onLine) { toast('No internet connection. Check your network and try again'); return; }
+if (pendingFile) { // photo/video: leave the composer at once and send in the background, like WhatsApp (progress shows in the Status tab)
+const j = { file: pendingFile, text, bg };
+(window.__stUp = window.__stUp || []).push(j);
+pendingFile = null; $('hc-scomp').classList.add('hc-hide'); toast('Posting status…');
+if (window.hcQ) window.hcAdvanceQ();
+hcRunStJob(j); renderStatusList(); return;
+}
+const btn = $('hc-sc-post');
+btn.disabled = true; btn.textContent = 'Posting…'; if ($('hc-msend')) $('hc-msend').disabled = true;
+try {
+await hcStFinish({ id: crypto.randomUUID(), kind: 'text', text, bg, file_path: null, file_type: null });
+$('hc-scomp').classList.add('hc-hide');
 toast('Status posted'); if (window.hcQ) window.hcAdvanceQ();
 renderStatusList();
 } catch (e) {
