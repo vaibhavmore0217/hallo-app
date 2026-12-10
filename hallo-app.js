@@ -7966,12 +7966,13 @@ sPanel.innerHTML = '';
 sPanel.appendChild(sHead('Status privacy', fromStatus ? closeSettings : settingsPrivacy));
 const body = sBody();
 await loadStatusAud();
-const modeRow = field('div', { className: 'hc-tg' });
 const setMode = async (m) => { if (await saveStatusAud({ ...statusAud, mode: m })) settingsStatusPrivacy(); };
-modeRow.append(
-(() => { const b = btn('Hide status from', () => setMode('except')); if (statusAud.mode === 'except') { b.innerHTML = phIc('check', 16, null, 'style="vertical-align:-3px"') + ' Hide status from'; b.style.color = '#e53935'; } return b; })(),
-(() => { const b = btn('Only share with', () => setMode('only')); if (statusAud.mode === 'only') { b.innerHTML = phIc('check', 16, null, 'style="vertical-align:-3px"') + ' Only share with'; b.style.color = '#2e7d32'; } return b; })());
-body.appendChild(modeRow);
+[['except', 'Hide status from', 'Your status is visible to your contacts, except anyone you select below'], ['only', 'Only share with', 'Your status is visible only to the contacts you select below']].forEach(([m, t, d]) => {
+const row = field('label', { className: 'hc-tg', style: 'align-items:flex-start;gap:12px' });
+const rd = document.createElement('input'); rd.type = 'radio'; rd.name = 'stmode'; rd.checked = statusAud.mode === m; rd.style.cssText = 'margin-top:3px;flex:none'; rd.onchange = () => setMode(m);
+const txt = field('div', {}); txt.append(field('div', { style: 'font-weight:700', textContent: t }), field('div', { style: 'font-size:12.5px;color:#6b7686;margin-top:2px', textContent: d }));
+row.append(rd, txt); body.appendChild(row);
+});
 [['allow_download', 'Allow download', 'Viewers can save your photo and video status'], ['allow_reshare', 'Allow reshare', 'Viewers can share your status to their status']].forEach(([k, t, d]) => { const r = field('label', { className: 'hc-tg' }); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!statusAud[k]; cb.onchange = async () => { if (!(await saveStatusAud({ ...statusAud, [k]: cb.checked }))) cb.checked = !cb.checked; }; r.append(cb, field('span', { textContent: t + ' \u2014 ' + d })); body.appendChild(r); });
 const list = (convs || []).filter((c) => !c.is_group && c.other && c.other.id && c.other.id !== me.id);
 if (!list.length) body.appendChild(hcEmptyIc('user', 'No contacts yet', 'Start a chat first, or search by username.'));
