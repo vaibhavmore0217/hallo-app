@@ -68,6 +68,7 @@ const PHI = {
 'phone-plus': '<path d="M216,162.8l-47.09-21.1-.18-.08a19.89,19.89,0,0,0-19,1.74,13.08,13.08,0,0,0-1.12.84l-22.31,19c-13-7.05-26.43-20.37-33.49-33.21l19.06-22.66a10.67,10.67,0,0,0,.85-1.15,20,20,0,0,0,1.66-18.83,1.42,1.42,0,0,1-.08-.18L93.2,40A20.05,20.05,0,0,0,72.42,28.15,60.27,60.27,0,0,0,20,88c0,81.61,66.39,148,148,148a60.27,60.27,0,0,0,59.85-52.42A20.06,20.06,0,0,0,216,162.8ZM168,212A124.15,124.15,0,0,1,44,88,36.27,36.27,0,0,1,72.48,52.47l18.82,42-19.16,22.8a10.75,10.75,0,0,0-.86,1.15A20,20,0,0,0,70,138.08c9.42,19.28,28.83,38.56,48.31,48A20,20,0,0,0,138,184.63a11.63,11.63,0,0,0,1.11-.85l22.43-19.07,42,18.81A36.29,36.29,0,0,1,168,212ZM132,80a12,12,0,0,1,12-12h20V48a12,12,0,0,1,24,0V68h20a12,12,0,0,1,0,24H188v20a12,12,0,0,1-24,0V92H144A12,12,0,0,1,132,80Z"/>',
 'play': '<path d="M234.49,111.07,90.41,22.94A20,20,0,0,0,60,39.87V216.13a20,20,0,0,0,30.41,16.93l144.08-88.13a19.82,19.82,0,0,0,0-33.86ZM84,208.85V47.15L216.16,128Z"/>',
 'plus': '<path d="M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z"/>',
+'monitor': '<path d="M224,40H32A16,16,0,0,0,16,56V176a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V56A16,16,0,0,0,224,40Zm0,136H32V56H224V176Zm-56,40a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,216Z"/>',
 'plus-circle': '<path d="M128,20A108,108,0,1,0,236,128,108.12,108.12,0,0,0,128,20Zm0,192a84,84,0,1,1,84-84A84.09,84.09,0,0,1,128,212Zm52-84a12,12,0,0,1-12,12H140v28a12,12,0,0,1-24,0V140H88a12,12,0,0,1,0-24h28V88a12,12,0,0,1,24,0v28h28A12,12,0,0,1,180,128Z"/>',
 'prohibit': '<path d="M128,20A108,108,0,1,0,236,128,108.12,108.12,0,0,0,128,20Zm84,108a83.6,83.6,0,0,1-16.75,50.28L77.72,60.75A84,84,0,0,1,212,128ZM44,128A83.6,83.6,0,0,1,60.75,77.72L178.28,195.25A84,84,0,0,1,44,128Z"/>',
 'push-pin': '<path d="M238.15,78.54,177.46,17.86a20,20,0,0,0-28.3,0L97.2,70c-12.43-3.33-36.68-5.72-61.74,14.5a20,20,0,0,0-1.6,29.73l45.46,45.47-39.8,39.8a12,12,0,0,0,17,17l39.8-39.81,45.47,45.46A20,20,0,0,0,155.91,228c.46,0,.93,0,1.4-.05A20,20,0,0,0,171.87,220c4.69-6.23,11-16.13,14.44-28s3.45-22.88.16-33.4l51.7-51.87A20,20,0,0,0,238.15,78.54Zm-74.26,68.79a12,12,0,0,0-2.23,13.84c3.43,6.86,6.9,21-6.28,40.65L54.08,100.53c21.09-14.59,39.53-6.64,41-6a11.67,11.67,0,0,0,13.81-2.29l54.43-54.61,55,55Z"/>',
@@ -278,7 +279,7 @@ addEventListener('pagehide', fin);
 toast(msg, async () => { if (done) return; stop(); await undo(); await loadConvs(); renderList(); if (openCid) renderMessages(openCid); }, 5000);
 const b0 = $('hc-toast').querySelector('button'); if (b0) b0.textContent = 'UNDO (5)';
 }
-async function hcClearChat(cid) { const u = await hcClearLocal(cid); renderList(); hcUndoable('Chat cleared', u, () => hcSrvClear([cid], false)); }
+async function hcClearChat(cid) { const u = await hcClearLocal(cid); await refreshLasts(); renderList(); hcUndoable('Chat cleared', u, () => hcSrvClear([cid], false)); }
 async function hcDelChats(ids) {
 const L = ids.map((id) => convs.find((c) => c.id === id)).filter(Boolean), G = L.filter((c) => c.is_group);
 const nm = (c) => (c.other && c.other.display_name) || 'this group';
@@ -505,7 +506,7 @@ const { error: se } = await sb.auth.setSession({ access_token: d.access_token, r
 if (se) { fail('Could not log in. Check your internet and try again'); return; }
 const { data: isPrimary } = await sb.rpc('my_is_primary');
 if (r.status !== 202 && !isPrimary) {
-  apvStat(btn, 'Request sent to your primary device and email. Check your inbox or spam folder.', 'Waiting for approval...'); localStorage.setItem('hc-apv-pending', '1'); const approved = await waitForApproval(); localStorage.removeItem('hc-apv-pending'); apvStat(btn, approved ? 'Approved' : '');
+  apvStat(btn, 'Request sent to your primary device and email. Check your inbox or spam folder.', 'Waiting for approval...'); localStorage.setItem('hc-apv-pending', String(Date.now())); const approved = await waitForApproval(); localStorage.removeItem('hc-apv-pending'); apvStat(btn, approved ? 'Approved' : '');
   if (!approved) { await sb.auth.signOut(); fail('Login was not approved or has expired'); return; }
 }
 } else {
@@ -1594,7 +1595,7 @@ for (const c of convs) {
 let best = null;
 for (const m of await getByCid(c.id)) if (!hid.has(m.id) && (!best || m.created_at > best.created_at)) best = m;
 for (const o of ob) if (o.conversation_id === c.id && (!best || o.created_at > best.created_at)) best = { ...o, image_path: o.blob && !o.body ? 'x' : o.image_path };
-if (best) c.last = best;
+c.last = best; // chat cleared and no outbox left -> best is null, row must drop the old preview, not keep it
 }
 convs.sort((a, b) => new Date(b.last ? b.last.created_at : 0) - new Date(a.last ? a.last.created_at : 0));
 } catch (e) {}
@@ -6079,8 +6080,8 @@ const once1 = '<svg width="26" height="26" viewBox="0 0 24 24"><circle cx="12" c
 const thumb = isImg ? '<img src="' + url + '" style="width:100%;height:100%;object-fit:cover">' : '<video src="' + url + '" muted style="width:100%;height:100%;object-fit:cover"></video>';
 wrap.innerHTML =
 '<button type="button" id="hc-mx" style="position:absolute;top:10px;left:10px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;font-size:20px;z-index:1">✕</button>' +
-'<div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center">' +
-(isImg ? '<img src="' + url + '" style="max-width:100%;max-height:100%;object-fit:contain">' : '<video src="' + url + '" controls style="max-width:100%;max-height:100%"></video>') +
+'<div id="hc-mpstg" style="flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center">' +
+(isImg ? '<img src="' + url + '" style="max-width:100%;max-height:100%;object-fit:contain">' : '<video src="' + url + '" playsinline style="max-width:100%;max-height:100%"></video>' + '<button type="button" id="hc-mpplay" style="position:absolute;width:64px;height:64px;border:0;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;display:flex;align-items:center;justify-content:center"></button>') +
 '</div>' +
 '<div style="display:flex;gap:8px;align-items:center;padding:10px;background:#0b141a">' +
 '<div style="flex:0 0 48px;width:48px;height:48px;border-radius:10px;overflow:hidden;background:#222">' + thumb + '</div>' +
@@ -6091,6 +6092,13 @@ wrap.innerHTML =
 '<button type="button" id="hc-msend" style="flex:0 0 52px;width:52px;height:52px;border-radius:50%;border:0;background:var(--hc-ac,#1ca7e8);color:#fff;font-size:22px">' + phIc('paper-plane-right', 24) + '</button>' +
 '</div>';
 document.body.appendChild(wrap);
+if (!isImg) {
+const vEl = wrap.querySelector('#hc-mpstg video'), pb = $('hc-mpplay');
+const paint = () => { pb.innerHTML = phIc(vEl.paused ? 'play' : 'pause', 28); pb.style.display = vEl.paused ? 'flex' : 'none'; };
+const toggle = () => { vEl.paused ? vEl.play().catch(() => {}) : vEl.pause(); };
+pb.onclick = toggle; vEl.onclick = toggle; vEl.onplay = paint; vEl.onpause = paint; vEl.onended = paint;
+paint();
+}
 let once = false;
 const close = () => { URL.revokeObjectURL(url); wrap.remove(); };
 $('hc-mx').onclick = close;
@@ -6271,7 +6279,10 @@ const HCZ_IC = {
   mic: phIc('microphone', 0),
   micoff: phIc('microphone-slash', 0),
   speaker: phIc('speaker-high', 0),
-  flip: phIc('camera-rotate', 0)
+  flip: phIc('camera-rotate', 0),
+  min: phIc('arrow-down', 0),
+  addp: phIc('plus', 0),
+  screen: phIc('monitor', 0)
 };
 let hczC = null, hczAk = null, hczCh = null, hczChId = null, hczU = null, hczTone = null, hczSpk = false;
 function hczSpeaker(btn) {
@@ -6280,6 +6291,49 @@ function hczSpeaker(btn) {
   else toast('Speaker switching works in the Hallo Android app');
 }
 const hczBuf = new Map();
+// --- Screen share: Android has no native getDisplayMedia inside WebView, so the native side captures
+// the screen as low-fps JPEG frames and hands them here; they're drawn to a hidden canvas whose
+// captureStream() becomes the outgoing video track, swapped into every peer connection of the call.
+const hczSS = { on: false, canvas: null, ctx: null, img: null, camTrack: null };
+function hczScreenToggle(c) {
+  if (!window.AndroidApp || !AndroidApp.startScreenShare) { toast('Screen share works in the Hallo Android app'); return; }
+  if (!c || c.done) return;
+  if (hczSS.on) { AndroidApp.stopScreenShare(); return; }
+  hczSS.c = c; AndroidApp.startScreenShare();
+}
+function hczScreenSenders(c) {
+  const s = []; if (c.pc) { const sd = c.pc.getSenders().find((x) => x.track && x.track.kind === 'video'); if (sd) s.push(sd); }
+  for (const id of Object.keys(c.extraPeers)) { const po = c.extraPeers[id]; if (po.pc) { const sd = po.pc.getSenders().find((x) => x.track && x.track.kind === 'video'); if (sd) s.push(sd); } }
+  return s;
+}
+window.hcScreenShareStarted = function () {
+  const c = hczSS.c; if (!c) return;
+  hczSS.canvas = hczSS.canvas || document.createElement('canvas');
+  hczSS.ctx = hczSS.canvas.getContext('2d'); hczSS.img = hczSS.img || new Image();
+  hczSS.on = true;
+  const vt = c.local && c.local.getVideoTracks()[0]; hczSS.camTrack = vt || null;
+  const stream = hczSS.canvas.captureStream(8); const track = stream.getVideoTracks()[0];
+  hczSS.track = track;
+  hczScreenSenders(c).forEach((sd) => sd.replaceTrack(track).catch(() => {}));
+  hczU.lv.srcObject = stream;
+  hczBar(c, 'act'); toast('Sharing your screen');
+};
+window.hcScreenFrame = function (b64) {
+  if (!hczSS.on || !hczSS.ctx) return;
+  hczSS.img.onload = () => { if (hczSS.canvas.width !== hczSS.img.width || hczSS.canvas.height !== hczSS.img.height) { hczSS.canvas.width = hczSS.img.width; hczSS.canvas.height = hczSS.img.height; } hczSS.ctx.drawImage(hczSS.img, 0, 0); };
+  hczSS.img.src = 'data:image/jpeg;base64,' + b64;
+};
+window.hcScreenShareStopped = function () {
+  const c = hczSS.c; hczSS.on = false;
+  if (hczSS.track) { try { hczSS.track.stop(); } catch (e) {} }
+  if (c && !c.done) {
+    const cam = hczSS.camTrack;
+    if (cam) hczScreenSenders(c).forEach((sd) => sd.replaceTrack(cam).catch(() => {}));
+    hczU.lv.srcObject = c.local || null; hczBar(c, 'act');
+  }
+  hczSS.c = null; hczSS.camTrack = null; hczSS.track = null;
+};
+window.hcScreenShareDenied = function () { toast('Screen share permission denied'); };
 function hczEl(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 function hczIc(n) { const s = hczEl('span', 'hcz-i'); s.innerHTML = HCZ_IC[n]; return s; } // static constants only
 function hczCss() {
@@ -6290,27 +6344,103 @@ function hczCss() {
   + '.hcz-av{margin:auto;position:relative;z-index:1;width:168px;height:168px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,var(--hc-ac,#1ca7e8));display:flex;align-items:center;justify-content:center;font-size:72px;font-weight:600;overflow:hidden;border:4px solid rgba(255,255,255,.18);box-shadow:0 12px 40px rgba(37,99,235,.45);animation:hczp 2.2s infinite}'
   + '#hcz-call.conn .hcz-av{animation:none}#hcz-call.vid.conn .hcz-av{display:none}'
   + '@keyframes hczp{0%{box-shadow:0 12px 40px rgba(37,99,235,.45),0 0 0 0 rgba(59,130,246,.5)}70%{box-shadow:0 12px 40px rgba(37,99,235,.45),0 0 0 42px rgba(59,130,246,0)}100%{box-shadow:0 12px 40px rgba(37,99,235,.45),0 0 0 0 rgba(59,130,246,0)}}'
-  + '#hcz-rv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;display:none}#hcz-call.vid.conn #hcz-rv{display:block}'
-  + '#hcz-lv{position:absolute;z-index:3;top:max(16px,env(safe-area-inset-top));right:16px;width:96px;height:144px;object-fit:cover;border-radius:14px;background:#222;box-shadow:0 4px 14px rgba(0,0,0,.45);display:none}#hcz-call.vid #hcz-lv{display:block}#hcz-lv.front{transform:scaleX(-1)}'
+  + '#hcz-rv,#hcz-lv{position:absolute;object-fit:cover;background:#000;display:none}#hcz-call.vid.conn #hcz-rv{display:block}#hcz-call.vid #hcz-lv{display:block}'  + '.hcz-big{inset:0;width:100%;height:100%;z-index:1}.hcz-small{z-index:3;top:max(16px,env(safe-area-inset-top));right:16px;width:96px;height:144px;border-radius:14px;background:#222;box-shadow:0 4px 14px rgba(0,0,0,.45);touch-action:none}'  + '.hcz-small.front{transform:scaleX(-1)}'  + '.hcz-net{margin-top:6px;font-size:13px;color:#ffb020;text-align:center;display:none}.hcz-net.show{display:block}'  + '#hcz-call.min{touch-action:none}#hcz-call.min .hcz-top,#hcz-call.min .hcz-av,#hcz-call.min .hcz-bar,#hcz-call.min .hcz-net{display:none}'  + '#hcz-call.min.vid{inset:auto;bottom:max(90px,env(safe-area-inset-bottom));right:16px;left:auto;top:auto;width:120px;height:160px;border-radius:18px;overflow:hidden;background:#111;box-shadow:0 8px 24px rgba(0,0,0,.5)}'  + '#hcz-call.min:not(.vid){inset:auto;top:0;left:0;right:0;width:100%;height:48px;border-radius:0 0 16px 16px;background:linear-gradient(135deg,#1fa855,#128c7e);box-shadow:0 4px 14px rgba(0,0,0,.35);flex-direction:row;align-items:center;padding:0 10px 0 14px;gap:10px;display:flex}'  + '#hcz-call.min:not(.vid) .hcz-minav{display:flex;width:30px;height:30px;font-size:14px;flex:none}'  + '.hcz-minav{display:none;border-radius:50%;background:linear-gradient(135deg,#3b82f6,var(--hc-ac,#1ca7e8));align-items:center;justify-content:center;font-weight:600}'  + '.hcz-minlbl{display:none;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:600}#hcz-call.min:not(.vid) .hcz-minlbl{display:block}'  + '#hcz-min-end{display:none;position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;z-index:5;padding:0;align-items:center;justify-content:center}#hcz-call.min #hcz-min-end{display:flex}#hcz-call.min #hcz-min-end svg{width:14px;height:14px;fill:currentColor}'  + '#hcz-call.min:not(.vid) #hcz-min-end{position:static;width:30px;height:30px;background:rgba(0,0,0,.18)}'
   + '.hcz-bar{position:relative;z-index:2;margin-bottom:max(32px,env(safe-area-inset-bottom));display:flex;gap:18px;padding:14px 22px;border-radius:44px;background:rgba(255,255,255,.1);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.12)}.hcz-bar.hcz-in{gap:72px;background:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0 0 22px}'
   + '.hcz-b{width:58px;height:58px;border-radius:50%;border:0!important;padding:0;background:rgba(255,255,255,.16)!important;color:#fff!important;box-shadow:none!important;display:flex;align-items:center;justify-content:center;cursor:pointer}'
   + '.hcz-in .hcz-b{width:72px;height:72px;position:relative;overflow:visible}.hcz-in .hcz-b::after{content:attr(aria-label);position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);font-size:13px;color:rgba(255,255,255,.8);white-space:nowrap}.hcz-b.act{background:#fff!important;color:#111!important}.hcz-end{background:#E5484D!important}.hcz-acc{background:#22c55e!important}'
   + '.hcz-i svg{width:26px;height:26px;fill:currentColor;display:block}.hcz-end .hcz-i svg{transform:rotate(135deg)}'
   + '#hcz-hb{display:none;align-items:center;align-self:flex-start;gap:6px;margin-left:auto}#hcz-hb button{width:36px;height:36px;border-radius:50%;border:0!important;padding:0;background:transparent!important;color:#fff!important;box-shadow:none!important;display:flex;align-items:center;justify-content:center;cursor:pointer}#hcz-hb .hcz-i svg{width:22px;height:22px;fill:currentColor}'
-  + '.hcz-card{display:flex;align-items:center;gap:10px;min-width:170px;padding:4px 2px}.hcz-ci{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#25d366,#128c7e);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}.hcz-ci.miss{background:linear-gradient(135deg,#f15c6d,#E5484D)}.hcz-ci svg{width:20px;height:20px;fill:currentColor}.hcz-ct{display:flex;flex-direction:column}.hcz-ct small{opacity:.7;font-size:12px}';
+  + '.hcz-card{display:flex;align-items:center;gap:10px;min-width:170px;padding:4px 2px}.hcz-ci{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#25d366,#128c7e);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}.hcz-ci.miss{background:linear-gradient(135deg,#f15c6d,#E5484D)}.hcz-ci svg{width:20px;height:20px;fill:currentColor}.hcz-ct{display:flex;flex-direction:column}.hcz-ct small{opacity:.7;font-size:12px}'
+  + '#hcz-minbtn{position:absolute;z-index:4;top:max(16px,env(safe-area-inset-top));left:16px;width:36px;height:36px;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;padding:0;align-items:center;justify-content:center}#hcz-minbtn svg{width:20px;height:20px;fill:currentColor}'
+  + '#hcz-grid{position:absolute;inset:0;z-index:1;display:none;grid-template-columns:repeat(2,1fr);grid-auto-rows:1fr;gap:4px;padding:4px}#hcz-call.grp #hcz-grid{display:grid}#hcz-call.grp #hcz-rv,#hcz-call.grp #hcz-lv{display:none}'
+  + '.hcz-tile{position:relative;background:#111;border-radius:14px;overflow:hidden}.hcz-tile video{width:100%;height:100%;object-fit:cover}'
+  + '.hcz-tlbl{position:absolute;left:8px;bottom:6px;font-size:12px;font-weight:600;text-shadow:0 1px 4px rgba(0,0,0,.6);background:rgba(0,0,0,.35);padding:2px 8px;border-radius:8px}';
   document.head.appendChild(st);
 }
 function hczBuild() {
   hczCss();
   const root = hczEl('div'); root.id = 'hcz-call'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Call');
-  const rv = hczEl('video'); rv.id = 'hcz-rv'; rv.autoplay = true; rv.playsInline = true;
-  const lv = hczEl('video'); lv.id = 'hcz-lv'; lv.autoplay = true; lv.playsInline = true; lv.muted = true;
-  const top = hczEl('div', 'hcz-top'); const name = hczEl('div', 'hcz-name'); const st = hczEl('div', 'hcz-st'); const rc = hczEl('div'); top.append(name, st, rc);
-  const av = hczEl('div', 'hcz-av'); const bar = hczEl('div', 'hcz-bar');
-  root.append(rv, lv, top, av, bar); document.body.appendChild(root);
-  hczU = { root, rv, lv, name, st, rc, av, bar };
+  const rv = hczEl('video'); rv.id = 'hcz-rv'; rv.autoplay = true; rv.playsInline = true; rv.className = 'hcz-big';
+  const lv = hczEl('video'); lv.id = 'hcz-lv'; lv.autoplay = true; lv.playsInline = true; lv.muted = true; lv.className = 'hcz-small';
+  const minav = hczEl('div', 'hcz-minav');
+  const minEnd = hczEl('button'); minEnd.type = 'button'; minEnd.id = 'hcz-min-end'; minEnd.setAttribute('aria-label', 'End call'); minEnd.appendChild(hczIc('phone')); minEnd.querySelector('svg').style.transform = 'rotate(135deg)';
+  minEnd.onclick = (e) => { e.stopPropagation(); if (hczC) hczFinish(hczC, hczC.connected ? 'ended' : (hczC.role === 'caller' ? 'missed' : 'rejected'), true); };
+  minEnd.addEventListener('pointerdown', (e) => e.stopPropagation());
+  const minLabel = hczEl('div', 'hcz-minlbl');
+  const minBtn = hczEl('button'); minBtn.type = 'button'; minBtn.id = 'hcz-minbtn'; minBtn.setAttribute('aria-label', 'Minimize'); minBtn.appendChild(hczIc('min')); minBtn.style.display = 'none';
+  minBtn.onclick = (e) => { e.stopPropagation(); hczSetMin(true); };
+  const top = hczEl('div', 'hcz-top'); const name = hczEl('div', 'hcz-name'); const st = hczEl('div', 'hcz-st'); const net = hczEl('div', 'hcz-net'); const rc = hczEl('div'); top.append(name, st, net, rc);
+  const av = hczEl('div', 'hcz-av'); const bar = hczEl('div', 'hcz-bar'); const grid = hczEl('div'); grid.id = 'hcz-grid';
+  root.append(rv, lv, grid, minav, minLabel, minEnd, minBtn, top, av, bar); document.body.appendChild(root);
+  hczU = { root, rv, lv, grid, name, st, rc, net, av, bar, minav, minLabel, minBtn };
+  hczSmallDrag(rv); hczSmallDrag(lv); hczBubbleDrag(root);
+  root.addEventListener('click', () => { if (root.classList.contains('min') && !root.classList.contains('vid')) hczSetMin(false); });
 }
-function hczStatus(t) { if (hczU) hczU.st.textContent = t; }
+// Small corner view: drag to move, tap (no drag) to swap which stream is full-screen.
+function hczSmallDrag(el) {
+  let sx = 0, sy = 0, moved = false, ox = 0, oy = 0;
+  el.addEventListener('pointerdown', (e) => {
+    if (!el.classList.contains('hcz-small') || hczU.root.classList.contains('min')) return;
+    e.stopPropagation(); el.setPointerCapture(e.pointerId);
+    const r = el.getBoundingClientRect(); sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top; moved = false;
+    const mv = (ev) => {
+      const dx = ev.clientX - sx, dy = ev.clientY - sy;
+      if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
+      const w = el.offsetWidth, h = el.offsetHeight;
+      const l = Math.min(window.innerWidth - w - 8, Math.max(8, ox + dx)), t = Math.min(window.innerHeight - h - 8, Math.max(8, oy + dy));
+      el.style.left = l + 'px'; el.style.top = t + 'px'; el.style.right = 'auto'; el.style.bottom = 'auto';
+    };
+    const up = () => {
+      el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+      if (!moved && hczC) hczSwap(hczC);
+    };
+    el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  });
+}
+function hczBubbleDrag(root) {
+  let sx = 0, sy = 0, ox = 0, oy = 0, moved = false;
+  root.addEventListener('pointerdown', (e) => {
+    if (!root.classList.contains('min') || !root.classList.contains('vid')) return;
+    root.setPointerCapture(e.pointerId);
+    const r = root.getBoundingClientRect(); sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top; moved = false;
+    const mv = (ev) => {
+      const dx = ev.clientX - sx, dy = ev.clientY - sy;
+      if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
+      const w = root.offsetWidth, h = root.offsetHeight;
+      const l = Math.min(window.innerWidth - w - 8, Math.max(8, ox + dx)), t = Math.min(window.innerHeight - h - 8, Math.max(8, oy + dy));
+      root.style.left = l + 'px'; root.style.top = t + 'px'; root.style.right = 'auto'; root.style.bottom = 'auto';
+    };
+    const up = () => {
+      root.removeEventListener('pointermove', mv); root.removeEventListener('pointerup', up); root.removeEventListener('pointercancel', up);
+      if (!moved) hczSetMin(false);
+    };
+    root.addEventListener('pointermove', mv); root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up);
+  });
+}
+function hczSwap(c) {
+  c.swapped = !c.swapped;
+  [hczU.rv, hczU.lv].forEach((el) => { el.className = ''; el.style.left = ''; el.style.top = ''; el.style.right = ''; el.style.bottom = ''; });
+  (c.swapped ? hczU.lv : hczU.rv).className = 'hcz-big';
+  const small = c.swapped ? hczU.rv : hczU.lv; small.className = 'hcz-small'; small.classList.toggle('front', !c.swapped && c.front);
+}
+function hczSetMin(on) { if (!hczU) return; if (on) { hczU.root.style.left = ''; hczU.root.style.top = ''; hczU.root.style.right = ''; hczU.root.style.bottom = ''; } hczU.root.classList.toggle('min', on); }
+let hczStatsT = null;
+function hczNetStart(c) {
+  clearInterval(hczStatsT); let lastLoss = 0, lastRecv = 0;
+  hczStatsT = setInterval(async () => {
+    if (!c.pc || c.done) return;
+    try {
+      const stats = await c.pc.getStats();
+      let loss = 0, recv = 0, rtt = 0;
+      stats.forEach((r) => { if (r.type === 'inbound-rtp' && !r.isRemote) { loss = r.packetsLost || 0; recv = r.packetsReceived || 0; } if (r.type === 'candidate-pair' && r.state === 'succeeded' && r.currentRoundTripTime) rtt = r.currentRoundTripTime; });
+      const dLoss = Math.max(0, loss - lastLoss), dRecv = Math.max(0, recv - lastRecv); lastLoss = loss; lastRecv = recv;
+      const bad = ((dLoss + dRecv) > 0 && dLoss / (dLoss + dRecv) > 0.08) || rtt > 0.5;
+      if (hczU.net) { hczU.net.classList.toggle('show', !!bad); hczU.net.textContent = 'Poor connection'; }
+    } catch (e) {}
+  }, 3000);
+}
+function hczNetStop() { clearInterval(hczStatsT); hczStatsT = null; if (hczU && hczU.net) hczU.net.classList.remove('show'); }
+function hczStatus(t) { if (!hczU) return; hczU.st.textContent = t; if (hczU.minLabel) hczU.minLabel.textContent = (hczC ? hczC.name + ' · ' : '') + t; }
 // Plain-words line under the status for the caller (no colours needed): not reached yet / ringing there / no response.
 function hczReach(k) {
   if (!hczU) return; const rc = hczU.rc; rc.className = ''; rc.textContent = ''; if (!k) return;
@@ -6356,24 +6486,28 @@ function hczMediaErr(e) {
   if (n === 'OverconstrainedError') return 'This device camera is not supported for video calls';
   return 'Could not access the microphone or camera (' + (n || 'error') + ')';
 }
-function hczNew(id, peerId, name, kind, role) { return { id, peerId, name, kind, role, pc: null, local: null, rs: null, pend: [], ice: [], seen: new Set(), accepted: role === 'caller', connected: false, done: false, front: true }; }
+function hczNew(id, peerId, name, kind, role) { return { id, peerId, name, kind, role, pc: null, local: null, rs: null, pend: [], ice: [], seen: new Set(), accepted: role === 'caller', connected: false, done: false, front: true, group: false, members: [], extraPeers: {}, pendingJoin: null }; }
 function hczBar(c, mode) {
   const bar = hczU.bar; bar.textContent = '';
   const add = (ic, cls, label, fn) => { const b = hczEl('button', 'hcz-b ' + cls); b.type = 'button'; b.setAttribute('aria-label', label); b.appendChild(hczIc(ic)); b.onclick = fn; bar.appendChild(b); return b; };
+  if (hczU.minBtn) hczU.minBtn.style.display = 'none';
   if (mode === 'in') {
     bar.className = 'hcz-bar hcz-in';
     add('phone', 'hcz-end', 'Decline', () => hczFinish(c, 'rejected', true));
     add('msg', 'hcz-msg', 'Message', () => hczQuickSheet(c));
-    add(c.kind === 'video' ? 'video' : 'phone', 'hcz-acc', 'Accept', () => hczAccept(c));
+    add(c.kind === 'video' ? 'video' : 'phone', 'hcz-acc', 'Accept', () => (c.group ? hczGroupAccept(c) : hczAccept(c)));
     return;
   }
   bar.className = 'hcz-bar';
+  if (hczU.minBtn) hczU.minBtn.style.display = 'flex';
   const mic = add('mic', '', 'Mute', () => { const t = c.local && c.local.getAudioTracks()[0]; if (!t) return; t.enabled = !t.enabled; mic.classList.toggle('act', !t.enabled); mic.textContent = ''; mic.appendChild(hczIc(t.enabled ? 'mic' : 'micoff')); });
   if (c.kind === 'video') {
     const cam = add('video', '', 'Camera', () => { const t = c.local && c.local.getVideoTracks()[0]; if (!t) return; t.enabled = !t.enabled; cam.classList.toggle('act', !t.enabled); cam.textContent = ''; cam.appendChild(hczIc(t.enabled ? 'video' : 'videooff')); });
     add('flip', '', 'Flip camera', () => hczFlip(c));
   }
-  if (c.kind !== 'video') add('speaker', '', 'Speaker', (e) => hczSpeaker(e.currentTarget));
+  add('speaker', hczSpk ? 'act' : '', 'Speaker', (e) => hczSpeaker(e.currentTarget));
+  add('addp', '', 'Add to call', () => hczInviteSheet(c));
+  add('screen', hczSS.on ? 'act' : '', hczSS.on ? 'Stop sharing' : 'Share screen', () => hczScreenToggle(c));
   add('phone', 'hcz-end', 'End call', () => hczFinish(c, c.connected ? 'ended' : (c.role === 'caller' ? 'missed' : 'rejected'), true));
 }
 function hczShow(c) {
@@ -6381,7 +6515,8 @@ function hczShow(c) {
   u.name.textContent = c.name; u.av.textContent = (c.name.trim().charAt(0) || '?').toUpperCase();
   sb.from('profiles').select('avatar_data').eq('id', c.peerId).maybeSingle().then(({ data }) => { const a = data && data.avatar_data; if (hczC !== c || hcBlkMe.has(c.peerId) || typeof a !== 'string' || !/^(data:image\/|https:)/.test(a)) return; const im = document.createElement('img'); im.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:50%'; im.onload = () => { u.av.textContent = ''; u.av.appendChild(im); }; im.src = a; }).catch(() => {}); // DP if set; the initial stays if it is missing or fails to load
   u.root.classList.toggle('vid', c.kind === 'video'); u.root.classList.remove('conn'); u.root.classList.add('on');
-  u.lv.classList.toggle('front', c.front); u.lv.srcObject = c.local || null;
+  c.swapped = false; u.root.classList.remove('min'); u.rv.className = 'hcz-big'; u.lv.className = 'hcz-small';
+  u.lv.classList.toggle('front', c.front); u.lv.srcObject = c.local || null; u.minav.textContent = u.av.textContent;
   hczBar(c, c.role === 'caller' ? 'act' : 'in');
 }
 function hczPc(c) {
@@ -6390,22 +6525,122 @@ function hczPc(c) {
   pc.ontrack = (e) => {
     const add = (t) => { if (!c.rs.getTracks().includes(t)) c.rs.addTrack(t); };
     if (e.streams && e.streams[0]) e.streams[0].getTracks().forEach(add); else add(e.track);
-    hczU.rv.srcObject = c.rs; const p = hczU.rv.play(); if (p && p.catch) p.catch(() => {});
+    hczU.rv.srcObject = c.rs;
+const tryPlay = () => { const p = hczU.rv.play(); if (p && p.catch) p.catch(() => { if (!hczU.rv.muted) { hczU.rv.muted = true; hczU.rv.play().catch(() => {}); } }); };
+tryPlay(); hczU.rv.onloadedmetadata = tryPlay;
   };
   pc.onicecandidate = (e) => { if (e.candidate) hczSend(c, 'ice', e.candidate.toJSON()).catch(() => {}); };
   pc.onconnectionstatechange = () => {
     const st = pc.connectionState;
-    if (st === 'connected') hczConnected(c);
+    if (st === 'connected') { hczConnected(c); if (hczU.rv.muted) { hczU.rv.muted = false; hczU.rv.play().catch(() => {}); } }
     else if (st === 'failed') hczFinish(c, 'ended', true, 'Connection lost');
     else if (st === 'disconnected') { clearTimeout(c.dT); c.dT = setTimeout(() => { if (hczC === c && pc.connectionState === 'disconnected') hczFinish(c, 'ended', true, 'Connection lost'); }, 8000); }
   };
 }
-async function hczSend(c, type, payload) {
-  const { error } = await sb.from('call_signals').insert({ call_id: c.id, to_id: c.peerId, type, payload });
+async function hczSend(c, type, payload, toId) {
+  const { error } = await sb.from('call_signals').insert({ call_id: c.id, to_id: toId || c.peerId, type, payload });
   if (error) throw error;
 }
+// --- Group calling (mesh, max 4 people): new joiner offers to every existing member directly. ---
+function hczGrpTile(id, name, isSelf) {
+  const box = hczEl('div', 'hcz-tile'); const vid = hczEl('video'); vid.autoplay = true; vid.playsInline = true; if (isSelf) vid.muted = true;
+  box.append(vid, hczEl('div', 'hcz-tlbl', name)); hczU.grid.appendChild(box);
+  return { box, vid };
+}
+function hczGrpEnable(c) {
+  if (c.group) return; c.group = true; hczU.root.classList.add('grp'); hczU.grid.textContent = '';
+  const self = hczGrpTile(me.id, (meProfile && (meProfile.display_name || meProfile.username)) || 'You', true); self.vid.srcObject = c.local || null;
+  const p = hczGrpTile(c.peerId, c.name, false); p.vid.srcObject = c.rs || null;
+}
+function hczGrpEnsureTile(c, id, name) {
+  hczGrpEnable(c);
+  if (c.extraPeers[id] && c.extraPeers[id].el) return c.extraPeers[id].el;
+  const t = hczGrpTile(id, name || 'User', false);
+  c.extraPeers[id] = Object.assign(c.extraPeers[id] || {}, { name: name || 'User', el: t.vid, tileBox: t.box });
+  return t.vid;
+}
+function hczGrpDrop(c, id) {
+  const p = c.extraPeers[id]; if (!p) return;
+  try { p.pc && p.pc.close(); } catch (e) {}
+  if (p.tileBox) p.tileBox.remove();
+  delete c.extraPeers[id];
+}
+function hczPcTo(c, peerId, vid) {
+  const pc = new RTCPeerConnection(HCZ_ICE); const rs = new MediaStream();
+  const po = Object.assign(c.extraPeers[peerId] || {}, { pc, rs, connected: false });
+  c.extraPeers[peerId] = po;
+  c.local.getTracks().forEach((t) => pc.addTrack(t, c.local));
+  pc.ontrack = (e) => { const add = (t) => { if (!rs.getTracks().includes(t)) rs.addTrack(t); }; if (e.streams && e.streams[0]) e.streams[0].getTracks().forEach(add); else add(e.track); vid.srcObject = rs; vid.play().catch(() => {}); };
+  pc.onicecandidate = (e) => { if (e.candidate) hczSend(c, 'ice', e.candidate.toJSON(), peerId).catch(() => {}); };
+  pc.onconnectionstatechange = () => { const st = pc.connectionState; if (st === 'connected') po.connected = true; else if (st === 'failed' || st === 'disconnected') hczGrpDrop(c, peerId); };
+  return po;
+}
+function hczInviteSheet(c) {
+  const old = document.getElementById('hcz-inv'); if (old) { old.remove(); return; }
+  const have = new Set([me.id, c.peerId, ...Object.keys(c.extraPeers)]);
+  if (have.size >= 4) { toast('Group call: max 4 people'); return; }
+  const cands = (convs || []).filter((x) => !x.is_group && x.other && x.other.id && !have.has(x.other.id));
+  const o = hczEl('div'); o.id = 'hcz-inv'; o.style.cssText = 'position:absolute;left:0;right:0;bottom:0;z-index:5;max-height:60%;overflow-y:auto;background:#fff;color:#111;border-radius:22px 22px 0 0;padding:8px 0 max(16px,env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.4)';
+  const row = (t, fn, st2) => { const b = hczEl('button'); b.type = 'button'; b.textContent = t; b.style.cssText = 'display:block;width:100%;text-align:left;background:none;border:0;padding:15px 22px;font-size:16px;color:#111;border-bottom:1px solid #eef1f4;' + (st2 || ''); b.onclick = fn; o.appendChild(b); };
+  if (!cands.length) row('No contacts to add', () => {});
+  cands.forEach((x) => row(x.other.display_name || x.other.username || 'User', () => { o.remove(); hczInvite(c, x.other); }));
+  row('Cancel', () => o.remove(), 'color:#e53935;border-bottom:0;font-weight:600');
+  hczU.root.appendChild(o);
+}
+async function hczInvite(c, contact) {
+  if (!c || c.done || !contact || !contact.id) return;
+  const have = new Set([me.id, c.peerId, ...Object.keys(c.extraPeers)]);
+  if (have.size >= 4) { toast('Group call: max 4 people'); return; }
+  if (have.has(contact.id)) { toast('Already in the call'); return; }
+  const name = contact.display_name || contact.username || 'User';
+  const members = [...have].map((id) => ({ id, name: id === me.id ? ((meProfile && (meProfile.display_name || meProfile.username)) || 'You') : (id === c.peerId ? c.name : ((c.extraPeers[id] || {}).name || 'User')) }));
+  try { await sb.from('call_participants').insert({ call_id: c.id, user_id: contact.id, status: 'invited', invited_by: me.id }); } catch (e) {}
+  try { await sb.from('call_signals').insert({ call_id: c.id, to_id: contact.id, type: 'group-invite', payload: { kind: c.kind, members } }); }
+  catch (e) { toast('Could not invite ' + name); return; }
+  hczGrpEnsureTile(c, contact.id, name); toast(name + ' invited');
+}
+async function hczGroupJoinOffer(c, row) {
+  if (c.seen.has(row.id)) return; c.seen.add(row.id);
+  const fromId = row.from_id, p = row.payload; if (!p || typeof p !== 'object') return;
+  const name = (c.members.find((m) => m.id === fromId) || {}).name || 'User';
+  const vid = hczGrpEnsureTile(c, fromId, name);
+  const po = hczPcTo(c, fromId, vid);
+  try {
+    await po.pc.setRemoteDescription({ type: 'offer', sdp: String(p.sdp) });
+    const a = await po.pc.createAnswer(); await po.pc.setLocalDescription(a);
+    await hczSend(c, 'answer', { type: a.type, sdp: a.sdp }, fromId);
+  } catch (e) {}
+}
+async function hczGroupSig(c, po, row) {
+  if (c.seen.has(row.id)) return; c.seen.add(row.id);
+  const p = row.payload; if (!p || typeof p !== 'object' || !po.pc) return;
+  try {
+    if (row.type === 'answer' && !po.pc.remoteDescription) await po.pc.setRemoteDescription({ type: 'answer', sdp: String(p.sdp) });
+    else if (row.type === 'ice') { if (po.pc.remoteDescription) { try { await po.pc.addIceCandidate(p); } catch (e) {} } }
+  } catch (e) {}
+}
+function hczGroupIncoming(row) {
+  if (hczC || !row || !row.payload || !Array.isArray(row.payload.members)) return;
+  const p = row.payload, others = p.members.filter((m) => m.id !== me.id); if (!others.length) return;
+  const c = hczNew(row.call_id, others[0].id, others[0].name, p.kind, 'callee');
+  c.group = true; c.members = p.members; c.pendingJoin = others;
+  hczC = c; hczShow(c); hczBar(c, 'in'); hczTn(true, true);
+}
+async function hczGroupAccept(c) {
+  if (c.accepted) return; c.accepted = true;
+  let stream; try { stream = await hczMedia(c.kind, 'user'); } catch (e) { toast(hczMediaErr(e)); hczFinish(c, 'rejected', true); return; }
+  c.local = stream; hczGrpEnable(c); hczBar(c, 'act');
+  try { await sb.from('call_participants').update({ status: 'joined', joined_at: new Date().toISOString() }).eq('call_id', c.id).eq('user_id', me.id); } catch (e) {}
+  for (const m of c.pendingJoin) {
+    const vid = hczGrpEnsureTile(c, m.id, m.name);
+    const po = hczPcTo(c, m.id, vid);
+    try { const off = await po.pc.createOffer(); await po.pc.setLocalDescription(off); await hczSend(c, 'offer', { type: off.type, sdp: off.sdp }, m.id); } catch (e) {}
+  }
+  hczConnected(c);
+}
 function hczConnected(c) {
-  if (c.connected || c.done) return; c.connected = true; hczTn(false); clearTimeout(c.ringT); clearTimeout(c.dT); clearTimeout(c.offT); hczReach(null);
+  if (c.connected || c.done) return; c.connected = true; hczTn(false); clearTimeout(c.ringT); clearTimeout(c.dT); clearTimeout(c.offT); hczReach(null); hczNetStart(c);
+  try { if (window.AndroidApp && AndroidApp.setSpeaker) AndroidApp.setSpeaker(hczSpk); } catch (e) {} // re-apply route: WebView's own audio manager can switch to speaker once the track is actually live
   hczU.root.classList.add('conn'); c.t0 = Date.now();
   const tick = () => { const s = Math.floor((Date.now() - c.t0) / 1000); hczStatus(String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0')); };
   tick(); c.tmr = setInterval(tick, 1000);
@@ -6427,8 +6662,17 @@ async function hczSig(c, row) {
   } catch (e) { hczFinish(c, 'ended', true, 'Call failed'); }
 }
 function hczSigIn(row) {
-  if (!row) return; const c = hczC;
-  if (c && c.id === row.call_id) { if (c.role === 'callee' && !c.accepted) c.pend.push(row); else hczSig(c, row); return; }
+  if (!row) return;
+  if (row.type === 'group-invite') { hczGroupIncoming(row); return; }
+  const c = hczC;
+  if (c && c.id === row.call_id) {
+    if (row.from_id !== c.peerId) {
+      if (c.extraPeers[row.from_id] && c.extraPeers[row.from_id].pc) { hczGroupSig(c, c.extraPeers[row.from_id], row); return; }
+      if (row.type === 'offer') { hczGroupJoinOffer(c, row); return; }
+      return;
+    }
+    if (c.role === 'callee' && !c.accepted) c.pend.push(row); else hczSig(c, row); return;
+  }
   let a = hczBuf.get(row.call_id); if (!a) { if (hczBuf.size >= 20) hczBuf.delete(hczBuf.keys().next().value); a = []; hczBuf.set(row.call_id, a); }
   if (a.length < 100) a.push(row);
 }
@@ -6512,16 +6756,18 @@ async function hczFlip(c) {
 }
 function hczFinish(c, status, notify, msg) {
   if (!c || c.done) return; c.done = true;
-  clearTimeout(c.ringT); clearTimeout(c.dT); clearTimeout(c.offT); clearInterval(c.tmr); hczTn(false); hczReach(null);
+  clearTimeout(c.ringT); clearTimeout(c.dT); clearTimeout(c.offT); clearInterval(c.tmr); hczTn(false); hczReach(null); hczNetStop();
   { const q = document.getElementById('hcz-qr'); if (q) q.remove(); }
   if (notify) sb.from('calls').update({ status, ended_at: new Date().toISOString() }).eq('id', c.id).in('status', ['ringing', 'accepted']).then(() => {}, () => {});
   if (c.role === 'caller' && !c.carded) { c.carded = true; hczCard(c, c.connected ? 'ended' : status === 'rejected' ? 'declined' : 'missed', c.connected ? Math.floor((Date.now() - c.t0) / 1000) : 0); }
   try { c.pc && c.pc.close(); } catch (e) {}
+  for (const id of Object.keys(c.extraPeers)) hczGrpDrop(c, id);
+  if (c.group) { hczU.root.classList.remove('grp'); hczU.grid.textContent = ''; }
   if (c.local) c.local.getTracks().forEach((t) => t.stop());
   hczU.rv.srcObject = null; hczU.lv.srcObject = null;
   hczSpk = false; if (window.AndroidApp && AndroidApp.endSpeaker) { try { AndroidApp.endSpeaker(); } catch (e) {} }
   hczStatus(msg || (status === 'rejected' ? 'Call declined' : status === 'busy' ? 'User is busy' : status === 'missed' ? 'No answer' : 'Call ended'));
-  setTimeout(() => { if (hczC === c) { hczC = null; hczU.root.classList.remove('on', 'vid', 'conn'); } }, 1500);
+  setTimeout(() => { if (hczC === c) { hczC = null; hczU.root.classList.remove('on', 'vid', 'conn', 'min'); } }, 1500);
 }
 function hczUpd(r) {
   const c = hczC; if (!c || !r || r.id !== c.id) return;
@@ -6643,7 +6889,7 @@ typingFor = Date.now();
 updatePeerSub();
 setTimeout(() => { if (typingFor && Date.now() - typingFor >= 2900) { typingFor = null; updatePeerSub(); } }, 3000);
 })
-.on('presence', { event: 'sync' }, () => { { const ps = channel.presenceState(); onlineIds = new Set(Object.keys(ps).filter(k => (ps[k] || []).some(x => !x.hide))); peerCid = {}; for (const k of onlineIds) { const m = (ps[k] || []).map((x) => x.cid).filter(Boolean); peerCid[k] = m.length ? m[m.length - 1] : null; } } updatePeerSub(); })
+.on('presence', { event: 'sync' }, () => { const wasOnline = openOther && onlineIds.has(openOther.id); { const ps = channel.presenceState(); onlineIds = new Set(Object.keys(ps).filter(k => (ps[k] || []).some(x => !x.hide))); peerCid = {}; for (const k of onlineIds) { const m = (ps[k] || []).map((x) => x.cid).filter(Boolean); peerCid[k] = m.length ? m[m.length - 1] : null; } } if (wasOnline && openOther && !onlineIds.has(openOther.id)) loadSeen(openOther.id); else updatePeerSub(); })
 .subscribe(async (status) => { if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') { const ch = channel; channel = null; try { sb.removeChannel(ch); } catch (e) {} setTimeout(() => { if (!channel && me) subscribe(); }, 3000); return; } if (status === 'SUBSCRIBED') { trackedCid = openCid || null; hcPullPrefs(); loadConvs(); if (openCid) syncMessages(openCid); } if (!channel) return; await channel.track({ at: Date.now(), cid: trackedCid, hide: meProfile?.show_last_seen === false }); });
 }
 const st = document.createElement('style');
@@ -7301,7 +7547,13 @@ sessChecking = true;
 try {
 const { error } = await sb.auth.getUser();
 if (error && (error.status === 401 || error.status === 403 || /session|jwt/i.test(error.code || ''))) {
-// Expired access token is not a logout: refresh first; log out only when the login itself is gone (WhatsApp keeps a linked phone signed in until it is unlinked)
+// Expired access token is not a logout. The client library auto-refreshes in the background on its own;
+// calling refreshSession() here too would race it for the same refresh token and whichever call loses
+// looks like "session gone" even though the other one just renewed it fine. So: wait a beat, trust the
+// library's own session store first, and only touch refreshSession() if it still has nothing.
+await new Promise((r) => setTimeout(r, 1500));
+const { data: ssNow } = await sb.auth.getSession();
+if (ssNow && ssNow.session) return;
 const { error: rErr } = await sb.auth.refreshSession(); if (!rErr || !/refresh_token_not_found|session_not_found/.test(rErr.code || '')) return;
 window.__hcOut = true;
 try { showPop('You were logged out from another device. Please log in again.', false); } catch (e) {}
@@ -7463,7 +7715,7 @@ document.head.appendChild(st); }
 document.body.appendChild(document.getElementById("hc"));
 start().catch(async (e) => {
 let ok = false;
-try { if (localStorage.getItem('hc-apv-pending')) { localStorage.removeItem('hc-apv-pending'); await sb.auth.signOut(); } const r = await sb.auth.getSession(); if (r.data.session) { me = r.data.session.user; if (!idb) idb = await openIDB(); convs = await getAll('convs'); show('hc-app'); renderList(); ok = true; } } catch (x) {}
+try { const apvAt = +localStorage.getItem('hc-apv-pending') || 0; if (apvAt) localStorage.removeItem('hc-apv-pending'); if (apvAt && Date.now() - apvAt < 120000) await sb.auth.signOut(); /* flag still fresh: that login really is mid-approval, bail out. Stale/leftover (older, or from a killed/updated app) must not sign out an otherwise-valid session on this boot. */ const r = await sb.auth.getSession(); if (r.data.session) { me = r.data.session.user; if (!idb) idb = await openIDB(); convs = await getAll('convs'); show('hc-app'); renderList(); ok = true; } } catch (x) {}
 if (!ok) show('hc-login');
 });
 // ---------- Chats / Status tabs ----------
@@ -8693,7 +8945,7 @@ document.head.appendChild(stStatus);
   w.dataset.art = '1';
   const base = 'https://vaibhavmore0217.github.io/hallo-app/';
   const SETS = {
-    mobile: { src: base + 'mobile-welcome.webp?v=2', max: '420px', box: 'left:21.2%;width:57.6%;top:84.9%;height:5.2%' },
+    mobile: { src: base + 'mobile-welcome.webp?v=3', max: '420px', box: 'left:24.4%;width:54.4%;top:72.2%;height:5.1%' },
     desktop: { src: base + 'desktop-welcome.webp?v=2', max: '1000px', box: 'left:52.8%;width:35.3%;top:57.8%;height:12.9%' }
   };
   w.style.cssText = 'position:relative;padding:0;min-height:0;background:#E8ECFC;display:flex;flex-direction:column;justify-content:center;overflow:hidden';
