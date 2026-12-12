@@ -7657,6 +7657,7 @@ body.hc-dark .hc-ic3d{background:linear-gradient(145deg,#2a3942,#1a252b);box-sha
 body.hc-dark #hc-settings .hc-tg,body.hc-dark #hc-settings .hc-sbtn{background:#202c33;color:#e9edef;box-shadow:6px 6px 14px rgba(0,0,0,.45),-3px -3px 10px rgba(255,255,255,.04)}
 body.hc-dark #hc-settings .hc-sbody > div:not(.hc-tg){color:#a9b8c4}
 body.hc-dark #hc .hc-b:not(.me):not(.hc-ckb){background:#202c33 !important;color:#e9edef !important}
+body.hc-dark #hc .hc-b{box-shadow:4px 4px 10px rgba(0,0,0,.45) !important}
 body.hc-dark #hc .hc-b.me{background:#0b4a6f !important;background:color-mix(in srgb,var(--hc-ac,#1ca7e8) 45%,#0b141a) !important;color:#e9edef !important}
 body.hc-dark #hc .hc-b.hc-ckb{background:#202c33 !important;color:#e9edef !important}
 body.hc-dark .hc-ckt,body.hc-dark .hc-ck{color:#e9edef;border-color:#2a3942}
