@@ -7892,6 +7892,7 @@ function openCallInfo(oid, o, name) {
 }
 let callsCache = null; // last calls list + profiles, so the tab opens instantly
 async function loadCalls() {
+  if (cv._uid === me.id && cv._refresh) return cv._refresh(); // screen already built: show it as is, only refresh the data (like an Android screen resuming)
   cv.replaceChildren();
   const hd = field('div', { className: 'hc-top hc-chd' }), sr = field('input', { className: 'hc-csr', placeholder: 'Search calls', maxLength: 40, type: 'text' }), list = field('div');
   sr.style.display = 'none';
@@ -7922,8 +7923,10 @@ async function loadCalls() {
     list.appendChild(row);
   });
   };
+  cv._uid = me.id;
+  cv._refresh = async () => {
   const cc = callsCache && callsCache.uid === me.id ? callsCache : null;
-  if (cc) paint(cc.data, cc.pm); // show the last list instantly, refresh below
+  if (cc && !list.firstChild) paint(cc.data, cc.pm); // first show: last list instantly, refresh below
   if (!navigator.onLine) return cc ? undefined : note('No internet connection');
   let since = cc ? cc.since : null;
   if (since === null) {
@@ -7938,6 +7941,8 @@ async function loadCalls() {
   const sig = JSON.stringify(data.map((c) => [c.id, c.status, c.answered_at, c.ended_at]));
   callsCache = { uid: me.id, since, data, pm, sig };
   if (!cc || cc.sig !== sig || miss.length) paint(data, pm);
+  };
+  return cv._refresh();
 }
 async function clearCallLog() {
 if (!(await askConfirm('Clear call log? This removes calls from your call log only.', 'Clear', true))) return;
