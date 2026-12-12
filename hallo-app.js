@@ -1559,7 +1559,7 @@ if (!(await askPin('Chat lock', 'hc-lock:' + cid))) return;
 unlockedSet.add(cid);
 }
 openCid = cid; setTimeout(() => { try { hcRcNow(); } catch (e) {} }, 0); $('hc-input').value = drafts.get(cid) || ''; if (drafts.get(cid)) $('hc-input').dispatchEvent(new Event('input'));
-openOther = other; hcBlkUi();
+openOther = other; hcBlkUi(); if (window.hczHb) window.hczHb();
 if (other.is_group) giLoad(cid).catch(() => {});
 lastFull = ''; lastFullCid = null; focusPending = cid; if (window.__updDisap) setTimeout(window.__updDisap, 0); seenBefore = new Date(flag('hc-seen:' + cid) || 0).getTime();
 loadSeen(other.id);
@@ -6844,9 +6844,12 @@ function hczInit() {
   mk('hphone', 'Voice call', 'audio'); mk('hvideo', 'Video call', 'video');
   head.insertBefore(wrap, cb);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) hczPoll(); });
-  setInterval(() => {
+  window.hczHb = () => { // also called by openChat so the call icons show instantly, not on the next 1s tick
     const ok = !!(me && openOther && !openOther.is_group && openOther.id && openOther.id !== me.id && openCid);
     wrap.style.display = ok ? 'flex' : 'none'; cb.style.marginLeft = ok ? '4px' : 'auto'; const ps = document.getElementById('hc-peer-sub'); if (ps) ps.style.marginRight = ok ? '-126px' : '0';
+  };
+  setInterval(() => {
+    window.hczHb();
     if (me) { if (hczCh && hczChId !== me.id) { sb.removeChannel(hczCh); hczCh = null; if (hczAk) { sb.removeChannel(hczAk); hczAk = null; } } hczSub(); }
   }, 1000);
 }
