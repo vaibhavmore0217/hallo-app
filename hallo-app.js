@@ -958,6 +958,7 @@ return '';
 }
 // ---------- Archive, lock, hidden chats, link helpers ----------
 const flag = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const unreadN = (c) => c.unread || (flag('hc-munread:' + c.id) ? 1 : 0); // 'Mark as unread' keeps a local flag (WhatsApp: dot without a number)
 const setFlag = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} if (String(k).indexOf('hc-mute:') === 0) { try { syncNative(); } catch (e) {} } };
 const isArch = (cid) => !!flag('hc-arch:' + cid);
 const isHid = (cid) => !!flag('hc-hid:' + cid);
@@ -1033,6 +1034,7 @@ const LP_URL = SB_URL + '/functions/v1/link-preview';
 const lpCache = new Map();
 function firstUrl(t) { const x = String(t || '').match(/https?:\/\/[^\s<>"]+/); return x ? x[0] : null; }
 async function hydrateLinks() {
+if (flag('hc-nolp') === '1') return;
 for (const el of document.querySelectorAll('#hc-msgs .hc-lp[data-url]')) {
 const u = el.dataset.url;
 let d = lpCache.get(u);
@@ -1393,7 +1395,7 @@ const selSet = new Set();
 var FAVK = 'hc-favs'; var chipF = 'all';
 function favSet() { try { return new Set(JSON.parse(localStorage.getItem(FAVK) || '[]')); } catch (e) { return new Set(); } }
 function favSave(s) { try { localStorage.setItem(FAVK, JSON.stringify([...s])); } catch (e) {} }
-function chipOk(c) { return chipF === 'unread' ? c.unread > 0 : chipF === 'fav' ? favSet().has(c.id) : chipF === 'groups' ? !!(c.is_group || (c.other && c.other.is_group)) : chipF.startsWith('l:') ? (listsGet().find((l) => 'l:' + l.id === chipF) || { ids: [] }).ids.includes(c.id) : true; }
+function chipOk(c) { return chipF === 'unread' ? unreadN(c) > 0 : chipF === 'fav' ? favSet().has(c.id) : chipF === 'groups' ? !!(c.is_group || (c.other && c.other.is_group)) : chipF.startsWith('l:') ? (listsGet().find((l) => 'l:' + l.id === chipF) || { ids: [] }).ids.includes(c.id) : true; }
 function listsGet() { try { const a = JSON.parse(localStorage.getItem('hc-lists') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 function listsSave(a) { try { localStorage.setItem('hc-lists', JSON.stringify(a)); } catch (e) {} }
 function listDlg(title, name, ids, withChats) {
@@ -1490,7 +1492,7 @@ return [c.id, `<div class="hc-conv${selSet.has(c.id) ? ' hc-sel' : ''}" data-cid
 <div class="hc-nrow"><div class="hc-cname">${esc(name)}</div>${moodOf(c.other) ? '<span class="hc-mood">' + moodHtml(moodOf(c.other)) + '</span>' : ''}</div>
 <div class="hc-cprev">${pvI(esc(preview(c.last)))}</div>
 </div>
-<div class="hc-ctime${c.unread && c.id !== openCid ? ' u' : ''}"><span class="hc-tm">${c.last ? dayStr(c.last.created_at) : ''}</span><span class="hc-ci">${flag('hc-mute:' + c.id) ? RI.mute : ''}${isPinned(c.id) ? RI.pin : ''}${c.unread && c.id !== openCid ? '<span class="hc-badge">' + c.unread + '</span>' : ''}</span></div>
+<div class="hc-ctime${unreadN(c) && c.id !== openCid ? ' u' : ''}"><span class="hc-tm">${c.last ? dayStr(c.last.created_at) : ''}</span><span class="hc-ci">${flag('hc-mute:' + c.id) ? RI.mute : ''}${isPinned(c.id) ? RI.pin : ''}${unreadN(c) && c.id !== openCid ? '<span class="hc-badge">' + (c.unread || '&nbsp;') + '</span>' : ''}</span></div>
 </div>`];
 });
 const __box = $('hc-convs');
@@ -1605,6 +1607,7 @@ for (const m of await getByCid(cid)) if (m.sender_id !== me.id) mx = Math.max(mx
 if (mx) { setFlag('hc-seen:' + cid, new Date(mx).toISOString()); if (navigator.onLine) sb.from('chat_seen').upsert({ user_id: me.id, conversation_id: cid, seen_at: new Date(mx).toISOString() }).then(() => {}, () => {}); }
 const c = convs.find((x) => x.id === cid);
 if (c) { c.unread = 0; await put('convs', c); }
+setFlag('hc-munread:' + cid, null);
 } catch (e) {}
 }
 async function refreshLasts() {
@@ -2147,12 +2150,14 @@ try { await saveBlob(blob, d.dataset.name); } catch (e) { toast('Download failed
 };
 }
 }
+const hcAutoDlOk = () => { const v = flag('hc-autodl') || 'all'; if (v === 'all') return true; if (v === 'never') return false; const t = navigator.connection && navigator.connection.type; return !t || t === 'wifi' || t === 'ethernet'; }; // WhatsApp: media auto-download (always / Wi-Fi only / never)
 async function hydratePhotos() {
 await Promise.all([...document.querySelectorAll('#hc-msgs img.hc-img')].map(async (img) => {
 const mid = img.dataset.mid, path = img.dataset.path;
 const memU = (window.__hcImgMem = window.__hcImgMem || new Map()); const cu = memU.get(mid); if (cu) { img.src = cu; img.onclick = async () => showPhoto(img.src, await getOne('messages', mid)); return; }
 const nm = mid + '.jpg'; if (window.AndroidApp && AndroidApp.hasMedia && AndroidApp.hasMedia(nm)) { img.src = 'https://hallo-media.local/' + nm; memU.set(mid, img.src); img.onclick = async () => showPhoto(img.src, await getOne('messages', mid)); return; }
 let blob = await getOne('blobs', mid);
+if (!blob && path && navigator.onLine && !img.dataset.dl && !hcAutoDlOk()) { const d = document.createElement('button'); d.type = 'button'; d.className = 'hc-gone'; d.textContent = 'Tap to download photo'; d.onclick = () => { const i2 = document.createElement('img'); i2.className = 'hc-img'; i2.dataset.mid = mid; i2.dataset.path = path; i2.dataset.dl = '1'; i2.alt = 'photo'; d.replaceWith(i2); hydratePhotos(); }; img.replaceWith(d); return; }
 if (!blob && path && navigator.onLine) {
 window.__phInfl = window.__phInfl || new Map();
 let pr = window.__phInfl.get(mid);
@@ -4238,6 +4243,7 @@ const items = [
 ['key', 'Security', 'Password, email, two-step, devices, log out', settingsAccount],
 ['lock', 'Privacy', 'Last seen, read receipts, blocked contacts', settingsPrivacy],
 ['chat', 'Chats', 'Font, wallpaper, backup, clear, delete', settingsChats],
+['chat', 'Auto reply', 'Reply to common questions automatically', settingsAutoReply],
 ['palette', 'Appearance', 'Theme, app icon', settingsAppearance],
 ['bell', 'Notifications', 'Mute, vibrate', settingsNotif],
 ['db', 'Storage and data', 'Saved media, messages on this device', settingsStorage],
@@ -4527,6 +4533,39 @@ ab.style.cssText = 'display:block;width:auto;margin:12px auto 0;padding:10px 18p
 body.appendChild(ab);
 }
 }
+const hcAR = () => { try { const o = JSON.parse(flag('hc-autoreply') || '{}'); return { on: !!o.on, rules: Array.isArray(o.rules) ? o.rules : [], mode: ['all', 'only', 'except'].includes(o.mode) ? o.mode : 'all', ids: Array.isArray(o.ids) ? o.ids : [] }; } catch (e) { return { on: false, rules: [], mode: 'all', ids: [] }; } };
+const hcARsave = (o) => setFlag('hc-autoreply', JSON.stringify(o));
+const hcARlast = new Map();
+async function hcAutoReply(m) { // answers a matching question in a 1:1 chat; runs while Hallo is open (client side)
+try {
+const o = hcAR(); if (!o.on || !m.body || (m.kind && m.kind !== 'text')) return;
+const c = convs.find((x) => x.id === m.conversation_id); if (!c || c.is_group || !c.other || c.other.is_group || c.other.id === me.id) return;
+if (o.mode === 'only' ? !o.ids.includes(c.other.id) : o.mode === 'except' && o.ids.includes(c.other.id)) return;
+const t = String(m.body).toLowerCase(); const r = o.rules.find((x) => x.q && x.a && t.includes(x.q.toLowerCase())); if (!r) return;
+const k = m.conversation_id; if (Date.now() - (hcARlast.get(k) || 0) < 60000) return; hcARlast.set(k, Date.now()); // cooldown also stops two auto-repliers looping
+await sb.from('messages').insert({ id: crypto.randomUUID(), conversation_id: m.conversation_id, sender_id: me.id, body: r.a.slice(0, 500) });
+} catch (e) {}
+}
+function hcPickContacts(ids) { return new Promise((res) => { const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100020;display:flex;align-items:center;justify-content:center;padding:20px'; const c = document.createElement('div'); c.style.cssText = 'background:#eef3fb;color:#111;border-radius:24px;padding:16px;max-width:340px;width:100%;max-height:80vh;overflow:auto;font-family:Poppins,system-ui,sans-serif'; const sel = new Set(ids); c.appendChild(field('div', { textContent: 'Choose contacts', style: 'font-weight:700;font-size:17px;margin-bottom:8px' })); convs.filter((x) => !x.is_group && x.other && !x.other.is_group && x.other.id !== me.id).forEach((x) => { const l = document.createElement('label'); l.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 4px'; const i = document.createElement('input'); i.type = 'checkbox'; i.checked = sel.has(x.other.id); i.onchange = () => { i.checked ? sel.add(x.other.id) : sel.delete(x.other.id); }; const n = document.createElement('span'); n.textContent = dispName(x.other); l.append(i, n); c.appendChild(l); }); const b = field('button', { type: 'button', textContent: 'Done', className: 'hc-sbtn' }); b.onclick = () => { o.remove(); res([...sel]); }; c.appendChild(b); o.appendChild(c); document.body.appendChild(o); }); }
+function settingsAutoReply() {
+sPanel.innerHTML = '';
+sPanel.appendChild(sHead('Auto reply', settingsMain));
+const body = sBody(); const o = hcAR();
+while (o.rules.length < 5) o.rules.push({ q: '', a: '' });
+body.appendChild(toggleRow('Auto reply', o.on, (v) => { o.on = v; hcARsave(o); }, 'chat', 'Answer common questions automatically while Hallo is open'));
+body.appendChild(ssec('Questions and replies (up to 5)'));
+o.rules.slice(0, 5).forEach((r, i) => {
+const q = field('input', { type: 'text', maxLength: 100, placeholder: 'If message contains...', value: r.q || '' });
+const a = field('input', { type: 'text', maxLength: 500, placeholder: 'Reply with...', value: r.a || '' });
+q.oninput = () => { o.rules[i].q = q.value.trim(); hcARsave(o); }; a.oninput = () => { o.rules[i].a = a.value.trim(); hcARsave(o); };
+body.append(pfield('Question ' + (i + 1), q), a);
+});
+body.appendChild(ssec('Who gets the reply'));
+const lab = { all: 'All contacts', only: 'Only selected', except: 'All except selected' };
+body.appendChild(srow('lock', lab[o.mode], 'Tap to change', async () => { const v = await askChoice('Reply to', [['All contacts', 'all'], ['Only selected', 'only'], ['All except selected', 'except']], o.mode, null, true); if (v === undefined) return; o.mode = v; hcARsave(o); settingsAutoReply(); }));
+if (o.mode !== 'all') body.appendChild(srow('lock', 'Choose contacts', o.ids.length + ' selected', async () => { o.ids = await hcPickContacts(o.ids); hcARsave(o); settingsAutoReply(); }));
+sPanel.appendChild(body);
+}
 function settingsAccount() {
 sPanel.innerHTML = '';
 sPanel.appendChild(sHead('Security', settingsMain));
@@ -4545,6 +4584,14 @@ srow('\ud83d\udeaa', 'Log out', 'Sign out of Hallo on this device', async () => 
 if (!navigator.onLine) return void hcNoNet(); // logout needs the server
 if (!(await askConfirm('Log out of Hallo on this device?', 'Log out', true))) return;
 await logoutCleanup(); await sb.auth.signOut(); await clearLocal(); location.reload();
+}, true),
+srow('trash', 'Delete account', 'Permanently delete your account and all chats', async () => {
+if (!navigator.onLine) return void hcNoNet();
+if (!(await askConfirm('Delete your account? All your chats, media and settings will be erased and this cannot be undone.', 'Continue', true))) return;
+if (!(await askConfirm('Last check: delete your Hallo account forever?', 'Delete forever', true))) return;
+const { error } = await sb.rpc('delete_my_account');
+if (error) { toast(/owns_groups/.test(error.message) ? 'Delete or hand over the groups you created first' : 'Could not delete the account. Try again'); return; }
+await logoutCleanup(); try { await sb.auth.signOut(); } catch (e) {} await clearLocal(); location.reload();
 }, true));
 sPanel.appendChild(body);
 }
@@ -4554,7 +4601,7 @@ sPanel.appendChild(sHead('Storage and data', settingsMain));
 if (!navigator.onLine) return hcOffline('Storage and data', settingsMain);
 const body = sBody();
 const msgs = srow('\ud83d\udcac', 'Messages on this device', 'Calculating...', null);
-body.append(ssec('On this device'), msgs, srow('\ud83d\uddc4\ufe0f', 'Database', nativeOK ? 'SQLite (on this phone)' : 'IndexedDB (browser storage)', null));
+body.append(ssec('Media auto-download'), srow('download-simple', 'Photos', 'Now: ' + ({ all: 'Wi-Fi and mobile data', wifi: 'Wi-Fi only', never: 'Never' }[flag('hc-autodl') || 'all']), async () => { const v = await askChoice('Auto-download photos', [['Wi-Fi and mobile data', 'all'], ['Wi-Fi only', 'wifi'], ['Never', 'never']], flag('hc-autodl') || 'all', 'Choose when photos download by themselves', true); if (v === undefined) return; setFlag('hc-autodl', v === 'all' ? null : v); settingsStorage(); }), ssec('On this device'), msgs, srow('\ud83d\uddc4\ufe0f', 'Database', nativeOK ? 'SQLite (on this phone)' : 'IndexedDB (browser storage)', null));
 sPanel.appendChild(body);
 try {
 const ms = await getAll('messages');
@@ -5204,6 +5251,8 @@ const { error } = await sb.rpc('update_profile', { p_display: null, p_about: nul
 if (error) { toast('Could not save. Check your internet and try again'); return; }
 meProfile.show_last_seen = v;
 }, 'eye', 'Let contacts see when you were last online'));
+body.appendChild(toggleRow('Disable link previews', flag('hc-nolp') === '1', (v) => { setFlag('hc-nolp', v ? '1' : null); }, 'link', 'Do not load previews for links in chats'));
+body.appendChild(toggleRow('Silence unknown callers', flag('hc-silunk') === '1', (v) => { setFlag('hc-silunk', v ? '1' : null); }, 'bell-slash', 'No ring for calls from people you have no chat with'));
 body.appendChild(toggleRow('Online same as last seen', localStorage.getItem('hc-online-same') === '1', (v) => { localStorage.setItem('hc-online-same', v ? '1' : ''); try { if (channel && channel.state === 'joined') channel.track(hcPres()); } catch (e) {} }, 'eye-slash', 'Off: everyone sees when you are online. On: hidden too when last seen is off'));
 body.appendChild(toggleRow('Read receipts (blue tick)', meProfile.read_receipts !== false, async (v) => {
 const { error } = await sb.rpc('update_profile', { p_display: null, p_about: null, p_avatar: null, p_show_seen: null, p_receipts: v });
@@ -6732,6 +6781,7 @@ async function hczStart(kind, pe) {
 }
 async function hczIncoming(r) {
   if (!r || r.status !== 'ringing' || Date.now() - new Date(r.created_at).getTime() > HCZ_RING + 15000) return;
+  if (flag('hc-silunk') === '1' && !convs.some((x) => !x.is_group && x.other && x.other.id === r.caller_id)) { sb.from('calls').update({ status: 'missed', ended_at: new Date().toISOString() }).eq('id', r.id).eq('status', 'ringing').then(() => {}, () => {}); return; } // WhatsApp: silence unknown callers (no ring, shows as missed)
   if (hczC) { if (hczC.id !== r.id) sb.from('calls').update({ status: 'busy', ended_at: new Date().toISOString() }).eq('id', r.id).eq('status', 'ringing').then(() => {}, () => {}); return; }
   let name = 'Hallo user';
   try { const { data } = await sb.from('profiles').select('display_name,username').eq('id', r.caller_id).maybeSingle(); if (data) name = data.display_name || data.username || name; } catch (e) {}
@@ -6888,6 +6938,7 @@ if (getSet().vibrate && navigator.vibrate) navigator.vibrate([300, 150, 300, 150
 toast('👋 Nudge received');
 }
 if (m.image_path && m.sender_id !== me.id) maybePhotoNotice();
+if (m.sender_id !== me.id) hcAutoReply(m);
 if (m.sender_id !== me.id) {
 await sb.rpc('mark_delivered', { p_cid: m.conversation_id });if (flag('hc-keeparch') !== '1' && isArch(m.conversation_id)) setFlag('hc-arch:' + m.conversation_id, null); if (navigator.onLine) sb.from('chat_prefs').upsert({ user_id: me.id, conversation_id: m.conversation_id, archived: false, updated_at: new Date().toISOString() }, { onConflict: 'user_id,conversation_id' }).then(() => {});
 if (m.conversation_id === openCid && !document.hidden && meProfile.read_receipts !== false) await sb.rpc('mark_read', { p_cid: openCid });
@@ -7171,7 +7222,7 @@ const menu = document.createElement('div');
 menu.style.cssText = 'position:absolute;top:56px;right:8px;min-width:230px;max-width:calc(100vw - 16px);background:#fff;color:#111;border-radius:14px;padding:6px 0;box-shadow:0 6px 22px rgba(0,0,0,.3);font-family:Poppins,system-ui,sans-serif;animation:hcpop .15s ease';
 menu.onclick = (e) => e.stopPropagation();
 const close = () => o.remove();
-const item = (t, fn) => { const b = document.createElement('button'); b.type = 'button'; const ic = { 'Share': 'share-fat', 'Pin': 'push-pin', 'Unpin': 'push-pin', 'Edit': 'pencil-simple', 'Edit history': 'clock' }[t] || 'info'; b.innerHTML = phIc(ic, 20, '#1ca7e8') + '<span>' + t + '</span>'; b.style.cssText = 'display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;padding:12px 18px;font-size:15px;color:#111;font-family:inherit;cursor:pointer'; b.onclick = (e) => { e.stopPropagation(); close(); fn(); }; menu.appendChild(b); };
+const item = (t, fn) => { const b = document.createElement('button'); b.type = 'button'; const ic = { 'Share': 'share-fat', 'Reply privately': 'arrow-bend-up-left', 'Keep in chat': 'push-pin', 'Unkeep': 'push-pin', 'Pin': 'push-pin', 'Unpin': 'push-pin', 'Edit': 'pencil-simple', 'Edit history': 'clock' }[t] || 'info'; b.innerHTML = phIc(ic, 20, '#1ca7e8') + '<span>' + t + '</span>'; b.style.cssText = 'display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;padding:12px 18px;font-size:15px;color:#111;font-family:inherit;cursor:pointer'; b.onclick = (e) => { e.stopPropagation(); close(); fn(); }; menu.appendChild(b); };
 if (!m.deleted_at) {
 const row = document.createElement('div'); row.style.cssText = 'display:flex;justify-content:space-around;padding:6px 8px 8px;border-bottom:1px solid #e3eef5';
 EMOJIS.forEach((em) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = em; b.style.cssText = 'background:none;border:0;font-size:22px;padding:4px;cursor:pointer'; b.onclick = (e) => { e.stopPropagation(); close(); toggleRx(m.id, em); }; row.appendChild(b); });
@@ -7179,7 +7230,9 @@ EMOJIS.forEach((em) => { const b = document.createElement('button'); b.type = 'b
 if (mine) item('Message info', () => showInfo(m));
 if (m.body) item('Copy', () => copyText(fxPlain(m.body)));
 if (m.body || m.image_path || m.file_path) item('Share', () => __shareMsg(m));
+if (!mine && openOther && openOther.is_group) item('Reply privately', async () => { if (!navigator.onLine) return hcNoNet(); const { data: p } = await sb.from('profiles').select('id,username,display_name,avatar_data').eq('id', m.sender_id).maybeSingle(); if (p) startWith(p.id, p); else toast('Could not open this chat'); });
 item(pinnedId(openCid) === m.id ? 'Unpin' : 'Pin', () => togglePin(m.id));
+if (m.expires_at || flag('hc-keep:' + m.id)) { const kept = !m.expires_at; item(kept ? 'Unkeep' : 'Keep in chat', async () => { if (!navigator.onLine) return hcNoNet(); const { data, error } = await sb.rpc('keep_message', { p_mid: m.id, p_keep: !kept }); if (error) return toast('Could not update this message'); m.expires_at = data || null; setFlag('hc-keep:' + m.id, kept ? null : '1'); try { await put('messages', m); } catch (e) {} toast(kept ? 'Message will disappear again' : 'Kept in chat'); }); }
 if (mine && !m.image_path && m.body) item('Edit', () => { editing = m.id; replyTo = null; $('hc-input').value = m.body; renderReplyBar(); $('hc-input').focus(); });
 if ((m.edit_history || []).length) item('Edit history', () => alert(m.edit_history.map((h) => new Date(h.at).toLocaleString('en-IN') + ': ' + h.body).join('\n') + '\nNow: ' + (m.body || '')));
 }
@@ -7386,6 +7439,7 @@ c.unread = 0;
 }
 clearSel(); toast(meProfile.read_receipts === false ? 'Marked as read on this device (read receipts are off)' : (navigator.onLine ? 'Marked as read (' + ok + '/' + l.length + ')' : 'Offline: try again online'));
 });
+item('Mark as unread', () => { const l = selConvs(); if (!l.length) return; l.forEach((c) => setFlag('hc-munread:' + c.id, '1')); clearSel(); renderList(); toast('Marked as unread'); });
 item('Clear chats', async () => {
 const l = selConvs(); if (!l.length) return;
 if (!(await askConfirm('Remove all messages in ' + l.length + ' chat(s)?', 'Clear', true))) return;
