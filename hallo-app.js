@@ -7426,7 +7426,7 @@ box.addEventListener('contextmenu', (e) => { const el = e.target.closest('.hc-co
 // back button via History API
 let navDepth = 0, silent = 0;
 const chatEl = $('hc-chat');
-const overlayEl = () => document.querySelector('#hc-dpv,#hc-ckcomp,#hc-themeprev,#hc-locsheet,#hc-act,#hc-photo,#hc-prof,#hc-mprev,#hc-aview');
+const overlayEl = () => document.querySelector('#hc-dpv,#hc-ckcomp,#hc-themeprev,#hc-locsheet,#hc-act,#hc-photo,#hc-prof,#hc-mprev,#hc-aview,#hc-ginfo');
 const settingsOpen = () => sPanel.style.display === 'block';
 const cmOpen = () => cmEl.style.display !== 'none';
 const wantDepth = () => (selSet.size ? 1 : 0) + (!chatEl.classList.contains('hc-hide') ? 1 : 0) + (settingsOpen() ? 1 : 0) + (overlayEl() ? 1 : 0) + (cmOpen() ? 1 : 0);
