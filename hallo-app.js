@@ -7429,10 +7429,11 @@ let navDepth = 0, silent = 0;
 const chatEl = $('hc-chat');
 // Generic: any full-screen panel (position:fixed, edge-to-edge) directly under body is back-closeable,
 // whatever its id - so a new screen never needs to be whitelisted here to fix the Android back button.
-const HC_SCREEN_IDS = ['hc-settings', 'hc-chat', 'hc-statusview', 'hc-app', 'hc-login', 'hc-deact'];
+const HC_SCREEN_IDS = ['hc', 'hc-settings', 'hc-chat', 'hc-statusview', 'hc-app', 'hc-login', 'hc-deact'];
 const overlayEl = () => [...document.body.children].reverse().find((e) => {
 if (!e.id || HC_SCREEN_IDS.includes(e.id)) return false;
 const cs = getComputedStyle(e);
+if (cs.opacity === '0' || cs.visibility === 'hidden' || cs.pointerEvents === 'none') return false;
 return cs.position === 'fixed' && cs.top === '0px' && cs.right === '0px' && cs.bottom === '0px' && cs.left === '0px';
 });
 const settingsOpen = () => sPanel.style.display === 'block';
