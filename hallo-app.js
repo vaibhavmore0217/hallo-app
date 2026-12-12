@@ -1472,6 +1472,7 @@ const RI = { mute: phIc('bell-slash', 16), pin: phIc('push-pin', 16) };
 function renderListBase() {
 if (openCid) return;
 if ($('hc-search') && $('hc-search').value.trim() && !archView && !hidView) { searchUsers(); return; }
+const __sc = $('hc-convs').scrollTop; // full rebuild below would otherwise snap scroll back to top on every update
 $('hc-convs').innerHTML = convs.slice().sort((a, b) => Number(isPinned(b.id)) - Number(isPinned(a.id))).filter((c) => (c.other.id !== me.id || flag('hc-notes-show')) && !isBlocked(c.other.id) && !goneSet().has(c.id) && (archView ? isArch(c.id) : !isArch(c.id)) && (hidView ? isHid(c.id) : !isHid(c.id)) && (archView || hidView || chipOk(c))).map((c) => {
 const name = dispName(c.other);
 return `<div class="hc-conv${selSet.has(c.id) ? ' hc-sel' : ''}" data-cid="${c.id}" data-oid="${c.other.id || ''}">
@@ -1483,6 +1484,7 @@ return `<div class="hc-conv${selSet.has(c.id) ? ' hc-sel' : ''}" data-cid="${c.i
 <div class="hc-ctime${c.unread && c.id !== openCid ? ' u' : ''}"><span class="hc-tm">${c.last ? dayStr(c.last.created_at) : ''}</span><span class="hc-ci">${flag('hc-mute:' + c.id) ? RI.mute : ''}${isPinned(c.id) ? RI.pin : ''}${c.unread && c.id !== openCid ? '<span class="hc-badge">' + c.unread + '</span>' : ''}</span></div>
 </div>`;
 }).join('') || hcEmptyIc(chipF === 'fav' ? 'star' : 'chat-circle-text', chipF === 'unread' ? 'No unread chats' : chipF === 'fav' ? 'No favourite chats' : chipF === 'groups' ? 'No groups yet' : 'No chats yet', chipF === 'fav' ? 'Select a chat, tap the menu and choose Add to favourites.' : chipF === 'all' ? 'Type a username above to start a chat.' : '').outerHTML;
+$('hc-convs').scrollTop = __sc;
 }
 let lpBlock = 0;
 $('hc-convs').onclick = (e) => {
@@ -7599,7 +7601,7 @@ body:not(.hc-dark) #hc-app,body:not(.hc-dark) #hc-list,body:not(.hc-dark) #hc-st
 #hc-tabs button{border-radius:999px !important;margin:6px 8px;box-shadow:0 5px 10px rgba(0,0,0,.18),inset 0 -3px 6px rgba(0,0,0,.15),inset 0 3px 6px rgba(255,255,255,.35)}
 #hc .hc-conv{margin:9px 12px;border-radius:20px;background:#fff;border:0 !important;box-shadow:6px 6px 14px rgba(120,134,175,.28),-5px -5px 12px rgba(255,255,255,.9),inset 0 -3px 6px rgba(120,134,175,.1);transition:transform .18s ease,box-shadow .18s ease}
 #hc .hc-conv{position:relative}#hc .hc-conv:not(:last-child)::after{content:'';position:absolute;left:78px;right:14px;bottom:0;height:1px;background:#cfd4da}body.hc-dark #hc .hc-conv:not(:last-child)::after{background:#3a464e}
-#hc .hc-conv:active{transform:scale(.985);box-shadow:2px 2px 6px rgba(120,134,175,.3),inset 3px 3px 8px rgba(120,134,175,.2)}
+#hc .hc-conv:active{transform:scale(.985)}
 #hc .hc-conv.hc-sel{background:#d8ecfb}
 #hc .hc-av{box-shadow:4px 4px 9px rgba(120,134,175,.35),-3px -3px 7px rgba(255,255,255,.9),inset 0 -3px 5px rgba(0,0,0,.08)}
 #hc .hc-b{border-radius:20px;box-shadow:4px 4px 10px rgba(0,0,0,.13),-2px -2px 6px rgba(255,255,255,.55),inset 0 -2px 5px rgba(0,0,0,.06)}
