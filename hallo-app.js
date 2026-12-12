@@ -4023,7 +4023,7 @@ $('hc-msgs').style.background = dark && lightWalls.includes(s.wall) ? '#0b141a' 
 document.getElementById('hc').classList.toggle('hc-dark', dark);
 document.body.classList.toggle('hc-dark', dark);
 }
-setInterval(() => { try { if (channel && channel.state === 'joined' && !document.hidden && (openCid || null) !== trackedCid) { trackedCid = openCid || null; channel.track({ at: Date.now(), cid: trackedCid, hide: meProfile?.show_last_seen === false }); setTimeout(updatePeerSub, 50); } } catch (e) {} }, 1500);
+setInterval(() => { try { if (channel && channel.state === 'joined' && !document.hidden && (openCid || null) !== trackedCid) { trackedCid = openCid || null; channel.track({ at: Date.now(), cid: trackedCid }); setTimeout(updatePeerSub, 50); } } catch (e) {} }, 1500);
 function startHeartbeat() {
 const beat = () => { if (navigator.onLine && me && !document.hidden) sb.rpc('touch_last_seen').then(() => {}); };
 if (stale('beat', 30000)) beat();
@@ -6229,7 +6229,7 @@ setInterval(() => { flushOutbox(); }, 15000);
 function stale(k, ms) { const key = 'hc-t:' + k; const t = +(localStorage.getItem(key) || 0); if (Date.now() - t < ms) return false; localStorage.setItem(key, String(Date.now())); return true; }
 // App wapas khulne par turant sync: background me realtime band ho jata hai
 document.addEventListener('visibilitychange', () => {
-try { if (channel && channel.state === 'joined') { if (document.hidden) { channel.untrack(); sb.rpc('touch_last_seen').then(() => {}); } else { trackedCid = openCid || null; channel.track({ at: Date.now(), cid: trackedCid, hide: meProfile?.show_last_seen === false }); } } } catch (e) {}
+try { if (channel && channel.state === 'joined') { if (document.hidden) { channel.untrack(); sb.rpc('touch_last_seen').then(() => {}); } else { trackedCid = openCid || null; channel.track({ at: Date.now(), cid: trackedCid }); } } } catch (e) {}
 if (document.hidden || !me) return;
 try { if (channel && channel.state !== 'joined') { sb.removeChannel(channel); channel = null; subscribe(); } } catch (e) {}
 if (stale('convs', 60000)) loadConvs();
@@ -6926,8 +6926,8 @@ typingFor = Date.now();
 updatePeerSub();
 setTimeout(() => { if (typingFor && Date.now() - typingFor >= 2900) { typingFor = null; updatePeerSub(); } }, 3000);
 })
-.on('presence', { event: 'sync' }, () => { const wasOnline = openOther && onlineIds.has(openOther.id); { const ps = channel.presenceState(); onlineIds = new Set(Object.keys(ps).filter(k => (ps[k] || []).some(x => !x.hide))); peerCid = {}; for (const k of onlineIds) { const m = (ps[k] || []).map((x) => x.cid).filter(Boolean); peerCid[k] = m.length ? m[m.length - 1] : null; } } if (wasOnline && openOther && !onlineIds.has(openOther.id)) loadSeen(openOther.id); else updatePeerSub(); })
-.subscribe(async (status) => { if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') { const ch = channel; channel = null; try { sb.removeChannel(ch); } catch (e) {} setTimeout(() => { if (!channel && me) subscribe(); }, 3000); return; } if (status === 'SUBSCRIBED') { trackedCid = openCid || null; hcPullPrefs(); loadConvs(); if (openCid) syncMessages(openCid); } if (!channel) return; await channel.track({ at: Date.now(), cid: trackedCid, hide: meProfile?.show_last_seen === false }); });
+.on('presence', { event: 'sync' }, () => { const wasOnline = openOther && onlineIds.has(openOther.id); { const ps = channel.presenceState(); onlineIds = new Set(Object.keys(ps).filter(k => (ps[k] || []).length)); peerCid = {}; for (const k of onlineIds) { const m = (ps[k] || []).map((x) => x.cid).filter(Boolean); peerCid[k] = m.length ? m[m.length - 1] : null; } } if (wasOnline && openOther && !onlineIds.has(openOther.id)) loadSeen(openOther.id); else updatePeerSub(); })
+.subscribe(async (status) => { if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') { const ch = channel; channel = null; try { sb.removeChannel(ch); } catch (e) {} setTimeout(() => { if (!channel && me) subscribe(); }, 3000); return; } if (status === 'SUBSCRIBED') { trackedCid = openCid || null; hcPullPrefs(); loadConvs(); if (openCid) syncMessages(openCid); } if (!channel) return; await channel.track({ at: Date.now(), cid: trackedCid }); });
 }
 const st = document.createElement('style');
 st.textContent = '.hc-q{border-left:3px solid #7aa;padding:4px 8px;margin-bottom:4px;font-size:13px;opacity:.8;background:rgba(0,0,0,.05);border-radius:6px}' +
