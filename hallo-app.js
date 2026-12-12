@@ -4023,7 +4023,8 @@ $('hc-msgs').style.background = dark && lightWalls.includes(s.wall) ? '#0b141a' 
 document.getElementById('hc').classList.toggle('hc-dark', dark);
 document.body.classList.toggle('hc-dark', dark);
 }
-setInterval(() => { try { if (channel && channel.state === 'joined' && !document.hidden && (openCid || null) !== trackedCid) { trackedCid = openCid || null; channel.track({ at: Date.now(), cid: trackedCid }); setTimeout(updatePeerSub, 50); } } catch (e) {} }, 1500);
+setInterval(() => { try { if (channel && channel.state === 'joined' && !document.hidden && (openCid || null) !== trackedCid) { trackedCid = openCid || null; channel.track(hcPres()); setTimeout(updatePeerSub, 50); } } catch (e) {} }, 1500);
+function hcPres() { return { at: Date.now(), cid: trackedCid, hide: meProfile?.show_last_seen === false && localStorage.getItem('hc-online-same') === '1' }; } // WhatsApp: online hides only when 'Same as last seen' is chosen and last seen is off
 function startHeartbeat() {
 const beat = () => { if (navigator.onLine && me && !document.hidden) sb.rpc('touch_last_seen').then(() => {}); };
 if (stale('beat', 30000)) beat();
@@ -5203,6 +5204,7 @@ const { error } = await sb.rpc('update_profile', { p_display: null, p_about: nul
 if (error) { toast('Could not save. Check your internet and try again'); return; }
 meProfile.show_last_seen = v;
 }, 'eye', 'Let contacts see when you were last online'));
+body.appendChild(toggleRow('Online same as last seen', localStorage.getItem('hc-online-same') === '1', (v) => { localStorage.setItem('hc-online-same', v ? '1' : ''); try { if (channel && channel.state === 'joined') channel.track(hcPres()); } catch (e) {} }, 'eye-slash', 'Off: everyone sees when you are online. On: hidden too when last seen is off'));
 body.appendChild(toggleRow('Read receipts (blue tick)', meProfile.read_receipts !== false, async (v) => {
 const { error } = await sb.rpc('update_profile', { p_display: null, p_about: null, p_avatar: null, p_show_seen: null, p_receipts: v });
 if (error) { toast('Could not save. Check your internet and try again'); return; }
@@ -6229,7 +6231,7 @@ setInterval(() => { flushOutbox(); }, 15000);
 function stale(k, ms) { const key = 'hc-t:' + k; const t = +(localStorage.getItem(key) || 0); if (Date.now() - t < ms) return false; localStorage.setItem(key, String(Date.now())); return true; }
 // App wapas khulne par turant sync: background me realtime band ho jata hai
 document.addEventListener('visibilitychange', () => {
-try { if (channel && channel.state === 'joined') { if (document.hidden) { channel.untrack(); sb.rpc('touch_last_seen').then(() => {}); } else { trackedCid = openCid || null; channel.track({ at: Date.now(), cid: trackedCid }); } } } catch (e) {}
+try { if (channel && channel.state === 'joined') { if (document.hidden) { channel.untrack(); sb.rpc('touch_last_seen').then(() => {}); } else { trackedCid = openCid || null; channel.track(hcPres()); } } } catch (e) {}
 if (document.hidden || !me) return;
 try { if (channel && channel.state !== 'joined') { sb.removeChannel(channel); channel = null; subscribe(); } } catch (e) {}
 if (stale('convs', 60000)) loadConvs();
@@ -6926,8 +6928,8 @@ typingFor = Date.now();
 updatePeerSub();
 setTimeout(() => { if (typingFor && Date.now() - typingFor >= 2900) { typingFor = null; updatePeerSub(); } }, 3000);
 })
-.on('presence', { event: 'sync' }, () => { const wasOnline = openOther && onlineIds.has(openOther.id); { const ps = channel.presenceState(); onlineIds = new Set(Object.keys(ps).filter(k => (ps[k] || []).length)); peerCid = {}; for (const k of onlineIds) { const m = (ps[k] || []).map((x) => x.cid).filter(Boolean); peerCid[k] = m.length ? m[m.length - 1] : null; } } if (wasOnline && openOther && !onlineIds.has(openOther.id)) loadSeen(openOther.id); else updatePeerSub(); })
-.subscribe(async (status) => { if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') { const ch = channel; channel = null; try { sb.removeChannel(ch); } catch (e) {} setTimeout(() => { if (!channel && me) subscribe(); }, 3000); return; } if (status === 'SUBSCRIBED') { trackedCid = openCid || null; hcPullPrefs(); loadConvs(); if (openCid) syncMessages(openCid); } if (!channel) return; await channel.track({ at: Date.now(), cid: trackedCid }); });
+.on('presence', { event: 'sync' }, () => { const wasOnline = openOther && onlineIds.has(openOther.id); { const ps = channel.presenceState(); onlineIds = new Set(Object.keys(ps).filter(k => (ps[k] || []).some(x => !x.hide))); peerCid = {}; for (const k of onlineIds) { const m = (ps[k] || []).map((x) => x.cid).filter(Boolean); peerCid[k] = m.length ? m[m.length - 1] : null; } } if (wasOnline && openOther && !onlineIds.has(openOther.id)) loadSeen(openOther.id); else updatePeerSub(); })
+.subscribe(async (status) => { if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') { const ch = channel; channel = null; try { sb.removeChannel(ch); } catch (e) {} setTimeout(() => { if (!channel && me) subscribe(); }, 3000); return; } if (status === 'SUBSCRIBED') { trackedCid = openCid || null; hcPullPrefs(); loadConvs(); if (openCid) syncMessages(openCid); } if (!channel) return; await channel.track(hcPres()); });
 }
 const st = document.createElement('style');
 st.textContent = '.hc-q{border-left:3px solid #7aa;padding:4px 8px;margin-bottom:4px;font-size:13px;opacity:.8;background:rgba(0,0,0,.05);border-radius:6px}' +
