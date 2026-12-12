@@ -2577,7 +2577,7 @@ bk.type = 'button'; bk.setAttribute('aria-label', 'Delete'); bk.innerHTML = BACK
 bk.style.cssText = 'margin-left:auto;border:0;background:transparent;width:40px;height:36px;cursor:pointer;flex:0 0 auto;display:flex;align-items:center;justify-content:center;padding:0';
 bk.onclick = del;
 // Emoji images are saved on the phone (Cache Storage) the first time they are seen, then always loaded from there, only when scrolled into view.
-const hcCachedSrc = async (u) => { try { const c = await caches.open('hc-emoji-v1'); let r = await c.match(u); if (!r) { r = await fetch(u); if (!r.ok) return u; await c.put(u, r.clone()); } return URL.createObjectURL(await r.blob()); } catch (e) { return u; } };
+const hcCachedSrc = async (u) => { try { if (window.AndroidApp && AndroidApp.hasEmojiCache && AndroidApp.hasEmojiCache()) return u; /* the Android app saves emoji files itself */ const c = await caches.open('hc-emoji-v1'); let r = await c.match(u); if (!r) { r = await fetch(u); if (!r.ok) return u; await c.put(u, r.clone()); } return URL.createObjectURL(await r.blob()); } catch (e) { return u; } };
 const emoIO = new IntersectionObserver((es) => es.forEach((x) => { if (!x.isIntersecting) return; emoIO.unobserve(x.target); const im = x.target; hcCachedSrc(im.dataset.u).then((s) => { if (s.startsWith('blob:')) im.addEventListener('load', () => URL.revokeObjectURL(s), { once: true }); im.src = s; }); }), { root: body, rootMargin: '300px' });
 const mkEmo = (e) => {
 const b = document.createElement('button');
