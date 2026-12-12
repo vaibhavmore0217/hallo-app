@@ -7675,6 +7675,8 @@ body.hc-dark #hc-settings .hc-tg,body.hc-dark #hc-settings .hc-sbtn{background:#
 body.hc-dark #hc-settings .hc-sbody > div:not(.hc-tg){color:#a9b8c4}
 body.hc-dark #hc .hc-b:not(.me):not(.hc-ckb){background:#202c33 !important;color:#e9edef !important}
 body.hc-dark #hc .hc-b{box-shadow:4px 4px 10px rgba(0,0,0,.45) !important}
+body.hc-dark #hc-callsview{background:#111b21 !important}
+body.hc-dark .hc-crow{border-bottom-color:#2a3942 !important}
 body.hc-dark #hc-bnav{background:#1f2c33 !important;box-shadow:inset 3px 3px 7px rgba(0,0,0,.4),inset -3px -3px 7px rgba(255,255,255,.04) !important}
 body.hc-dark #hc #hc-bnav button{color:#8696a0 !important}
 body.hc-dark #hc #hc-bnav button.on{background:linear-gradient(145deg,#202c33,#14202b) !important;color:var(--hc-ac,#1ca7e8) !important;box-shadow:0 0 0 rgba(0,0,0,0) !important}
