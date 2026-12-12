@@ -1473,7 +1473,8 @@ function renderListBase() {
 if (openCid) return;
 if ($('hc-search') && $('hc-search').value.trim() && !archView && !hidView) { searchUsers(); return; }
 const __sc = $('hc-convs').scrollTop; // full rebuild below would otherwise snap scroll back to top on every update
-$('hc-convs').innerHTML = convs.slice().sort((a, b) => Number(isPinned(b.id)) - Number(isPinned(a.id))).filter((c) => (c.other.id !== me.id || flag('hc-notes-show')) && !isBlocked(c.other.id) && !goneSet().has(c.id) && (archView ? isArch(c.id) : !isArch(c.id)) && (hidView ? isHid(c.id) : !isHid(c.id)) && (archView || hidView || chipOk(c))).map((c) => {
+const __pin = new Set(convs.filter((c) => isPinned(c.id)).map((c) => c.id)), __gone = goneSet(), __notes = flag('hc-notes-show'); // read localStorage once, not per sort/filter call
+$('hc-convs').innerHTML = convs.slice().sort((a, b) => Number(__pin.has(b.id)) - Number(__pin.has(a.id))).filter((c) => (c.other.id !== me.id || __notes) && !isBlocked(c.other.id) && !__gone.has(c.id) && (archView ? isArch(c.id) : !isArch(c.id)) && (hidView ? isHid(c.id) : !isHid(c.id)) && (archView || hidView || chipOk(c))).map((c) => {
 const name = dispName(c.other);
 return `<div class="hc-conv${selSet.has(c.id) ? ' hc-sel' : ''}" data-cid="${c.id}" data-oid="${c.other.id || ''}">
 <div class="hc-av">${(c.other.avatar_data || (/^data:image\//.test(c.other.group_icon || '') ? c.other.group_icon : '')) ? '<img src="' + esc((c.other.avatar_data || (/^data:image\//.test(c.other.group_icon || '') ? c.other.group_icon : ''))) + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%" alt="">' : esc((name || '?')[0].toUpperCase())}<span class="hc-selc${selSet.has(c.id) ? ' on' : ''}"></span></div>
@@ -7506,6 +7507,7 @@ setTimeout(() => { try { const tb = document.getElementById('lg-top-btn'); if (t
 window.hcBack = () => {
 try {
 const __tse = document.getElementById('hc-tse'); if (__tse) { __tse.remove(); return true; }
+const __cz = document.getElementById('hcz-call'); if (__cz && __cz.classList.contains('on') && !__cz.classList.contains('min')) { const __mb = document.getElementById('hcz-minbtn'); if (__mb && __mb.style.display !== 'none') __mb.click(); return true; } // WhatsApp: back during a call minimises it, never closes the app
 const __ovd = [...document.body.children].reverse().find((e) => e.style && e.style.position === 'fixed' && /^1000[3-9]\d$/.test(e.style.zIndex || '') && e.id !== 'hc-selmenu' && (e.__close || [...e.querySelectorAll('button')].some((b) => /^(cancel|close|no|ok|got it|not now|later|back)$/i.test(b.textContent.trim()))));
 if (__ovd) { const __cb = [...__ovd.querySelectorAll('button')].find((b) => /^(cancel|close|no|ok|got it|not now|later|back)$/i.test(b.textContent.trim())); if (__cb) __cb.click(); else __ovd.__close(); return true; }
 const dlg = [...document.body.children].reverse().find((e) => e.style && e.style.zIndex === '100020');
@@ -7676,6 +7678,11 @@ body.hc-dark #hc-settings .hc-sbody > div:not(.hc-tg){color:#a9b8c4}
 body.hc-dark #hc .hc-b:not(.me):not(.hc-ckb){background:#202c33 !important;color:#e9edef !important}
 body.hc-dark #hc .hc-b{box-shadow:4px 4px 10px rgba(0,0,0,.45) !important}
 body.hc-dark #hc-callsview{background:#111b21 !important}
+body.hc-dark #hc-cpick,body.hc-dark .hc-cph,body.hc-dark #hc-gpanel,body.hc-dark #hc-ckcomp{background:#111b21 !important;color:#e9edef}
+body.hc-dark #hc-ckcomp label{color:#8696a0}
+body.hc-dark .hc-day span{background:#182229 !important;border-color:#2a3942 !important;color:#8696a0 !important;box-shadow:none !important}
+body.hc-dark .hc-sys{background:#182229 !important;color:#8696a0 !important}
+body.hc-dark #hc-mpick,body.hc-dark .hc-vpanel{background:#1f2c33 !important;color:#e9edef !important}
 body.hc-dark .hc-crow{border-bottom-color:#2a3942 !important}
 body.hc-dark #hc-bnav{background:#1f2c33 !important;box-shadow:inset 3px 3px 7px rgba(0,0,0,.4),inset -3px -3px 7px rgba(255,255,255,.04) !important}
 body.hc-dark #hc #hc-bnav button{color:#8696a0 !important}
