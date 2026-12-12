@@ -4580,6 +4580,10 @@ sPanel.appendChild(sHead('Auto reply', settingsMain));
 const body = sBody(); const o = hcAR();
 while (o.rules.length < 5) o.rules.push({ q: '', a: '' });
 body.appendChild(toggleRow('Auto reply', o.on, (v) => { o.on = v; hcARsave(o); }, 'chat', 'Works in the Hallo mobile app while it is open and online'));
+body.appendChild(ssec('Who gets the reply'));
+const lab = { all: 'All contacts', only: 'Only selected', except: 'All except selected' };
+body.appendChild(srow('lock', lab[o.mode], 'Tap to change', async () => { const v = await askChoice('Reply to', [['All contacts', 'all'], ['Only selected', 'only'], ['All except selected', 'except']], o.mode, null, true); if (v === undefined) return; o.mode = v; hcARsave(o); settingsAutoReply(); }));
+if (o.mode !== 'all') body.appendChild(srow('lock', 'Choose contacts', o.ids.length + ' selected', async () => { o.ids = await hcPickContacts(o.ids); hcARsave(o); settingsAutoReply(); }));
 body.appendChild(ssec('Questions and replies (up to 5)'));
 o.rules.slice(0, 5).forEach((r, i) => {
 const q = field('input', { type: 'text', maxLength: 100, placeholder: 'If message contains...', value: r.q || '' });
@@ -4587,10 +4591,6 @@ const a = field('input', { type: 'text', maxLength: 500, placeholder: 'Reply wit
 q.oninput = () => { o.rules[i].q = q.value.trim(); hcARsave(o); }; a.oninput = () => { o.rules[i].a = a.value.trim(); hcARsave(o); };
 body.append(pfield('Question ' + (i + 1), q), a);
 });
-body.appendChild(ssec('Who gets the reply'));
-const lab = { all: 'All contacts', only: 'Only selected', except: 'All except selected' };
-body.appendChild(srow('lock', lab[o.mode], 'Tap to change', async () => { const v = await askChoice('Reply to', [['All contacts', 'all'], ['Only selected', 'only'], ['All except selected', 'except']], o.mode, null, true); if (v === undefined) return; o.mode = v; hcARsave(o); settingsAutoReply(); }));
-if (o.mode !== 'all') body.appendChild(srow('lock', 'Choose contacts', o.ids.length + ' selected', async () => { o.ids = await hcPickContacts(o.ids); hcARsave(o); settingsAutoReply(); }));
 sPanel.appendChild(body);
 }
 function settingsAccount() {
