@@ -143,14 +143,22 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<
 const timeStr = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 const dayStr = (t) => { const d = new Date(t), n = new Date(), a = new Date(d.getFullYear(), d.getMonth(), d.getDate()), b = new Date(n.getFullYear(), n.getMonth(), n.getDate()), k = Math.round((b - a) / 864e5); return k <= 0 ? timeStr(t) : k === 1 ? 'Yesterday' : k < 7 ? d.toLocaleDateString('en-GB', { weekday: 'long' }) : String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getFullYear()).slice(-2); };
 const PHOTO_NOTICE_KEY = 'hallo-photo-notice';
+const HC_CSS = { // inline styles that were copied in several places: one definition, reused
+  s0: 'position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:100010;display:flex;align-items:center;justify-content:center;padding:20px',
+  s1: 'background:#eef3fb;border-radius:24px;padding:22px 20px;max-width:320px;width:100%;text-align:center;box-shadow:10px 14px 30px rgba(60,72,110,.32),-4px -4px 12px rgba(255,255,255,.7);font-family:Poppins,system-ui,sans-serif;animation:hcPop .2s cubic-bezier(.2,.8,.2,1)',
+  s2: 'position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100600;display:flex;align-items:center;justify-content:center;padding:20px',
+  s3: 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100030;display:flex;align-items:center;justify-content:center;padding:20px',
+  s4: 'display:flex;align-items:center;gap:16px;padding:12px 14px;background:var(--hc-ac,#1ca7e8);color:#fff;font-weight:600;font-size:18px'
+};
+const hcMk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
 let openOther = null, me = null, meProfile = null, openCid = null, idb = null, channel = null;
 let convs = [];
 function pendingPop(title, msg) {
 if (!document.getElementById('hc-dotst')) { const st = document.createElement('style'); st.id = 'hc-dotst'; st.textContent = '@keyframes hcdot{0%,80%,100%{transform:translateY(0);opacity:.35}40%{transform:translateY(-6px);opacity:1}}'; document.head.appendChild(st); }
 const o = document.createElement('div');
-o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:100010;display:flex;align-items:center;justify-content:center;padding:20px';
+o.style.cssText = HC_CSS.s0;
 const c = document.createElement('div');
-c.style.cssText = 'background:#eef3fb;border-radius:24px;padding:22px 20px;max-width:320px;width:100%;text-align:center;box-shadow:10px 14px 30px rgba(60,72,110,.32),-4px -4px 12px rgba(255,255,255,.7);font-family:Poppins,system-ui,sans-serif;animation:hcPop .2s cubic-bezier(.2,.8,.2,1)';
+c.style.cssText = HC_CSS.s1;
 const dots = document.createElement('div');
 dots.style.cssText = 'display:flex;justify-content:center;gap:6px;margin-bottom:14px';
 dots.innerHTML = [0, 1, 2].map((i) => '<span style="width:10px;height:10px;border-radius:50%;background:#3b82f6;animation:hcdot 1.2s ease-in-out ' + (i * 0.16) + 's infinite"></span>').join('');
@@ -171,9 +179,9 @@ document.body.appendChild(o);
 }
 function showPop(msg, ok) {
 const o = document.createElement('div');
-o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:100010;display:flex;align-items:center;justify-content:center;padding:20px';
+o.style.cssText = HC_CSS.s0;
 const c = document.createElement('div');
-c.style.cssText = 'background:#eef3fb;border-radius:24px;padding:22px 20px;max-width:320px;width:100%;text-align:center;box-shadow:10px 14px 30px rgba(60,72,110,.32),-4px -4px 12px rgba(255,255,255,.7);font-family:Poppins,system-ui,sans-serif;animation:hcPop .2s cubic-bezier(.2,.8,.2,1)';
+c.style.cssText = HC_CSS.s1;
 const col = ok ? '#3b82f6' : '#e53935';
 const ic = document.createElement('div');
 ic.innerHTML = phIc(ok ? 'check' : 'x', 26, '#fff');
@@ -193,7 +201,7 @@ document.body.appendChild(o);
 function askConfirm(msg, okLabel, danger) {
 return new Promise((res) => {
 const o = document.createElement('div');
-o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100600;display:flex;align-items:center;justify-content:center;padding:20px';
+o.style.cssText = HC_CSS.s2;
 const c = document.createElement('div');
 c.style.cssText = 'background:#eef3fb;border-radius:24px;padding:22px 20px;max-width:320px;width:100%;text-align:center;box-shadow:10px 14px 30px rgba(60,72,110,.32),-4px -4px 12px rgba(255,255,255,.7);font-family:Poppins,system-ui,sans-serif';
 const t = document.createElement('div');
@@ -288,7 +296,7 @@ if (!G.length) { if (!(await askConfirm(L.length > 1 ? 'Delete ' + L.length + ' 
 else {
 const r = await new Promise((res) => {
 const o = document.createElement('div');
-o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100600;display:flex;align-items:center;justify-content:center;padding:20px';
+o.style.cssText = HC_CSS.s2;
 const c = document.createElement('div');
 c.style.cssText = 'background:#eef3fb;border-radius:24px;padding:22px 20px;max-width:320px;width:100%;box-shadow:10px 14px 30px rgba(60,72,110,.32),-4px -4px 12px rgba(255,255,255,.7);font-family:Poppins,system-ui,sans-serif';
 const t = document.createElement('div'); t.textContent = L.length > 1 ? 'Delete ' + L.length + ' chats?' : 'Delete this group?';
@@ -971,7 +979,7 @@ return [...new Uint8Array(h)].map((x) => x.toString(16).padStart(2, '0')).join('
 function pinDialog(title, fields, forgot, info) {
 return new Promise((res) => {
 const o = document.createElement('div');
-o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100030;display:flex;align-items:center;justify-content:center;padding:20px';
+o.style.cssText = HC_CSS.s3;
 const c = document.createElement('div');
 c.style.cssText = 'background:#eef3fb;border-radius:24px;padding:22px 20px;max-width:330px;width:100%;box-shadow:10px 14px 30px rgba(60,72,110,.32),-4px -4px 12px rgba(255,255,255,.7);font-family:Poppins,system-ui,sans-serif;color:#111;animation:hcpop .2s ease';
 const t = document.createElement('div'); t.textContent = title; t.style.cssText = 'font-size:18px;font-weight:700;text-align:center;margin-bottom:14px;color:#3b82f6';
@@ -1281,7 +1289,7 @@ function editContact(u, done) {
   const o = document.createElement('div');
   o.style.cssText = 'position:fixed;inset:0;z-index:100001;background:#f4f6f8;overflow:auto;font:15px/1.4 system-ui,-apple-system,sans-serif;color:#111';
   const head = document.createElement('div');
-  head.style.cssText = 'display:flex;align-items:center;gap:16px;padding:12px 14px;background:var(--hc-ac,#1ca7e8);color:#fff;font-weight:600;font-size:18px';
+  head.style.cssText = HC_CSS.s4;
   head.innerHTML = '<button type="button" aria-label="Back" style="display:inline-flex;border:0;background:transparent;padding:6px;cursor:pointer">' + phIc('caret-left', 22, '#fff') + '</button><span>Edit contact</span>';
   head.firstChild.onclick = () => o.remove();
   const body = document.createElement('div'); body.style.cssText = 'max-width:520px;margin:0 auto;padding:22px 0 28px';
@@ -3178,7 +3186,7 @@ return p;
 async function openGroupInfo(cid) {
 document.getElementById('hc-ginfo')?.remove();
 const BACK = phIc('caret-left', 22, '#fff');
-const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
+const mk = hcMk;
 const o = mk('div', 'position:fixed;inset:0;z-index:100006;background:#e9f6fd;overflow:auto;font-family:Poppins,system-ui,sans-serif;color:#1d2330;');
 o.id = 'hc-ginfo';
 const head = mk('div', 'display:flex;align-items:center;gap:10px;background:var(--hc-ac,#1ca7e8);color:#fff;padding:12px 16px;font-weight:700;font-size:17px;box-shadow:0 4px 12px rgba(0,60,100,.25);position:sticky;top:0;z-index:2;');
@@ -3297,7 +3305,7 @@ const o = document.createElement('div');
 o.id = 'hc-prof';
 o.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#f0f2f5;overflow:auto;font:15px/1.4 system-ui,-apple-system,sans-serif;color:#111';
 const head = document.createElement('div');
-head.style.cssText = 'display:flex;align-items:center;gap:16px;padding:12px 14px;background:var(--hc-ac,#1ca7e8);color:#fff;font-weight:600;font-size:18px';
+head.style.cssText = HC_CSS.s4;
 head.innerHTML = '<button type="button" class="hc-pback" aria-label="Back"></button><span>Contact info</span>';
 head.firstChild.onclick = () => o.remove();
 const top = document.createElement('div');
@@ -4147,7 +4155,7 @@ if (!files.length) { toast(skipped ? 'Chat export is turned off for these chats'
 if (skipped) toast(skipped + ' chat(s) skipped: export is turned off');
 const zname = 'hallo-backup-' + fmt + '.zip', zblob = makeZip(files), zurl = URL.createObjectURL(zblob);
 const o = document.createElement('div');
-o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100030;display:flex;align-items:center;justify-content:center;padding:20px';
+o.style.cssText = HC_CSS.s3;
 const c = document.createElement('div');
 c.style.cssText = 'background:#eef3fb;border-radius:24px;padding:20px;max-width:320px;width:100%;text-align:center;font-family:Poppins,system-ui,sans-serif;color:#111;box-shadow:10px 14px 30px rgba(60,72,110,.32),-4px -4px 12px rgba(255,255,255,.7)';
 const t = document.createElement('div'); t.textContent = 'Backup ready'; t.style.cssText = 'font-size:18px;font-weight:700;margin-bottom:6px;color:#3b82f6';
@@ -5589,7 +5597,7 @@ body.appendChild(card);
 function openNewGroup() {
 document.getElementById('hc-newgrp')?.remove();
 const MAXM = 199, picked = new Set();
-const mk = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
+const mk = hcMk;
 const o = mk('div', 'position:fixed;inset:0;z-index:100005;background:#e9f6fd;display:flex;flex-direction:column;font-family:Poppins,system-ui,sans-serif;');
 o.id = 'hc-newgrp';
 const h = mk('div', 'display:flex;align-items:center;gap:10px;background:var(--hc-ac,#1ca7e8);color:#fff;padding:12px 16px;font-weight:700;font-size:17px;box-shadow:0 4px 12px rgba(0,60,100,.25);');
@@ -7186,7 +7194,7 @@ msgSel.clear(); refreshMsgSel(); toast(target ? 'Starred' : 'Unstarred');
 function askDeleteHow(n, canAll, expTxt) {
 return new Promise((res) => {
 const o = document.createElement('div');
-o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100030;display:flex;align-items:center;justify-content:center;padding:20px';
+o.style.cssText = HC_CSS.s3;
 const c = document.createElement('div');
 c.style.cssText = 'background:#eef3fb;border-radius:24px;padding:20px 16px 14px;max-width:320px;width:100%;box-shadow:10px 14px 30px rgba(60,72,110,.32),-4px -4px 12px rgba(255,255,255,.7);font-family:Poppins,system-ui,sans-serif;color:#111;animation:hcpop .2s ease';
 const t = document.createElement('div'); t.textContent = 'Delete ' + (n > 1 ? n + ' messages?' : 'message?'); t.style.cssText = 'font-size:17px;font-weight:700;text-align:center;margin-bottom:14px;color:#3b82f6';
