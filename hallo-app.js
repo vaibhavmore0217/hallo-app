@@ -1474,17 +1474,25 @@ if (openCid) return;
 if ($('hc-search') && $('hc-search').value.trim() && !archView && !hidView) { searchUsers(); return; }
 const __sc = $('hc-convs').scrollTop; // full rebuild below would otherwise snap scroll back to top on every update
 const __pin = new Set(convs.filter((c) => isPinned(c.id)).map((c) => c.id)), __gone = goneSet(), __notes = flag('hc-notes-show'); // read localStorage once, not per sort/filter call
-$('hc-convs').innerHTML = convs.slice().sort((a, b) => Number(__pin.has(b.id)) - Number(__pin.has(a.id))).filter((c) => (c.other.id !== me.id || __notes) && !isBlocked(c.other.id) && !__gone.has(c.id) && (archView ? isArch(c.id) : !isArch(c.id)) && (hidView ? isHid(c.id) : !isHid(c.id)) && (archView || hidView || chipOk(c))).map((c) => {
+const __rows = convs.slice().sort((a, b) => Number(__pin.has(b.id)) - Number(__pin.has(a.id))).filter((c) => (c.other.id !== me.id || __notes) && !isBlocked(c.other.id) && !__gone.has(c.id) && (archView ? isArch(c.id) : !isArch(c.id)) && (hidView ? isHid(c.id) : !isHid(c.id)) && (archView || hidView || chipOk(c))).map((c) => {
 const name = dispName(c.other);
-return `<div class="hc-conv${selSet.has(c.id) ? ' hc-sel' : ''}" data-cid="${c.id}" data-oid="${c.other.id || ''}">
+return [c.id, `<div class="hc-conv${selSet.has(c.id) ? ' hc-sel' : ''}" data-cid="${c.id}" data-oid="${c.other.id || ''}">
 <div class="hc-av">${(c.other.avatar_data || (/^data:image\//.test(c.other.group_icon || '') ? c.other.group_icon : '')) ? '<img src="' + esc((c.other.avatar_data || (/^data:image\//.test(c.other.group_icon || '') ? c.other.group_icon : ''))) + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%" alt="">' : esc((name || '?')[0].toUpperCase())}<span class="hc-selc${selSet.has(c.id) ? ' on' : ''}"></span></div>
 <div style="min-width:0;flex:1">
 <div class="hc-nrow"><div class="hc-cname">${esc(name)}</div>${moodOf(c.other) ? '<span class="hc-mood">' + moodHtml(moodOf(c.other)) + '</span>' : ''}</div>
 <div class="hc-cprev">${pvI(esc(preview(c.last)))}</div>
 </div>
 <div class="hc-ctime${c.unread && c.id !== openCid ? ' u' : ''}"><span class="hc-tm">${c.last ? dayStr(c.last.created_at) : ''}</span><span class="hc-ci">${flag('hc-mute:' + c.id) ? RI.mute : ''}${isPinned(c.id) ? RI.pin : ''}${c.unread && c.id !== openCid ? '<span class="hc-badge">' + c.unread + '</span>' : ''}</span></div>
-</div>`;
-}).join('') || hcEmptyIc(chipF === 'fav' ? 'star' : 'chat-circle-text', chipF === 'unread' ? 'No unread chats' : chipF === 'fav' ? 'No favourite chats' : chipF === 'groups' ? 'No groups yet' : 'No chats yet', chipF === 'fav' ? 'Select a chat, tap the menu and choose Add to favourites.' : chipF === 'all' ? 'Type a username above to start a chat.' : '').outerHTML;
+</div>`];
+});
+const __box = $('hc-convs');
+if (!__rows.length) __box.innerHTML = hcEmptyIc(chipF === 'fav' ? 'star' : 'chat-circle-text', chipF === 'unread' ? 'No unread chats' : chipF === 'fav' ? 'No favourite chats' : chipF === 'groups' ? 'No groups yet' : 'No chats yet', chipF === 'fav' ? 'Select a chat, tap the menu and choose Add to favourites.' : chipF === 'all' ? 'Type a username above to start a chat.' : '').outerHTML;
+else { // diff: keep untouched rows as they are, replace only rows whose html changed, drop everything else (strip, view rows, search results, empty state)
+  const old = new Map(); [...__box.children].forEach((el) => { if (el._hk !== undefined && el.dataset.cid && !old.has(el.dataset.cid)) old.set(el.dataset.cid, el); });
+  const nodes = __rows.map(([id, h]) => { const o = old.get(id); if (o && o._hk === h) { old.delete(id); return o; } const t = document.createElement('template'); t.innerHTML = h; const n = t.content.firstElementChild; n._hk = h; return n; });
+  const keep = new Set(nodes); [...__box.children].forEach((el) => { if (!keep.has(el)) el.remove(); });
+  nodes.forEach((n, i) => { if (__box.children[i] !== n) __box.insertBefore(n, __box.children[i] || null); });
+}
 $('hc-convs').scrollTop = __sc;
 }
 let lpBlock = 0;
