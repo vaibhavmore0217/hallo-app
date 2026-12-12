@@ -715,6 +715,7 @@ show('hc-deact');
 // ---------- Push token (Android app calls this) ----------
 // Logout: server must forget this phone's push token, and the app must drop its session + token.
 async function logoutCleanup() {
+window.__hcLoggingOut = true; // stops in-flight timers (e.g. backup-restore prompt) racing the reload below
 try { await sb.rpc('logout_cleanup'); } catch (e) {} // server: drop this session + every ghost/duplicate session, keep one per logged-in device
 try { if (window.__dscPushToken) await sb.rpc('unregister_push_token', { p_token: window.__dscPushToken }); } catch (e) {}
 try { if (window.AndroidApp && AndroidApp.onLogout) AndroidApp.onLogout(); } catch (e) {}
@@ -3427,10 +3428,10 @@ async function hcBkKey() {
 }
 async function hcLocalBackup() {
   try {
-    if (!nativeOK || !AndroidApp.backupDb) return;
+    if (window.__hcLoggingOut || !nativeOK || !AndroidApp.backupDb) return;
     if (AndroidApp.hasDbBackup() && !localStorage.getItem('hc-dbrs:' + me.id)) {
       localStorage.setItem('hc-dbrs:' + me.id, '1');
-      if (!(await getAll('convs')).length && (await askConfirm('A local backup of your chats was found on this phone. Restore it?', 'Restore'))) { const k = await hcBkKey(); if (k && AndroidApp.restoreDb(k)) { location.reload(); return; } toast('Could not restore the backup'); }
+      if (!(await getAll('convs')).length && (await askConfirm('A local backup of your chats was found on this phone. Restore it?', 'Restore'))) { if (window.__hcLoggingOut) return; const k = await hcBkKey(); if (k && AndroidApp.restoreDb(k)) { location.reload(); return; } toast('Could not restore the backup'); }
     }
     const d = new Date().toISOString().slice(0, 10);
     if (localStorage.getItem('hc-dbbk:' + me.id) === d) return;
