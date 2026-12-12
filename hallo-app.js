@@ -91,7 +91,7 @@ const PHI = {
 };
 PHI['image-plus'] = '<defs><mask id="hcipm"><rect width="256" height="256" fill="#fff"/><circle cx="196" cy="62" r="58" fill="#000"/></mask></defs><g mask="url(#hcipm)" transform="translate(0,34) scale(.86)">' + PHI['image'] + '</g><g transform="translate(125.6,-8.4) scale(.55)">' + PHI['plus'] + '</g>';
 function phIc(n, s, c, x) { return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"' + (s ? ' width="' + s + '" height="' + s + '"' : '') + ' fill="' + (c || 'currentColor') + '" aria-hidden="true"' + (x ? ' ' + x : '') + '>' + (PHI[n] || '') + '</svg>'; }
-function hcEmptyIc(ic, t, sub) { const e = document.createElement('div'); e.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:40px 20px;color:#5b6478;font-size:13px'; e.innerHTML = phIc(ic, 44, '#3b82f6') + '<b style="font-size:16px;color:#1d2433">' + t + '</b>' + (sub ? '<span>' + sub + '</span>' : ''); return e; }
+function hcEmptyIc(ic, t, sub) { const e = document.createElement('div'); e.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:40px 20px;font-size:13px'; e.innerHTML = phIc(ic, 44, '#3b82f6') + '<b style="font-size:16px">' + t + '</b>' + (sub ? '<span style="opacity:.7">' + sub + '</span>' : ''); return e; }
 (() => {
 const SB_URL = 'https://dsnrhfbsrzjbdjtwrrlg.supabase.co';
 const SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRzbnJoZmJzcnpqYmRqdHdycmxnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQwNTg3MzcsImV4cCI6MjEwOTYzNDczN30.-DPGTmtJC_s22GfZlIyaLk5_vR9DaRFakYqDb3ak8iI';
@@ -7655,9 +7655,9 @@ body:not(.hc-dark) #hc-app,body:not(.hc-dark) #hc-list,body:not(.hc-dark) #hc-st
 #hc-prof > div:not(:first-child){border-radius:20px}
 body.hc-dark #hc-prof{background:#111b21 !important;color:#e9edef !important}
 body.hc-dark #hc #hc-compose #hc-input,body.hc-dark #hc #hc-compose input{color:#111 !important;-webkit-text-fill-color:#111}body.hc-dark #hc #hc-compose textarea::placeholder,body.hc-dark #hc #hc-compose input::placeholder{color:#6b7780 !important;-webkit-text-fill-color:#6b7780}
-body.hc-dark #hc #hc-convs .hc-conv,body.hc-dark #hc #hc-convs .hc-conv.hc-viewrow{border:0 !important;border-radius:20px !important;background:#202c33 !important}body.hc-dark #hc-tabs button:not(.on){border:2px solid #7a8791 !important}
-body.hc-dark #hc-prof > div:nth-child(2),body.hc-dark #hc-prof > div:nth-child(3){border:2px solid #7a8791 !important;margin-left:10px !important;margin-right:10px !important;width:auto !important;box-sizing:border-box}
-body.hc-dark .hc-srow3d,body.hc-dark .hc-prow3d,body.hc-dark #hc-prof .hc-prow3d,body.hc-dark #hc-settings .hc-srow3d{border:2px solid #7a8791 !important}
+body.hc-dark #hc #hc-convs .hc-conv,body.hc-dark #hc #hc-convs .hc-conv.hc-viewrow{border:0 !important;border-radius:20px !important;background:#202c33 !important}body.hc-dark #hc-tabs button:not(.on){border:1px solid rgba(120,134,175,.35) !important}
+body.hc-dark #hc-prof > div:nth-child(2),body.hc-dark #hc-prof > div:nth-child(3){border:1px solid rgba(120,134,175,.35) !important;margin-left:10px !important;margin-right:10px !important;width:auto !important;box-sizing:border-box}
+body.hc-dark .hc-srow3d,body.hc-dark .hc-prow3d,body.hc-dark #hc-prof .hc-prow3d,body.hc-dark #hc-settings .hc-srow3d{border:1px solid rgba(120,134,175,.35) !important}
 body.hc-dark #hc-prof > div:first-child{background:#1f2c33 !important}
 body.hc-dark #hc-prof > div:not(:first-child):not(.hc-prow3d){background:#202c33 !important;color:#e9edef !important}
 body.hc-dark #hc-prof [style*="color:#667"],body.hc-dark #hc-prof [style*="color:#555"],body.hc-dark #hc-prof [style*="color:#666"]{color:#8696a0 !important}
