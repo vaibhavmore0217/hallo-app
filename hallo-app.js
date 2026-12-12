@@ -523,6 +523,7 @@ btn.disabled = false; er.textContent = r && r.status >= 500 ? 'Server error. Try
 }
 } catch (x) { btn.disabled = false; er.textContent = 'Could not log in. Check your internet and try again'; return; }
 lfSet(null); $('hc-pass').value = ''; btn.disabled = false;
+try { const { data: cn } = await sb.rpc('cancel_account_deletion'); if (cn === true) setTimeout(() => toast('Welcome back! Your account deletion is cancelled.'), 1500); } catch (e) {} // logging in within 7 days stops a pending deletion
 await start();
 };
 // Tabs
@@ -4533,11 +4534,37 @@ ab.style.cssText = 'display:block;width:auto;margin:12px auto 0;padding:10px 18p
 body.appendChild(ab);
 }
 }
+function settingsDeleteAccount() {
+sPanel.innerHTML = '';
+sPanel.appendChild(sHead('Delete account', settingsAccount));
+const body = sBody();
+body.appendChild(pnote('We will email you a 6-digit code to confirm. After that your account stays for 7 days and is then deleted automatically, with all chats, media and settings. To change your mind, just log in again within 7 days and the deletion stops.'));
+const code = field('input', { type: 'text', maxLength: 6, inputMode: 'numeric', autocomplete: 'one-time-code', placeholder: '6-digit code' });
+const msg = field('div', { className: 'hc-pnote', textContent: '' });
+const call = async (body2) => { const r = await fetch(SB_URL + '/functions/v1/reset-request', { method: 'POST', headers: { 'content-type': 'application/json', apikey: SB_ANON, Authorization: 'Bearer ' + SB_ANON }, body: JSON.stringify(Object.assign({ username: meProfile.username }, body2)) }); return r; };
+const send = btn('Send code to my email', async () => { if (!navigator.onLine) return hcNoNet(); send.disabled = true; try { const r = await call({ action: 'request' }); msg.textContent = r.ok ? 'Code sent. Check your inbox and spam folder.' : r.status === 429 ? 'Too many tries. Wait a few minutes.' : 'Could not send the code. Try again.'; } catch (e) { msg.textContent = 'Could not send the code. Try again.'; } setTimeout(() => { send.disabled = false; }, 30000); }, 'hc-pbtn hc-psave');
+const go = btn('Confirm and delete in 7 days', async () => {
+if (!navigator.onLine) return hcNoNet();
+if (!/^\d{6}$/.test(code.value.trim())) { msg.textContent = 'Enter the 6-digit code from your email.'; return; }
+go.disabled = true;
+try {
+const r = await call({ action: 'verify', token: code.value.trim() });
+if (!r.ok) { msg.textContent = r.status === 429 ? 'Too many wrong codes. Wait 10 minutes.' : 'Wrong or expired code.'; go.disabled = false; return; }
+const { error } = await sb.rpc('request_account_deletion');
+if (error) { msg.textContent = /owns_groups/.test(error.message) ? 'Delete or hand over the groups you created first.' : 'Could not schedule the deletion. Try again.'; go.disabled = false; return; }
+} catch (e) { msg.textContent = 'No connection. Try again.'; go.disabled = false; return; }
+await askConfirm('Your account will be deleted in 7 days. Log in again before then to cancel.', 'OK', false);
+await logoutCleanup(); try { await sb.auth.signOut(); } catch (e) {} await clearLocal(); location.reload();
+}, 'hc-pbtn hc-psave danger');
+body.append(send, pfield('Verification code', code), go, msg);
+sPanel.appendChild(body);
+}
 const hcAR = () => { try { const o = JSON.parse(flag('hc-autoreply') || '{}'); return { on: !!o.on, rules: Array.isArray(o.rules) ? o.rules : [], mode: ['all', 'only', 'except'].includes(o.mode) ? o.mode : 'all', ids: Array.isArray(o.ids) ? o.ids : [] }; } catch (e) { return { on: false, rules: [], mode: 'all', ids: [] }; } };
 const hcARsave = (o) => setFlag('hc-autoreply', JSON.stringify(o));
 const hcARlast = new Map();
 async function hcAutoReply(m) { // answers a matching question in a 1:1 chat; runs while Hallo is open (client side)
 try {
+if (!window.AndroidApp || !navigator.onLine) return; // auto reply only runs in the mobile app, with internet
 const o = hcAR(); if (!o.on || !m.body || (m.kind && m.kind !== 'text')) return;
 const c = convs.find((x) => x.id === m.conversation_id); if (!c || c.is_group || !c.other || c.other.is_group || c.other.id === me.id) return;
 if (o.mode === 'only' ? !o.ids.includes(c.other.id) : o.mode === 'except' && o.ids.includes(c.other.id)) return;
@@ -4552,7 +4579,7 @@ sPanel.innerHTML = '';
 sPanel.appendChild(sHead('Auto reply', settingsMain));
 const body = sBody(); const o = hcAR();
 while (o.rules.length < 5) o.rules.push({ q: '', a: '' });
-body.appendChild(toggleRow('Auto reply', o.on, (v) => { o.on = v; hcARsave(o); }, 'chat', 'Answer common questions automatically while Hallo is open'));
+body.appendChild(toggleRow('Auto reply', o.on, (v) => { o.on = v; hcARsave(o); }, 'chat', 'Works in the Hallo mobile app while it is open and online'));
 body.appendChild(ssec('Questions and replies (up to 5)'));
 o.rules.slice(0, 5).forEach((r, i) => {
 const q = field('input', { type: 'text', maxLength: 100, placeholder: 'If message contains...', value: r.q || '' });
@@ -4585,14 +4612,7 @@ if (!navigator.onLine) return void hcNoNet(); // logout needs the server
 if (!(await askConfirm('Log out of Hallo on this device?', 'Log out', true))) return;
 await logoutCleanup(); await sb.auth.signOut(); await clearLocal(); location.reload();
 }, true),
-srow('trash', 'Delete account', 'Permanently delete your account and all chats', async () => {
-if (!navigator.onLine) return void hcNoNet();
-if (!(await askConfirm('Delete your account? All your chats, media and settings will be erased and this cannot be undone.', 'Continue', true))) return;
-if (!(await askConfirm('Last check: delete your Hallo account forever?', 'Delete forever', true))) return;
-const { error } = await sb.rpc('delete_my_account');
-if (error) { toast(/owns_groups/.test(error.message) ? 'Delete or hand over the groups you created first' : 'Could not delete the account. Try again'); return; }
-await logoutCleanup(); try { await sb.auth.signOut(); } catch (e) {} await clearLocal(); location.reload();
-}, true));
+srow('trash', 'Delete account', 'Removed after 7 days. Log in again to cancel', () => { _pBack = settingsAccount; settingsDeleteAccount(); }, true));
 sPanel.appendChild(body);
 }
 async function settingsStorage() {
