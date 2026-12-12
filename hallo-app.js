@@ -4147,7 +4147,7 @@ const sBody = () => field('div', { className: 'hc-sbody' });
 const hcOffline = (title, back) => { sPanel.innerHTML = ''; sPanel.appendChild(sHead(title, back)); const b = sBody(); b.appendChild(pnote('No internet connection')); sPanel.appendChild(b); };
 const sHead = (title, back) => {
 const h = field('div', { className: 'hc-sh' });
-const b = field('button', { innerHTML: phIc('caret-left', 22) });
+const b = field('button', {});
 b.onclick = back;
 h.append(b, field('span', { textContent: title }));
 return h;
