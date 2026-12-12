@@ -7593,8 +7593,8 @@ setTimeout(syncNav, 0);
 st.textContent = `
 @keyframes hcSlide{from{opacity:0;transform:translateX(26px) scale(.985)}to{opacity:1;transform:none}}
 @keyframes hcRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-#hc-prof,#hc-ckcomp,#hc-locsheet,#hc-themeprev{animation:hcSlide .3s cubic-bezier(.2,.8,.2,1)}
-#hc-settings[style*="block"]{animation:hcSlide .3s cubic-bezier(.2,.8,.2,1)}
+#hc-prof,#hc-ckcomp,#hc-locsheet,#hc-themeprev{animation:hcSlide .16s cubic-bezier(.2,.8,.2,1)}
+#hc-settings[style*="block"]{animation:hcSlide .16s cubic-bezier(.2,.8,.2,1)}
 body:not(.hc-dark) #hc-app,body:not(.hc-dark) #hc-list,body:not(.hc-dark) #hc-statusview,body:not(.hc-dark) #hc-settings,body:not(.hc-dark) #hc-prof{background:#e9eefb !important}
 #hc .hc-top,#hc .hc-chathead,#hc-selbar{border-radius:0 0 26px 26px;box-shadow:0 10px 22px rgba(0,0,0,.2),inset 0 -5px 10px rgba(0,0,0,.14),inset 0 5px 10px rgba(255,255,255,.3) !important}
 #hc-tabs{background:transparent !important;border:0 !important;border-radius:0;padding:2px 4px;box-shadow:none !important}#hc-tabs button:not(.on){opacity:1;background:#fff !important;color:var(--hc-ac,#1ca7e8) !important;font-weight:600}#hc-tabs button.on{color:#fff !important;transform:scale(1.02);box-shadow:0 8px 16px rgba(0,0,0,.28),inset 0 -4px 8px rgba(0,0,0,.2),inset 0 4px 8px rgba(255,255,255,.4) !important}body.hc-dark #hc-tabs button:not(.on){background:#202c33 !important}
