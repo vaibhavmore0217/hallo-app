@@ -18,7 +18,7 @@ body.hc-dark{--hc-card:#1f2c33;--hc-card2:#2a3942;--hc-sub:#8696a0;--hc-tx:#e9ed
 #hc-settings .hc-linkdel{flex:0 0 auto;width:40px;height:40px;padding:0;margin:0;border:0;border-radius:50%;background:transparent;box-shadow:none;display:flex;align-items:center;justify-content:center;cursor:pointer}#hc-settings .hc-linkdel:active{background:rgba(229,57,53,.15)}
 
 #hc :focus-visible,#hc-settings :focus-visible{outline:2px solid #3b82f6;outline-offset:2px}#hc button:active{scale:.97}#hc button:disabled{cursor:not-allowed}
-#hc-net{position:fixed;top:0;left:0;right:0;z-index:2147483000;text-align:center;font:600 11px/18px system-ui,sans-serif;color:#fff;background:rgba(29,36,51,.92);padding-top:env(safe-area-inset-top,0);transform:translateY(-100%);transition:transform .2s ease;pointer-events:none}#hc-net.on{transform:none}
+#hc-net{position:fixed;top:0;left:0;right:0;z-index:2147483000;text-align:center;font:600 11px/18px system-ui,sans-serif;color:#fff;background:#dc2626;padding-top:env(safe-area-inset-top,0);transform:translateY(-100%);transition:transform .2s ease;pointer-events:none}#hc-net.on{transform:none}
 
 #hc-login .hw{position:relative;display:flex;align-items:center;justify-content:center;background:#e9eefb;overflow-y:auto;padding:0}
 #hc-login .hw-card{width:100%;max-width:440px;min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:18px;padding:max(28px,6vh) 24px 28px;text-align:center}
